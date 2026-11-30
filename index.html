@@ -199,6 +199,20 @@
             box-shadow: none;
             animation: none;
         }
+        /* 참고용 귀여운 뱃지 */
+        .cute-badge {
+            position: absolute;
+            top: -8px;
+            right: 12px;
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fcd34d;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+            box-shadow: 0 3px 8px rgba(245, 158, 11, 0.25);
+        }
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.08); }
@@ -263,6 +277,26 @@
 
     <main class="list">
         <div class="section-label">📢 와글 소식</div>
+
+        <a class="link-btn" href="https://forms.gle/awEzwMZEUPDbhsDx7">
+            <span class="dday" id="settlementDday" data-deadline="2026-12-27"></span>
+            <span class="icon tint-rose">🧾</span>
+            <span class="text">
+                <span class="title">26년 연말정산</span>
+                <span class="desc">12/27까지 꼭 제출하세요!</span>
+            </span>
+            <span class="arrow">›</span>
+        </a>
+
+        <a class="link-btn" href="yearly/from_timetree.html">
+            <span class="cute-badge">연말정산할 때 참고하세요! 🐣</span>
+            <span class="icon tint-amber">📆</span>
+            <span class="text">
+                <span class="title">26년 활동 돌아보기</span>
+                <span class="desc">올 한 해 와글 활동 모아보기</span>
+            </span>
+            <span class="arrow">›</span>
+        </a>
 
         <a class="link-btn" href="notice/noticeList.html">
             <span class="icon tint-violet">🌊</span>
@@ -340,6 +374,27 @@
 
     <footer>오늘도 와글와글 📚</footer>
 </div>
+
+<script>
+    // 연말정산 마감 D-day 표시
+    (function () {
+        const badge = document.getElementById('settlementDday');
+        const [y, m, d] = badge.dataset.deadline.split('-').map(Number);
+        const end = new Date(y, m - 1, d);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const days = Math.round((end - today) / 86400000);
+
+        if (days > 0) {
+            badge.textContent = 'D-' + days;
+        } else if (days === 0) {
+            badge.textContent = 'D-DAY';
+        } else {
+            badge.textContent = '마감';
+            badge.classList.add('closed');
+        }
+    })();
+</script>
 
 </body>
 </html>
