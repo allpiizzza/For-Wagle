@@ -22,11 +22,11 @@ create table events (
 );
 
 -- ---------------------------------------------------------------------
--- 1. members : 참가자 + 권한 구분자
+-- 1. members : 와글 멤버 (이벤트와 무관한 전역 테이블) + 권한 구분자
+--    이벤트 참가·기숙사 배정은 teams_members 가 담당
 -- ---------------------------------------------------------------------
 create table members (
     member_id   bigint generated always as identity primary key,
-    event_id    bigint not null references events(event_id) on delete cascade,
     name        text not null,
     nickname    text,
     role        text not null default 'member'
@@ -36,8 +36,7 @@ create table members (
                 -- master : 개발자·총괄 — 이벤트 설정 전체
     is_active   boolean not null default true,
     created_at  timestamptz not null default now(),
-    unique (event_id, name),
-    unique (event_id, member_id)
+    unique (name)
 );
 
 -- ---------------------------------------------------------------------
@@ -56,7 +55,9 @@ create table teams (
 );
 
 -- ---------------------------------------------------------------------
--- 3. teams_members : 기숙사 배정 + 학년(팀 정하고 1회 뽑기, 고정)
+-- 3. teams_members : 멤버-팀 관계 (이벤트별 참가 + 기숙사 배정 + 학년)
+--    이벤트마다 팀이 바뀌므로 여기서 (event_id, member_id) → team 을 관리.
+--    이 표에 있는 멤버 = 해당 이벤트 참가자. 학년은 팀 정하고 1회 뽑기(고정)
 -- ---------------------------------------------------------------------
 create table teams_members (
     event_id    bigint not null,
@@ -66,8 +67,9 @@ create table teams_members (
     joined_at   timestamptz not null default now(),
     primary key (event_id, member_id),                      -- 한 이벤트에 한 기숙사
     unique (event_id, team_id, grade),                      -- 기숙사 내 학년 중복 불가
-    foreign key (event_id, team_id)   references teams(event_id, team_id)     on delete cascade,
-    foreign key (event_id, member_id) references members(event_id, member_id) on delete cascade
+    unique (event_id, member_id, team_id),                  -- 하위 테이블의 팀 일치 검사용
+    foreign key (event_id, team_id) references teams(event_id, team_id) on delete cascade,
+    foreign key (member_id)         references members(member_id)       on delete cascade
 );
 
 -- ---------------------------------------------------------------------
@@ -109,7 +111,7 @@ create table teams_items (
     memo          text,
     foreign key (event_id, team_id)   references teams(event_id, team_id)     on delete cascade,
     foreign key (event_id, item_id)   references items(event_id, item_id)     on delete cascade,
-    foreign key (event_id, bought_by) references members(event_id, member_id) on delete set null (bought_by)
+    foreign key (bought_by)           references members(member_id)           on delete set null
 );
 create index on teams_items (event_id, team_id) where used_at is null;
 
@@ -156,7 +158,7 @@ create table wands (
     base_luck    int not null default 0,
     updated_at  timestamptz not null default now(),
     primary key (event_id, member_id),
-    foreign key (event_id, member_id) references members(event_id, member_id) on delete cascade
+    foreign key (event_id, member_id) references teams_members(event_id, member_id) on delete cascade
 );
 
 -- ---------------------------------------------------------------------
@@ -196,9 +198,9 @@ create table teams_activity_history (
     created_at    timestamptz not null default now(),
     check (stat_delta = 0 or (stat is not null and member_id is not null)),
     foreign key (event_id, team_id)    references teams(event_id, team_id)     on delete cascade,
-    foreign key (event_id, member_id)  references members(event_id, member_id) on delete set null (member_id),
+    foreign key (event_id, member_id, team_id) references teams_members(event_id, member_id, team_id) on delete set null (member_id),
     foreign key (event_id, quest_id)   references quests(event_id, quest_id)   on delete set null (quest_id),
-    foreign key (event_id, created_by) references members(event_id, member_id) on delete set null (created_by)
+    foreign key (created_by)           references members(member_id)           on delete set null
 );
 create index on teams_activity_history (event_id, team_id, created_at desc);
 create index on teams_activity_history (event_id, member_id);
@@ -222,8 +224,7 @@ create table members_freedom (
     photo_url   text,
     created_at  timestamptz not null default now(),
     unique (event_id, member_id, slot),
-    foreign key (event_id, member_id) references members(event_id, member_id) on delete cascade,
-    foreign key (event_id, team_id)   references teams(event_id, team_id)     on delete cascade
+    foreign key (event_id, member_id, team_id) references teams_members(event_id, member_id, team_id) on delete cascade
 );
 create index on members_freedom (event_id, team_id, slot);
 
