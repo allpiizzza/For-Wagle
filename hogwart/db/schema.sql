@@ -30,10 +30,11 @@ create table members (
     name        text not null,
     nickname    text,
     role        text not null default 'member'
-                check (role in ('member', 'admin', 'master')),
-                -- member : 일반 기숙사원
-                -- admin  : 7학년(이벤트팀) — 쿠폰/아이템/퀘스트 관리
-                -- master : 개발자·총괄 — 이벤트 설정 전체
+                check (role in ('member', 'master')),
+                -- 전역 권한
+                -- member : 일반 와글 멤버
+                -- master : 개발자·총괄 — 모든 이벤트 설정 가능
+                -- (이벤트별 관리자 권한은 teams_members.role)
     is_active   boolean not null default true,
     created_at  timestamptz not null default now(),
     unique (name)
@@ -64,6 +65,11 @@ create table teams_members (
     team_id     bigint not null,
     member_id   bigint not null,
     grade       smallint check (grade between 1 and 7),   -- 7학년 = 이벤트팀
+    role        text not null default 'member'
+                check (role in ('member', 'admin')),
+                -- 이벤트별 권한
+                -- member : 일반 기숙사원
+                -- admin  : 이 이벤트의 관리자 (이번 이벤트에선 7학년/이벤트팀)
     joined_at   timestamptz not null default now(),
     primary key (event_id, member_id),                      -- 한 이벤트에 한 기숙사
     unique (event_id, team_id, grade),                      -- 기숙사 내 학년 중복 불가
