@@ -2,6 +2,13 @@
 
 `schema.sql` 기준. `members`만 전역 테이블이고, 나머지는 모두 `event_id`로 이벤트별로 나뉜다.
 
+![ERD](ERD.png)
+
+> 이미지 원본: `erd.html` (브라우저로 열어 수정·캡처)
+
+<details><summary>Mermaid 버전</summary>
+
+
 ```mermaid
 erDiagram
     events ||--o{ teams : "event_id"
@@ -134,6 +141,8 @@ erDiagram
         bool is_base
     }
 ```
+
+</details>
 
 ## 계산 뷰 · 자동 처리
 

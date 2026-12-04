@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f7f6fb; font-family: 'Noto Sans CJK KR', 'Noto Sans KR', sans-serif; color: #1f1d2b; }
+  #canvas { position: relative; width: 1560px; padding: 44px 48px 40px; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { font-size: 13px; color: #6b6880; margin-top: 6px; }
+  .grid { position: relative; display: flex; gap: 96px; margin-top: 30px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 26px; width: 300px; position: relative; z-index: 2; }
+  svg#lines { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; }
+
+  .t { background: #fff; border-radius: 10px; box-shadow: 0 1px 2px rgba(30,20,60,.06), 0 4px 14px rgba(30,20,60,.06); overflow: hidden; border: 1px solid #e6e3f0; }
+  .t .hd { padding: 9px 12px; display: flex; align-items: baseline; justify-content: space-between; color: #fff; }
+  .t .hd b { font-size: 14px; font-family: 'DejaVu Sans Mono', monospace; font-weight: 700; }
+  .t .hd span { font-size: 11px; opacity: .9; }
+  .r { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; padding: 0 12px; height: 26px; font-size: 12px; border-top: 1px solid #f0eef6; }
+  .r .k { font-size: 9.5px; font-weight: 700; color: #a29fb5; }
+  .r .k.pk { color: #b7791f; }
+  .r .k.fk { color: #5a67d8; }
+  .r .n { font-family: 'DejaVu Sans Mono', monospace; font-size: 11.5px; }
+  .r .n.pk { font-weight: 700; }
+  .r .d { font-size: 10.5px; color: #8a8699; text-align: right; white-space: nowrap; }
+  .r .d .to { color: #5a67d8; }
+  .more { font-size: 10.5px; color: #aaa6bb; padding: 5px 12px 7px; border-top: 1px solid #f0eef6; }
+
+  .g-base  .hd { background: #4c3d8f; }
+  .g-meta  .hd { background: #2f6fb0; }
+  .g-rel   .hd { background: #c07a1a; }
+  .g-log   .hd { background: #2f8a63; }
+
+  .note { background: #fff; border: 1px solid #e6e3f0; border-radius: 10px; padding: 14px 14px 12px; font-size: 12px; line-height: 1.55; }
+  .note h3 { font-size: 12.5px; font-weight: 800; margin-bottom: 8px; }
+  .note .it { margin-bottom: 8px; }
+  .note code { font-family: 'DejaVu Sans Mono', monospace; font-size: 11px; background: #f2f0f8; padding: 1px 5px; border-radius: 4px; }
+  .lg { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+</style></head>
+<body>
+<div id="canvas">
+  <h1>hogwart DB ERD</h1>
+  <div class="sub">Supabase (PostgreSQL) · <code style="font-family:monospace">members</code>만 전역 테이블, 나머지는 모두 <code style="font-family:monospace">event_id</code>로 이벤트별 분리</div>
+  <div class="grid" id="grid">
+    <svg id="lines"></svg>
+    <div class="col" id="c1"></div>
+    <div class="col" id="c2"></div>
+    <div class="col" id="c3"></div>
+    <div class="col" id="c4"></div>
+  </div>
+</div>
+<script>
+// [key, name, note]  key: PK / FK / PF / ''
+const T = {
+  events: { g:'base', label:'이벤트 마스터', rows:[
+    ['PK','event_id','bigint'], ['UK','code','hogwart-2027'], ['','name','text'],
+    ['','starts_on','date'], ['','ends_on','date'], ['','is_active','bool'] ]},
+  members: { g:'base', label:'와글 멤버 (전역)', rows:[
+    ['PK','member_id','bigint'], ['UK','name','text'], ['','nickname','text'],
+    ['','role','member | master'], ['','is_active','bool'] ]},
+  teams: { g:'meta', label:'기숙사', rows:[
+    ['PK','team_id','bigint'], ['FK','event_id','E'], ['','code','gryffindor …'],
+    ['','name','그리핀도르'], ['','icon / color','text'] ]},
+  items: { g:'meta', label:'증표·장난감 메타', rows:[
+    ['PK','item_id','bigint'], ['FK','event_id','E'], ['','kind','toy | badge'],
+    ['','name','text'], ['','price','쿠폰 개수'], ['','on_sale','bool'],
+    ['','stock_limit','한정 수량'], ['','sale_from / to','판매 기간'] ], more:'category, description, image_url …'},
+  quests: { g:'meta', label:'메인·서브 미션 메타', rows:[
+    ['PK','quest_id','bigint'], ['FK','event_id','E'], ['','type','main | sub | wand'],
+    ['','month','1~12'], ['','title','text'], ['','reward_kind','coupon | stat | item'],
+    ['','reward_stat / value','mana … / int'], ['FK','reward_item_id','→ items'] ], more:'description, starts_at, ends_at …'},
+  teams_members: { g:'rel', label:'멤버-팀 (이벤트 참가)', rows:[
+    ['PF','event_id','E'], ['PF','member_id','→ members'], ['FK','team_id','→ teams'],
+    ['','grade','1~7 · 팀 내 유일'], ['','role','member | admin'] ]},
+  teams_items: { g:'rel', label:'기숙사 공용 창고', rows:[
+    ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
+    ['FK','item_id','→ items'], ['','source','purchase | admin | reward'],
+    ['FK','bought_by','→ members'], ['','acquired_at','timestamptz'], ['','used_at','사용·삭제 시'] ]},
+  chesspan: { g:'rel', label:'체스판', rows:[
+    ['PF','event_id','E'], ['PK','coord','A1 ~ H8'], ['FK','owner_team_id','→ teams'],
+    ['FK','quest_id','→ quests'], ['','is_base','본진 여부'] ]},
+  wands: { g:'log', label:'지팡이', rows:[
+    ['PF','event_id','E'], ['PF','member_id','→ teams_members'], ['','wood','목재 5종'],
+    ['','core','심재 5종'], ['','level','1~3'], ['','base_mana … luck','기본 스탯 5종'] ]},
+  members_freedom: { g:'log', label:'프리덤 참여', rows:[
+    ['PK','id','bigint'], ['FK','event_id','E'], ['FK','member_id','→ teams_members'],
+    ['FK','team_id','→ teams_members'], ['','slot','같은 시간대'], ['','is_phoenix','불사조 혼자'] ]},
+  teams_activity_history: { g:'log', label:'쿠폰·활동 장부', rows:[
+    ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
+    ['FK','member_id','→ teams_members'], ['','activity','출석·후기·프리덤·구매…'],
+    ['FK','quest_id','→ quests'], ['FK','teams_item_id','→ teams_items'],
+    ['','coupon_delta','기숙사 쿠폰 ±'], ['','stat / stat_delta','지팡이 스탯 ±'],
+    ['','freedom_key','중복 지급 방지'], ['FK','created_by','→ members'] ]},
+};
+const COLS = {
+  c1: ['events', 'NOTE'],
+  c2: ['members', 'teams', 'items', 'quests'],
+  c3: ['teams_members', 'teams_items', 'chesspan'],
+  c4: ['wands', 'members_freedom', 'teams_activity_history'],
+};
+// 선으로 그릴 관계: [부모.컬럼, 자식.컬럼]  (나머지는 표 안의 → 표시)
+const EDGES = [
+  ['members.member_id', 'teams_members.member_id'],
+  ['teams.team_id', 'teams_members.team_id'],
+  ['teams.team_id', 'teams_items.team_id'],
+  ['teams.team_id', 'chesspan.owner_team_id'],
+  ['items.item_id', 'teams_items.item_id'],
+  ['quests.quest_id', 'chesspan.quest_id'],
+  ['teams_members.member_id', 'wands.member_id'],
+  ['teams_members.member_id', 'members_freedom.member_id'],
+  ['teams_members.member_id', 'teams_activity_history.member_id'],
+  ['teams_items.id', 'teams_activity_history.teams_item_id'],
+];
+const COLOR = { base:'#4c3d8f', meta:'#2f6fb0', rel:'#c07a1a', log:'#2f8a63' };
+
+const NOTE = `
+<div class="note">
+  <h3>범례</h3>
+  <div class="lg"><span class="sw" style="background:${COLOR.base}"></span>기준 정보 (전역 / 마스터)</div>
+  <div class="lg"><span class="sw" style="background:${COLOR.meta}"></span>이벤트별 설정·메타</div>
+  <div class="lg"><span class="sw" style="background:${COLOR.rel}"></span>관계·상태</div>
+  <div class="lg"><span class="sw" style="background:${COLOR.log}"></span>개인·활동 기록</div>
+  <div style="margin-top:8px;color:#6b6880;font-size:11px;line-height:1.6">
+    <b style="color:#b7791f">PK</b> 기본키 · <b style="color:#5a67d8">FK</b> 외래키 · <b style="color:#b7791f">PF</b> 기본키+외래키<br>
+    <b style="color:#5a67d8">E</b> = events.event_id 참조<br>
+    선: 부모 ─┤ … ⟨ 자식 (1 : N)
+  </div>
+</div>
+<div class="note">
+  <h3>자동 계산 · 처리</h3>
+  <div class="it"><code>v_team_coupons</code><br>기숙사 쿠폰 잔액 = 장부 coupon_delta 합계</div>
+  <div class="it"><code>v_wand_stats</code><br>지팡이 스탯 = base + stat_delta 합계</div>
+  <div class="it"><code>trg_freedom_coupon</code><br>같은 시간 같은 기숙사 2명↑ 또는 불사조 → 쿠폰 +1 (1회)</div>
+  <div class="it" style="margin-bottom:0"><code>buy_item()</code><br>잔액·기간·한정수량 확인 → 창고 입고 + 쿠폰 차감</div>
+</div>
+<div class="note">
+  <h3>권한</h3>
+  <div class="it"><code>members.role = master</code><br>개발자·총괄 (모든 이벤트)</div>
+  <div class="it" style="margin-bottom:0"><code>teams_members.role = admin</code><br>이벤트별 관리자 (이번엔 7학년)</div>
+</div>`;
+
+function card(name) {
+  const t = T[name];
+  const rows = t.rows.map(([k, n, d]) => {
+    const kc = k === 'PK' || k === 'PF' ? 'pk' : k === 'FK' ? 'fk' : '';
+    const dd = d === 'E' ? '<span class="to">→ events</span>' : d.startsWith('→') ? `<span class="to">${d}</span>` : d;
+    return `<div class="r" id="${name}.${n}"><span class="k ${kc}">${k}</span><span class="n ${kc==='pk'?'pk':''}">${n}</span><span class="d">${dd}</span></div>`;
+  }).join('');
+  return `<div class="t g-${t.g}" id="t-${name}"><div class="hd"><b>${name}</b><span>${t.label}</span></div>${rows}${t.more?`<div class="more">+ ${t.more}</div>`:''}</div>`;
+}
+for (const [c, names] of Object.entries(COLS))
+  document.getElementById(c).innerHTML = names.map(n => n === 'NOTE' ? NOTE : card(n)).join('');
+
+// 선 그리기
+const grid = document.getElementById('grid'), svg = document.getElementById('lines');
+const G = grid.getBoundingClientRect();
+svg.setAttribute('width', G.width); svg.setAttribute('height', G.height);
+const fanOut = {}, fanIn = {};
+let out = '';
+for (const [a, b] of EDGES) {
+  const ra = document.getElementById(a).getBoundingClientRect();
+  const rb = document.getElementById(b).getBoundingClientRect();
+  const x1 = ra.right - G.left, y1 = ra.top + ra.height / 2 - G.top;
+  const x2 = rb.left - G.left,  y2 = rb.top + rb.height / 2 - G.top;
+  const col = COLOR[T[a.split('.')[0]].g];
+  const mx = (x1 + x2) / 2;
+  out += `<path d="M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2 - 12} ${y2} L ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="1.6" opacity=".85"/>`;
+  // 부모: 1 (세로 막대)
+  out += `<line x1="${x1 + 7}" y1="${y1 - 6}" x2="${x1 + 7}" y2="${y1 + 6}" stroke="${col}" stroke-width="1.8"/>`;
+  // 자식: N (까마귀발)
+  out += `<path d="M${x2 - 12} ${y2} L ${x2} ${y2 - 6} M ${x2 - 12} ${y2} L ${x2} ${y2 + 6}" stroke="${col}" stroke-width="1.6" fill="none"/>`;
+  out += `<circle cx="${x1}" cy="${y1}" r="2.6" fill="${col}"/>`;
+}
+svg.innerHTML = out;
+document.title = 'done';
+</script>
+</body></html>
