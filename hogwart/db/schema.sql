@@ -21,6 +21,15 @@ create table events (
     created_at  timestamptz not null default now()
 );
 
+comment on table events is '이벤트 마스터. 테이블을 이벤트마다 재사용하기 위한 회차 구분';
+comment on column events.event_id        is '이벤트 ID (PK)';
+comment on column events.code            is '이벤트 코드 (예: hogwart-2027), 유일';
+comment on column events.name            is '이벤트 이름';
+comment on column events.starts_on       is '시작일';
+comment on column events.ends_on         is '종료일';
+comment on column events.is_active       is '진행 중 여부';
+comment on column events.created_at      is '생성 시각';
+
 -- ---------------------------------------------------------------------
 -- 1. members : 와글 멤버 (이벤트와 무관한 전역 테이블) + 권한 구분자
 --    이벤트 참가·기숙사 배정은 teams_members 가 담당
@@ -40,6 +49,14 @@ create table members (
     unique (name)
 );
 
+comment on table members is '와글 멤버 (이벤트와 무관한 전역 테이블). 이벤트 참가·팀 배정은 teams_members';
+comment on column members.member_id       is '멤버 ID (PK)';
+comment on column members.name            is '이름, 유일';
+comment on column members.nickname        is '닉네임';
+comment on column members.role            is '전역 권한: member=일반 / master=개발자·총괄 (모든 이벤트 관리). 이벤트별 관리자는 teams_members.role';
+comment on column members.is_active       is '활동 중 여부';
+comment on column members.created_at      is '생성 시각';
+
 -- ---------------------------------------------------------------------
 -- 2. teams : 기숙사
 -- ---------------------------------------------------------------------
@@ -54,6 +71,15 @@ create table teams (
     unique (event_id, code),
     unique (event_id, team_id)
 );
+
+comment on table teams is '기숙사 (이벤트별)';
+comment on column teams.team_id         is '기숙사 ID (PK)';
+comment on column teams.event_id        is '이벤트 ID (→ events)';
+comment on column teams.code            is '기숙사 코드 (예: gryffindor), 이벤트 내 유일';
+comment on column teams.name            is '기숙사 이름 (예: 그리핀도르)';
+comment on column teams.icon            is '아이콘(이모지)';
+comment on column teams.color           is '대표 색상 (hex)';
+comment on column teams.sort_order      is '표시 순서';
 
 -- ---------------------------------------------------------------------
 -- 3. teams_members : 멤버-팀 관계 (이벤트별 참가 + 기숙사 배정 + 학년)
@@ -78,6 +104,14 @@ create table teams_members (
     foreign key (member_id)         references members(member_id)       on delete cascade
 );
 
+comment on table teams_members is '멤버-팀 관계. 이벤트별 참가 + 기숙사 배정 + 학년 + 이벤트 권한. 이 표에 있는 멤버 = 해당 이벤트 참가자';
+comment on column teams_members.event_id        is '이벤트 ID (PK, → events)';
+comment on column teams_members.team_id         is '배정된 기숙사 (→ teams)';
+comment on column teams_members.member_id       is '멤버 ID (PK, → members)';
+comment on column teams_members.grade           is '학년 1~7. 팀 정하고 1회 뽑기(고정), 기숙사 내 중복 불가. 7학년 = 이벤트팀';
+comment on column teams_members.role            is '이벤트별 권한: member=일반 기숙사원 / admin=이 이벤트 관리자 (이번엔 7학년)';
+comment on column teams_members.joined_at       is '배정 시각';
+
 -- ---------------------------------------------------------------------
 -- 4. items : 증표 / 장난감 메타
 -- ---------------------------------------------------------------------
@@ -101,6 +135,22 @@ create table items (
     unique (event_id, item_id)
 );
 
+comment on table items is '증표·장난감 아이템 메타 (위즐리 자매 장난감 가게 진열 상품)';
+comment on column items.item_id         is '아이템 ID (PK)';
+comment on column items.event_id        is '이벤트 ID (→ events)';
+comment on column items.kind            is '종류: toy=장난감(1회성, 다른 기숙사에 비공개) / badge=기숙사 증표(영구, 공개)';
+comment on column items.name            is '아이템 이름';
+comment on column items.name_en         is '영문 이름';
+comment on column items.category        is '진열 구역 (예: 허니듀크 & 폼프리 병동)';
+comment on column items.description     is '효과 설명';
+comment on column items.price           is '가격 (버터맥주 쿠폰 개수). null = 비매품';
+comment on column items.image_url       is '이미지 경로';
+comment on column items.on_sale         is '판매 중 여부';
+comment on column items.stock_limit     is '전체 판매 한정 수량 (예: 추적 나침반 1개). null = 무제한';
+comment on column items.sale_from       is '판매 시작 시각. null = 제한 없음';
+comment on column items.sale_to         is '판매 종료 시각. null = 제한 없음';
+comment on column items.sort_order      is '표시 순서';
+
 -- ---------------------------------------------------------------------
 -- 5. teams_items : 기숙사 공용 창고
 -- ---------------------------------------------------------------------
@@ -120,6 +170,17 @@ create table teams_items (
     foreign key (bought_by)           references members(member_id)           on delete set null
 );
 create index on teams_items (event_id, team_id) where used_at is null;
+
+comment on table teams_items is '기숙사 공용 창고. 구매·관리자 지급·보상으로 받은 아이템 1개당 1행';
+comment on column teams_items.id              is '보유 아이템 ID (PK)';
+comment on column teams_items.event_id        is '이벤트 ID';
+comment on column teams_items.team_id         is '보유 기숙사 (→ teams)';
+comment on column teams_items.item_id         is '아이템 (→ items)';
+comment on column teams_items.source          is '획득 경로: purchase=구매 / admin=관리자 지급 / reward=미션 보상';
+comment on column teams_items.bought_by       is '구매·지급 처리한 멤버 (→ members)';
+comment on column teams_items.acquired_at     is '획득 시각';
+comment on column teams_items.used_at         is '사용(삭제) 시각. null = 보유 중 (soft delete)';
+comment on column teams_items.memo            is '메모 (사용 대상 등)';
 
 -- ---------------------------------------------------------------------
 -- 6. quests : 메인미션 / 서브미션 / 지팡이(일일) 퀘스트 메타
@@ -142,6 +203,22 @@ create table quests (
     unique (event_id, quest_id),
     foreign key (event_id, reward_item_id) references items(event_id, item_id) on delete set null (reward_item_id)
 );
+
+comment on table quests is '메인미션·서브미션·지팡이(일일) 퀘스트 메타. 퀘스트 관리자 페이지에서 관리';
+comment on column quests.quest_id        is '퀘스트 ID (PK)';
+comment on column quests.event_id        is '이벤트 ID (→ events)';
+comment on column quests.type            is '종류: main=월 메인미션 / sub=서브미션 / wand=지팡이 일일퀘스트';
+comment on column quests.month           is '해당 월 (1~12)';
+comment on column quests.title           is '제목';
+comment on column quests.description     is '설명';
+comment on column quests.reward_kind     is '보상 종류: coupon=버터맥주 쿠폰 / stat=지팡이 능력치 / item=아이템 / none';
+comment on column quests.reward_stat     is '보상 능력치: mana / curse / defense / speed / luck';
+comment on column quests.reward_value    is '보상 수치 (쿠폰 개수 또는 능력치 점수)';
+comment on column quests.reward_item_id  is '보상 아이템 (→ items)';
+comment on column quests.starts_at       is '시작 시각';
+comment on column quests.ends_at         is '종료 시각';
+comment on column quests.is_active       is '활성 여부';
+comment on column quests.sort_order      is '표시 순서';
 
 -- ---------------------------------------------------------------------
 -- 7. wands : 멤버별 지팡이 (기본 스탯)
@@ -166,6 +243,21 @@ create table wands (
     primary key (event_id, member_id),
     foreign key (event_id, member_id) references teams_members(event_id, member_id) on delete cascade
 );
+
+comment on table wands is '멤버별 지팡이 (이벤트별). 최종 능력치는 v_wand_stats 뷰에서 계산';
+comment on column wands.event_id        is '이벤트 ID (PK)';
+comment on column wands.member_id       is '멤버 ID (PK, → teams_members)';
+comment on column wands.wood            is '목재: birch=버드나무 / mugunghwa=무궁화 / holly=호랑가시나무 / yew=주목나무 / ash=물푸레나무';
+comment on column wands.core            is '심재: dragon=용의 심금 / veela=벨라의 머리카락 / thestral=세스트랄의 꼬리털 / phoenix=불사조의 깃털 / unicorn=유니콘의 털';
+comment on column wands.name            is '지팡이 이름';
+comment on column wands.image_url       is '지팡이 사진';
+comment on column wands.level           is '지팡이 레벨 (1~3)';
+comment on column wands.base_mana       is '기본 마력 (기본값)';
+comment on column wands.base_curse      is '저주 강화 (기본값)';
+comment on column wands.base_defense    is '수호 방어 (기본값)';
+comment on column wands.base_speed      is '영창 속도 (기본값)';
+comment on column wands.base_luck       is '신비 행운 (기본값)';
+comment on column wands.updated_at      is '수정 시각';
 
 -- ---------------------------------------------------------------------
 -- 8. teams_activity_history : 쿠폰 장부 + 활동/퀘스트 기록
@@ -215,6 +307,22 @@ create unique index uq_freedom_once
     on teams_activity_history (event_id, team_id, freedom_key)
     where activity = 'freedom';
 
+comment on table teams_activity_history is '쿠폰·활동 장부. 출석 버튼 입력, 프리덤 자동 지급, 구매 차감, 퀘스트 보상이 모두 쌓임. 쿠폰 잔액 = coupon_delta 합계';
+comment on column teams_activity_history.id              is '기록 ID (PK)';
+comment on column teams_activity_history.event_id        is '이벤트 ID';
+comment on column teams_activity_history.team_id         is '기숙사 (→ teams)';
+comment on column teams_activity_history.member_id       is '활동한 멤버 (→ teams_members). null = 기숙사 단위 기록';
+comment on column teams_activity_history.activity        is '활동 종류: freedom, online_pro, offline_pro, review_short(400쪽↓), review_long(400쪽↑), bookbap, photo, transcribe, penalty_cup, penalty_jpbook, quest, purchase, adjust';
+comment on column teams_activity_history.quest_id        is '함께 입력한 퀘스트 (→ quests)';
+comment on column teams_activity_history.teams_item_id   is '구매로 생긴 창고 아이템 (→ teams_items)';
+comment on column teams_activity_history.coupon_delta    is '기숙사 버터맥주 쿠폰 증감 (+획득 / -감점·구매)';
+comment on column teams_activity_history.stat            is '변경된 지팡이 능력치: mana / curse / defense / speed / luck';
+comment on column teams_activity_history.stat_delta      is '개인 지팡이 능력치 증감';
+comment on column teams_activity_history.memo            is '메모';
+comment on column teams_activity_history.freedom_key     is '프리덤 쿠폰 중복 지급 방지 키 (slot 기준)';
+comment on column teams_activity_history.created_by      is '입력한 멤버 (→ members)';
+comment on column teams_activity_history.created_at      is '기록 시각';
+
 -- ---------------------------------------------------------------------
 -- 9. members_freedom : 프리덤 참여 기록 (별도 페이지)
 --    slot = 같은 시간대로 인정하는 단위 (예: 날짜 + 시작 시각)
@@ -234,6 +342,16 @@ create table members_freedom (
 );
 create index on members_freedom (event_id, team_id, slot);
 
+comment on table members_freedom is '프리덤 참여 기록. 같은 slot에 같은 기숙사 2명 이상이면 트리거로 쿠폰 +1';
+comment on column members_freedom.id              is '기록 ID (PK)';
+comment on column members_freedom.event_id        is '이벤트 ID';
+comment on column members_freedom.member_id       is '참여 멤버 (→ teams_members)';
+comment on column members_freedom.team_id         is '멤버의 기숙사 (→ teams_members)';
+comment on column members_freedom.slot            is '같은 시간대로 인정하는 단위 (날짜 + 시작 시각)';
+comment on column members_freedom.is_phoenix      is '불사조 심재 혼자 프리덤 (짝 프리덤으로 인정, 월 3회)';
+comment on column members_freedom.photo_url       is '인증 사진';
+comment on column members_freedom.created_at      is '입력 시각';
+
 -- ---------------------------------------------------------------------
 -- 10. chesspan : 체스판 칸 (위치, 점령팀, 퀘스트)
 -- ---------------------------------------------------------------------
@@ -249,6 +367,15 @@ create table chesspan (
     foreign key (event_id, owner_team_id) references teams(event_id, team_id)   on delete set null (owner_team_id),
     foreign key (event_id, quest_id)      references quests(event_id, quest_id) on delete set null (quest_id)
 );
+
+comment on table chesspan is '체스판 칸 (1월 메인미션 영토점령전). 위치·점령 기숙사·퀘스트';
+comment on column chesspan.event_id        is '이벤트 ID (PK)';
+comment on column chesspan.coord           is '칸 좌표 A1~H8 (PK)';
+comment on column chesspan.owner_team_id   is '점령한 기숙사 (→ teams). null = 빈 칸';
+comment on column chesspan.quest_id        is '칸에 걸린 퀘스트 (→ quests)';
+comment on column chesspan.is_base         is '기숙사 본진 칸 여부';
+comment on column chesspan.captured_at     is '점령 시각';
+comment on column chesspan.updated_at      is '수정 시각';
 
 
 -- =====================================================================
@@ -362,3 +489,12 @@ begin
 
     return new_id;
 end $$;
+
+
+-- =====================================================================
+--  뷰 · 함수 코멘트
+-- =====================================================================
+comment on view v_team_coupons is '기숙사별 버터맥주 쿠폰 잔액 = teams_activity_history.coupon_delta 합계';
+comment on view v_wand_stats is '지팡이 최종 능력치 = wands.base_* + teams_activity_history.stat_delta 합계';
+comment on function fn_freedom_coupon() is '프리덤 입력 시 같은 slot·같은 기숙사 2명 이상(또는 불사조)이면 쿠폰 +1을 1회만 기록';
+comment on function buy_item(bigint, bigint, bigint, bigint) is '장난감 가게 구매: 잔액·판매기간·한정수량 확인 → teams_items 입고 + 쿠폰 차감. 인자 (event_id, team_id, item_id, member_id)';
