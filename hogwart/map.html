@@ -253,7 +253,10 @@ body { background: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(15,118,110,
 .hw-hero h1 { font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: clamp(24px, 4.2vw, 34px); line-height: 1.25; margin: 4px 0 0; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
 .hw-hero .lead { margin: 6px 0 0; font-size: 15px; opacity: .92; }
 .hw-hero .hero-emoji { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 88px; opacity: .25; }
-.hw-embed .hw-hero { min-height: 150px; padding-top: 28px; }
+.hw-embed .hw-hero { padding-top: 56px; }
+.hw-hero[data-img] { background-size: cover; background-position: center 30%; }
+.hw-hero[data-img]::before { background: linear-gradient(180deg, transparent 40%, rgba(10,7,16,.55) 70%, rgba(10,7,16,.9)); }
+@media (min-width: 641px) { .hw-hero[data-img] { min-height: clamp(380px, 40vw, 480px); } }
 @media (max-width: 640px) {
   body { padding: 12px !important; }
   .hw-hero { min-height: 160px; padding: 64px 18px 18px; border-radius: 16px; margin-bottom: 16px; }
@@ -261,7 +264,7 @@ body { background: radial-gradient(ellipse 90% 50% at 50% -10%, rgba(15,118,110,
 }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap">
-<header class="hw-hero">
+<header class="hw-hero" data-img-src="assets/header/map.png">
     <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
     <span class="hero-emoji">🗺️</span>
     <span class="eyebrow">The Wagle&rsquo;s Map</span>
