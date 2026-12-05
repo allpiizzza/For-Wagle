@@ -24,7 +24,7 @@
   .me-card .mission { position: relative; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.22); font-size: 14px; line-height: 1.55; }
   .me-card .mission b { display: block; font-size: 15px; margin-bottom: 2px; }
 
-  /* 기숙사 모래시계 */
+  /* 기숙사 보석 기둥 */
   .hourglasses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; padding: 18px 16px 16px; border-radius: 18px;
     background: radial-gradient(ellipse at 50% 0%, rgba(233,189,82,.10), transparent 70%), var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
   .hg { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
@@ -103,7 +103,7 @@ const MENU = [
 document.getElementById('menu').innerHTML = MENU.map(([p, ic, c, t, d]) =>
   `<button class="menu-btn" data-page="${p}" style="--c:${c}"><span class="ic">${ic}</span><span class="tx"><span class="tt">${t}</span><span class="dd">${d}</span></span><span class="ar">›</span></button>`).join('');
 
-/* 기숙사 모래시계: 쿠폰 수만큼 팀 색 보석이 쌓인다 (js/hourglass.js) */
+/* 기숙사 보석 기둥: 쿠폰 수만큼 팀 보석이 쌓인다 (js/hourglass.js) */
 let hgMounted = false;
 function renderHourglasses(c) {
   const box = document.getElementById('hourglasses');
@@ -113,7 +113,9 @@ function renderHourglasses(c) {
     box.innerHTML = D.db.teams.map(t => `<div class="hg" data-hg="${t.team_id}">
       <div class="crown" data-crown></div><canvas></canvas>
       <div class="nm">${t.icon} ${esc(t.name)}</div><div class="ct" style="color:${t.light}"><span data-ct></span><small>잔</small></div></div>`).join('');
-    HWHourglass.mount(box, D.db.teams.map(t => ({ id: t.team_id, color: t.color, light: t.light })));
+    // 보석 색: 팀 코드별 보석 (없으면 팀 색)
+    const GEM = { gryffindor: ['#e11d48', '#6b0f1f'], slytherin: ['#10b981', '#064e3b'], ravenclaw: ['#3b82f6', '#172554'], hufflepuff: ['#fbbf24', '#7c4a03'] };
+    HWHourglass.mount(box, D.db.teams.map(t => { const g = GEM[t.code] || [t.light, t.color]; return { id: t.team_id, light: g[0], color: g[1] }; }));
     hgMounted = true;
   }
   box.querySelectorAll('.hg').forEach(el => {
