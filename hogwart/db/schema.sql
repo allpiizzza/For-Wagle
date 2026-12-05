@@ -91,7 +91,7 @@ create table teams_members (
     event_id    bigint not null,
     team_id     bigint not null,
     member_id   bigint not null,
-    grade       smallint check (grade between 1 and 7),   -- 팀 내 순번 (같은 순번끼리 팀 간 대결 등에 사용)
+    grade       smallint,                                 -- 팀 내 순번 (같은 순번끼리 팀 간 대결 등에 사용)
     role        text not null default 'member'
                 check (role in ('member', 'admin')),
                 -- 이벤트별 권한
@@ -109,7 +109,7 @@ comment on table teams_members is '멤버-팀 관계. 이벤트별 참가 + 팀 
 comment on column teams_members.event_id        is '이벤트 ID (PK, → events)';
 comment on column teams_members.team_id         is '배정된 팀 (→ teams)';
 comment on column teams_members.member_id       is '멤버 ID (PK, → members)';
-comment on column teams_members.grade           is '팀 내 순번 1~7. 팀 배정 후 1회 뽑기(고정), 팀 내 중복 불가';
+comment on column teams_members.grade           is '팀 내 순번. 팀 배정 후 1회 뽑기(고정), 팀 내 중복 불가';
 comment on column teams_members.role            is '이벤트별 권한: member=일반 팀원 / admin=이 이벤트 관리자';
 comment on column teams_members.joined_at       is '배정 시각';
 
@@ -194,7 +194,7 @@ create table quests (
     title         text not null,
     description   text,
     reward_kind   text check (reward_kind in ('coupon', 'stat', 'item', 'none')),
-    reward_stat   text check (reward_stat in ('mana', 'curse', 'defense', 'speed', 'luck')),
+    reward_stat   text,                            -- 스탯 코드 (이벤트별 정의)
     reward_value  int,
     reward_item_id bigint,
     starts_at     timestamptz,
@@ -213,7 +213,7 @@ comment on column quests.month           is '해당 월 (1~12)';
 comment on column quests.title           is '제목';
 comment on column quests.description     is '설명';
 comment on column quests.reward_kind     is '보상 종류: coupon=팀 쿠폰 / stat=개인 스탯 / item=아이템 / none';
-comment on column quests.reward_stat     is '보상 능력치: mana / curse / defense / speed / luck';
+comment on column quests.reward_stat     is '보상 스탯 코드 (이벤트별 정의, 예: mana)';
 comment on column quests.reward_value    is '보상 수치 (쿠폰 개수 또는 능력치 점수)';
 comment on column quests.reward_item_id  is '보상 아이템 (→ items)';
 comment on column quests.starts_at       is '시작 시각';
@@ -228,9 +228,9 @@ comment on column quests.sort_order      is '표시 순서';
 create table wands (
     event_id    bigint not null,
     member_id   bigint not null,
-    wood        text check (wood in ('birch', 'mugunghwa', 'holly', 'yew', 'ash')),
+    wood        text,
                 -- 속성 A (패시브 성격)
-    core        text check (core in ('dragon', 'veela', 'thestral', 'phoenix', 'unicorn')),
+    core        text,
                 -- 속성 B (기간 단위 능력)
     name        text,
     image_url   text,
@@ -271,25 +271,16 @@ create table teams_activity_history (
     event_id      bigint not null,
     team_id       bigint not null,
     member_id     bigint,                          -- 팀 단위 기록이면 null
-    activity      text not null check (activity in (
-                    'freedom',          -- 프리덤 (같은 시간 같은 팀 2명↑) +1
-                    'online_pro',       -- 온라인 프로 +2
-                    'offline_pro',      -- 오프라인 프로 +3
-                    'review_short',     -- 책후기 400쪽 이하 +2
-                    'review_long',      -- 책후기 400쪽 이상 +3
-                    'bookbap',          -- 책밥 당일 완독 후기 +2
-                    'photo',            -- 사진작가 +2
-                    'transcribe',       -- 필사 +1
-                    'penalty_cup',      -- 일회용품 -5
-                    'penalty_jpbook',   -- 일본책 -8
-                    'quest',            -- 퀘스트 완료 (쿠폰 또는 스탯 보상)
-                    'purchase',         -- 상점 구매 (음수)
-                    'adjust'            -- 관리자 수동 조정
-                  )),
+    activity      text not null,
+                  -- 활동 종류 코드 (이벤트별로 자유롭게 정의)
+                  -- 시스템 예약: 'freedom'(프리덤 자동 지급 트리거), 'purchase'(buy_item 함수)
+                  -- 예시: online_pro +2, offline_pro +3, review_short +2, review_long +3,
+                  --       bookbap +2, photo +2, transcribe +1, penalty_cup -5, penalty_jpbook -8,
+                  --       quest(퀘스트 보상), adjust(관리자 수동 조정)
     quest_id      bigint,
     teams_item_id bigint references teams_items(id) on delete set null,
     coupon_delta  int not null default 0,
-    stat          text check (stat in ('mana', 'curse', 'defense', 'speed', 'luck')),
+    stat          text,                            -- 스탯 코드 (이벤트별 정의)
     stat_delta    int not null default 0,
     memo          text,
     freedom_key   text,                            -- 프리덤 중복 지급 방지용 (slot)
@@ -313,11 +304,11 @@ comment on column teams_activity_history.id              is '기록 ID (PK)';
 comment on column teams_activity_history.event_id        is '이벤트 ID';
 comment on column teams_activity_history.team_id         is '팀 (→ teams)';
 comment on column teams_activity_history.member_id       is '활동한 멤버 (→ teams_members). null = 팀 단위 기록';
-comment on column teams_activity_history.activity        is '활동 종류: freedom, online_pro, offline_pro, review_short(400쪽↓), review_long(400쪽↑), bookbap, photo, transcribe, penalty_cup, penalty_jpbook, quest, purchase, adjust';
+comment on column teams_activity_history.activity        is '활동 종류 코드 (이벤트별 정의). 시스템 예약: freedom=프리덤 자동 지급, purchase=상점 구매. 예: online_pro, offline_pro, review_short, review_long, transcribe, penalty_cup, quest, adjust';
 comment on column teams_activity_history.quest_id        is '함께 입력한 퀘스트 (→ quests)';
 comment on column teams_activity_history.teams_item_id   is '구매로 생긴 창고 아이템 (→ teams_items)';
 comment on column teams_activity_history.coupon_delta    is '팀 쿠폰 증감 (+획득 / -감점·구매)';
-comment on column teams_activity_history.stat            is '변경된 개인 스탯: mana / curse / defense / speed / luck';
+comment on column teams_activity_history.stat            is '변경된 스탯 코드 (이벤트별 정의). 기본 5종(mana/curse/defense/speed/luck)만 v_wand_stats에 합산됨';
 comment on column teams_activity_history.stat_delta      is '개인 캐릭터 스탯 증감';
 comment on column teams_activity_history.memo            is '메모';
 comment on column teams_activity_history.freedom_key     is '프리덤 쿠폰 중복 지급 방지 키 (slot 기준)';
