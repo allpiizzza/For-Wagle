@@ -60,5 +60,15 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const signed = n => (n > 0 ? '+' : '') + n;
 
+  /* ---------- 머리 사진: data-img-src 파일이 있으면 배경으로, 없으면 그라데이션 그대로 ---------- */
+  function loadHeroImages() {
+    document.querySelectorAll('[data-img-src]').forEach(el => {
+      const im = new Image();
+      im.onload = () => { el.style.backgroundImage = `url('${el.dataset.imgSrc}')`; el.setAttribute('data-img', ''); };
+      im.src = el.dataset.imgSrc;
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadHeroImages); else loadHeroImages();
+
   window.HW = { embed, isDesktop, openPage, openModal, closeModal, toast, fmtTime, fmtAgo, esc, signed };
 })();

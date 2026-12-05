@@ -33,6 +33,8 @@
   .pick { margin-top: 16px; padding: 14px; border-radius: 12px; background: var(--accent-soft); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .pick .txt { flex: 1; min-width: 200px; font-size: 14.5px; }
   .pick .txt b { font-size: 17px; }
+  .picked-list { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; max-height: 168px; overflow: auto; }
+  .picked-list b { font-size: 14.5px !important; }
   .btn-phoenix { background: linear-gradient(135deg, #f97316, #dc2626); color: #fff; border-color: transparent; }
 
   .tl { display: flex; flex-direction: column; }
@@ -42,7 +44,7 @@
 </head>
 <body>
 <div class="hw-page">
-  <header class="hero">
+  <header class="hero" data-img-src="assets/header/freedom.png">
     <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
     <span class="hero-emoji">🌙</span>
     <span class="eyebrow">Freedom Study</span>
@@ -58,14 +60,14 @@
   <div class="bar"><div class="me" id="me"></div></div>
 
   <section class="panel">
-    <div class="panel-head"><div><h2>✋ 프리덤 참여하기</h2><div class="sub">시간을 고르면 그 시간에 들어온 우리 팀원이 보여요</div></div></div>
-    <div class="day-row"><input type="date" id="day" class="input" aria-label="날짜"></div>
+    <div class="panel-head"><div><h2>✋ 프리덤 참여하기</h2><div class="sub">시간을 여러 개 눌러서 한 번에 참여할 수 있어요. 다시 누르면 선택이 풀려요</div></div></div>
+    <div class="day-row"><input type="date" id="day" class="input" aria-label="날짜"><button class="btn btn-sm" id="clearPick">선택 해제</button></div>
     <div class="slots" id="slots"></div>
     <div class="legend"><span><i style="background:var(--ok-soft);border-color:rgba(74,222,128,.5)"></i>우리 팀 2명↑ (적립)</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>내가 참여</span><span><i style="background:var(--accent)"></i>선택한 시간</span></div>
     <div class="pick">
       <div class="txt" id="pickInfo"></div>
       <div class="hide-mobile" style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-primary btn-lg" onclick="join(false)">📖 이 시간에 참여</button>
+        <button class="btn btn-primary btn-lg joinBtn" onclick="join(false)"></button>
         <button class="btn btn-phoenix btn-lg phoenixBtn" onclick="join(true)"></button>
       </div>
     </div>
@@ -85,7 +87,7 @@
 </div>
 
 <div class="mobile-cta">
-  <button class="btn btn-primary" onclick="join(false)">📖 이 시간에 참여</button>
+  <button class="btn btn-primary joinBtn" onclick="join(false)"></button>
   <button class="btn btn-phoenix phoenixBtn" onclick="join(true)"></button>
 </div>
 
@@ -97,7 +99,7 @@ const pad = n => String(n).padStart(2, '0');
 const dayInput = document.getElementById('day');
 const toDateStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 dayInput.value = toDateStr(new Date());
-let picked = new Date().getHours();
+const picked = new Set([new Date().getHours()]);   // 선택한 시간 (여러 개)
 const slotIso = h => { const d = new Date(dayInput.value + 'T00:00'); d.setHours(h, 0, 0, 0); return d.toISOString(); };
 const sameDay = iso => toDateStr(new Date(iso)) === dayInput.value;
 function phoenixUsed(memberId) {
@@ -119,15 +121,22 @@ function render() {
     const inSlot = day.filter(f => f.slot === slotIso(h));
     const ours = c.team ? inSlot.filter(f => f.team_id === c.team.team_id) : [];
     const joined = inSlot.some(f => f.member_id === c.member.member_id);
-    const cls = ['slot', inSlot.length && 'has', ours.length >= 2 && 'pair', joined && 'joined', h === picked && 'active'].filter(Boolean).join(' ');
+    const cls = ['slot', inSlot.length && 'has', ours.length >= 2 && 'pair', joined && 'joined', picked.has(h) && 'active'].filter(Boolean).join(' ');
     return `<button class="${cls}" data-h="${h}">${pad(h)}시<small>${ours.length ? '우리 ' + ours.length + '명' : inSlot.length ? '전체 ' + inSlot.length + '명' : ''}</small></button>`;
   }).join('');
 
-  const mates = c.team ? day.filter(f => f.slot === slotIso(picked) && f.team_id === c.team.team_id).map(f => D.member(f.member_id).name) : [];
-  document.getElementById('pickInfo').innerHTML = `<b>${pad(picked)}:00 ~ ${pad((picked + 1) % 24)}:00</b><br>` +
-    (mates.length ? `우리 팀 ${mates.map(esc).join(', ')} 참여 중` : '아직 우리 팀 참여자가 없어요. 먼저 들어가서 기다려요!');
-  const used = phoenixUsed(c.member.member_id);
-  document.querySelectorAll('.phoenixBtn').forEach(b => { b.hidden = !isPhoenix; b.style.display = isPhoenix ? '' : 'none'; b.disabled = used >= 3; b.textContent = `🔥 혼자 인정 (${used}/3)`; });
+  const hours = [...picked].sort((a, b) => a - b);
+  const todo = hours.filter(h => !day.some(f => f.slot === slotIso(h) && f.member_id === c.member.member_id));
+  document.getElementById('pickInfo').innerHTML = hours.length
+    ? `<b>${hours.length}개 선택</b>${todo.length < hours.length ? ` <span class="note">(이미 참여 ${hours.length - todo.length}개는 빼고 들어가요)</span>` : ''}<div class="picked-list">` +
+      hours.map(h => {
+        const mates = c.team ? day.filter(f => f.slot === slotIso(h) && f.team_id === c.team.team_id).map(f => D.member(f.member_id).name) : [];
+        return `<div><b>${pad(h)}:00</b> · ${mates.length ? '우리 팀 ' + mates.map(esc).join(', ') : '<span class="note">아직 우리 팀 없음</span>'}</div>`;
+      }).join('') + '</div>'
+    : '<b>시간을 골라주세요</b><br><span class="note">위 시간 칸을 여러 개 눌러도 돼요</span>';
+  document.querySelectorAll('.joinBtn').forEach(b => { b.disabled = !todo.length; b.textContent = todo.length > 1 ? `📖 ${todo.length}개 시간에 참여` : '📖 참여하기'; });
+  const used = phoenixUsed(c.member.member_id), left = 3 - used;
+  document.querySelectorAll('.phoenixBtn').forEach(b => { b.hidden = !isPhoenix; b.style.display = isPhoenix ? '' : 'none'; b.disabled = !todo.length || todo.length > left; b.textContent = `🔥 혼자 인정 (${used}/3)`; });
 
   const now = new Date(), inMonth = f => new Date(f.slot).getMonth() === now.getMonth();
   const my = D.db.members_freedom.filter(f => f.member_id === c.member.member_id && inMonth(f)).length;
@@ -153,15 +162,26 @@ function render() {
     return `<div class="row"><span class="time">${pad(new Date(k).getHours())}시</span><div class="main teams">${teams}</div><div class="right">${rewarded ? `<span class="amount plus">🍺 ${rewarded}팀</span>` : ''}</div></div>`;
   }).join('') : '<div class="empty">이 날은 아직 아무도 없어요 🌙</div>';
 }
-document.getElementById('slots').addEventListener('click', e => { const b = e.target.closest('.slot'); if (b) { picked = +b.dataset.h; render(); } });
-dayInput.addEventListener('change', render);
+document.getElementById('slots').addEventListener('click', e => {
+  const b = e.target.closest('.slot'); if (!b) return;
+  const h = +b.dataset.h; picked.has(h) ? picked.delete(h) : picked.add(h); render();
+});
+document.getElementById('clearPick').onclick = () => { picked.clear(); render(); };
+dayInput.addEventListener('change', () => { picked.clear(); render(); });
 function join(isPhoenix) {
   const c = D.context();
   if (!c.team) return HW.toast('팀 배정 후 참여할 수 있어요', 'err');
-  try {
-    const r = D.addFreedom({ member_id: c.member.member_id, slot: slotIso(picked), is_phoenix: isPhoenix });
-    HW.toast(r.rewarded ? '🍺 버터맥주 +1! 우리 팀에 적립됐어요' : '참여 완료! 같은 시간에 팀원이 오면 +1이에요', 'ok');
-  } catch (e) { HW.toast(e.message, 'err'); }
+  const hours = [...picked].sort((a, b) => a - b)
+    .filter(h => !D.db.members_freedom.some(f => f.slot === slotIso(h) && f.member_id === c.member.member_id));
+  if (!hours.length) return HW.toast('참여할 시간을 골라주세요', 'err');
+  if (isPhoenix && hours.length > 3 - phoenixUsed(c.member.member_id)) return HW.toast(`불사조 혼자 인정은 이번 달 ${3 - phoenixUsed(c.member.member_id)}번 남았어요`, 'err');
+  let ok = 0, beer = 0;
+  for (const h of hours) {
+    try { const r = D.addFreedom({ member_id: c.member.member_id, slot: slotIso(h), is_phoenix: isPhoenix }); ok++; if (r.rewarded) beer++; }
+    catch (e) { HW.toast(`${pad(h)}시: ${e.message}`, 'err'); }
+  }
+  if (ok) HW.toast(`${ok}개 시간 참여 완료` + (beer ? ` · 🍺 +${beer} 적립!` : ' · 같은 시간에 팀원이 오면 +1이에요'), 'ok');
+  picked.clear();
   render();
 }
 window.addEventListener('storage', render);
