@@ -49,7 +49,7 @@ erDiagram
         bigint member_id PK
         text name UK
         text nickname
-        text role "member | master (전역)"
+        text role "super_admin | event_admin | member (모임 권한)"
         bool is_active
     }
     teams {
@@ -115,11 +115,11 @@ erDiagram
         bigint id PK
         bigint event_id FK
         bigint team_id FK
-        bigint member_id FK "null = 기숙사 단위"
+        bigint member_id FK "null = 팀 단위"
         text activity "출석·후기·프리덤·구매 등"
         bigint quest_id FK
         bigint teams_item_id FK
-        int coupon_delta "기숙사 쿠폰 증감"
+        int coupon_delta "팀 쿠폰 증감"
         text stat
         int stat_delta "개인 지팡이 스탯 증감"
         text freedom_key "프리덤 중복 지급 방지"
@@ -148,12 +148,12 @@ erDiagram
 
 | 이름 | 종류 | 내용 |
 |---|---|---|
-| `v_team_coupons` | 뷰 | 기숙사 쿠폰 잔액 = `teams_activity_history.coupon_delta` 합계 |
+| `v_team_coupons` | 뷰 | 팀 쿠폰 잔액 = `teams_activity_history.coupon_delta` 합계 |
 | `v_wand_stats` | 뷰 | 지팡이 최종 스탯 = `wands.base_*` + `stat_delta` 합계 |
-| `trg_freedom_coupon` | 트리거 | `members_freedom` 입력 시 같은 slot·같은 기숙사 2명↑(또는 불사조)이면 쿠폰 +1, 1회만 |
+| `trg_freedom_coupon` | 트리거 | `members_freedom` 입력 시 같은 slot·같은 팀 2명↑(또는 불사조)이면 쿠폰 +1, 1회만 |
 | `buy_item()` | 함수 | 잔액·판매기간·한정수량 확인 → `teams_items` 입고 + 쿠폰 차감 |
 
 ## 권한
 
-- `members.role = master` : 개발자·총괄, 모든 이벤트 관리
-- `teams_members.role = admin` : 해당 이벤트의 관리자 (이번 이벤트에선 7학년)
+- `members.role` : 모임 권한 — `super_admin`(전체관리자) · `event_admin`(이벤트 관리자) · `member`(팀원)
+- `teams_members.role = admin` : 특정 이벤트 안의 관리자 (이번 이벤트에선 7학년)

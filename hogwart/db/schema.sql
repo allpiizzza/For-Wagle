@@ -31,19 +31,20 @@ comment on column events.is_active       is '진행 중 여부';
 comment on column events.created_at      is '생성 시각';
 
 -- ---------------------------------------------------------------------
--- 1. members : 와글 멤버 (이벤트와 무관한 전역 테이블) + 권한 구분자
---    이벤트 참가·기숙사 배정은 teams_members 가 담당
+-- 1. members : 와글 멤버 (이벤트와 무관한 전역 테이블) + 모임 권한
+--    이벤트 참가·팀 배정은 teams_members 가 담당
 -- ---------------------------------------------------------------------
 create table members (
     member_id   bigint generated always as identity primary key,
     name        text not null,
     nickname    text,
     role        text not null default 'member'
-                check (role in ('member', 'master')),
-                -- 전역 권한
-                -- member : 일반 와글 멤버
-                -- master : 개발자·총괄 — 모든 이벤트 설정 가능
-                -- (이벤트별 관리자 권한은 teams_members.role)
+                check (role in ('super_admin', 'event_admin', 'member')),
+                -- 모임 권한 (이벤트와 무관)
+                -- super_admin : 전체관리자 — 모임 전체·모든 이벤트 관리
+                -- event_admin : 이벤트 관리자 — 이벤트 생성·운영 가능
+                -- member      : 팀원 — 일반 참가자
+                -- (특정 이벤트 안에서의 관리자 지정은 teams_members.role)
     is_active   boolean not null default true,
     created_at  timestamptz not null default now(),
     unique (name)
@@ -53,12 +54,12 @@ comment on table members is '와글 멤버 (이벤트와 무관한 전역 테이
 comment on column members.member_id       is '멤버 ID (PK)';
 comment on column members.name            is '이름, 유일';
 comment on column members.nickname        is '닉네임';
-comment on column members.role            is '전역 권한: member=일반 / master=개발자·총괄 (모든 이벤트 관리). 이벤트별 관리자는 teams_members.role';
+comment on column members.role            is '모임 권한: super_admin=전체관리자 / event_admin=이벤트 관리자 / member=팀원. 특정 이벤트 안의 관리자 지정은 teams_members.role';
 comment on column members.is_active       is '활동 중 여부';
 comment on column members.created_at      is '생성 시각';
 
 -- ---------------------------------------------------------------------
--- 2. teams : 기숙사
+-- 2. teams : 팀
 -- ---------------------------------------------------------------------
 create table teams (
     team_id     bigint generated always as identity primary key,
@@ -72,17 +73,17 @@ create table teams (
     unique (event_id, team_id)
 );
 
-comment on table teams is '기숙사 (이벤트별)';
-comment on column teams.team_id         is '기숙사 ID (PK)';
+comment on table teams is '팀 (이벤트별)';
+comment on column teams.team_id         is '팀 ID (PK)';
 comment on column teams.event_id        is '이벤트 ID (→ events)';
-comment on column teams.code            is '기숙사 코드 (예: gryffindor), 이벤트 내 유일';
-comment on column teams.name            is '기숙사 이름 (예: 그리핀도르)';
+comment on column teams.code            is '팀 코드 (예: gryffindor), 이벤트 내 유일';
+comment on column teams.name            is '팀 이름 (예: 그리핀도르)';
 comment on column teams.icon            is '아이콘(이모지)';
 comment on column teams.color           is '대표 색상 (hex)';
 comment on column teams.sort_order      is '표시 순서';
 
 -- ---------------------------------------------------------------------
--- 3. teams_members : 멤버-팀 관계 (이벤트별 참가 + 기숙사 배정 + 학년)
+-- 3. teams_members : 멤버-팀 관계 (이벤트별 참가 + 팀 배정 + 학년)
 --    이벤트마다 팀이 바뀌므로 여기서 (event_id, member_id) → team 을 관리.
 --    이 표에 있는 멤버 = 해당 이벤트 참가자. 학년은 팀 정하고 1회 뽑기(고정)
 -- ---------------------------------------------------------------------
@@ -94,22 +95,22 @@ create table teams_members (
     role        text not null default 'member'
                 check (role in ('member', 'admin')),
                 -- 이벤트별 권한
-                -- member : 일반 기숙사원
+                -- member : 일반 팀원
                 -- admin  : 이 이벤트의 관리자 (이번 이벤트에선 7학년/이벤트팀)
     joined_at   timestamptz not null default now(),
-    primary key (event_id, member_id),                      -- 한 이벤트에 한 기숙사
-    unique (event_id, team_id, grade),                      -- 기숙사 내 학년 중복 불가
+    primary key (event_id, member_id),                      -- 한 이벤트에 한 팀
+    unique (event_id, team_id, grade),                      -- 팀 내 학년 중복 불가
     unique (event_id, member_id, team_id),                  -- 하위 테이블의 팀 일치 검사용
     foreign key (event_id, team_id) references teams(event_id, team_id) on delete cascade,
     foreign key (member_id)         references members(member_id)       on delete cascade
 );
 
-comment on table teams_members is '멤버-팀 관계. 이벤트별 참가 + 기숙사 배정 + 학년 + 이벤트 권한. 이 표에 있는 멤버 = 해당 이벤트 참가자';
+comment on table teams_members is '멤버-팀 관계. 이벤트별 참가 + 팀 배정 + 학년 + 이벤트 권한. 이 표에 있는 멤버 = 해당 이벤트 참가자';
 comment on column teams_members.event_id        is '이벤트 ID (PK, → events)';
-comment on column teams_members.team_id         is '배정된 기숙사 (→ teams)';
+comment on column teams_members.team_id         is '배정된 팀 (→ teams)';
 comment on column teams_members.member_id       is '멤버 ID (PK, → members)';
-comment on column teams_members.grade           is '학년 1~7. 팀 정하고 1회 뽑기(고정), 기숙사 내 중복 불가. 7학년 = 이벤트팀';
-comment on column teams_members.role            is '이벤트별 권한: member=일반 기숙사원 / admin=이 이벤트 관리자 (이번엔 7학년)';
+comment on column teams_members.grade           is '학년 1~7. 팀 정하고 1회 뽑기(고정), 팀 내 중복 불가. 7학년 = 이벤트팀';
+comment on column teams_members.role            is '이벤트별 권한: member=일반 팀원 / admin=이 이벤트 관리자 (이번엔 7학년)';
 comment on column teams_members.joined_at       is '배정 시각';
 
 -- ---------------------------------------------------------------------
@@ -119,8 +120,8 @@ create table items (
     item_id     bigint generated always as identity primary key,
     event_id    bigint not null references events(event_id) on delete cascade,
     kind        text not null check (kind in ('toy', 'badge')),
-                -- toy   : 1회성, 다른 기숙사에 비공개
-                -- badge : 영구, 다른 기숙사에도 공개
+                -- toy   : 1회성, 다른 팀에 비공개
+                -- badge : 영구, 다른 팀에도 공개
     name        text not null,
     name_en     text,
     category    text,                              -- '허니듀크 & 폼프리 병동' 등 진열 구역
@@ -138,7 +139,7 @@ create table items (
 comment on table items is '증표·장난감 아이템 메타 (위즐리 자매 장난감 가게 진열 상품)';
 comment on column items.item_id         is '아이템 ID (PK)';
 comment on column items.event_id        is '이벤트 ID (→ events)';
-comment on column items.kind            is '종류: toy=장난감(1회성, 다른 기숙사에 비공개) / badge=기숙사 증표(영구, 공개)';
+comment on column items.kind            is '종류: toy=장난감(1회성, 다른 팀에 비공개) / badge=팀 증표(영구, 공개)';
 comment on column items.name            is '아이템 이름';
 comment on column items.name_en         is '영문 이름';
 comment on column items.category        is '진열 구역 (예: 허니듀크 & 폼프리 병동)';
@@ -152,7 +153,7 @@ comment on column items.sale_to         is '판매 종료 시각. null = 제한 
 comment on column items.sort_order      is '표시 순서';
 
 -- ---------------------------------------------------------------------
--- 5. teams_items : 기숙사 공용 창고
+-- 5. teams_items : 팀 공용 창고
 -- ---------------------------------------------------------------------
 create table teams_items (
     id            bigint generated always as identity primary key,
@@ -171,10 +172,10 @@ create table teams_items (
 );
 create index on teams_items (event_id, team_id) where used_at is null;
 
-comment on table teams_items is '기숙사 공용 창고. 구매·관리자 지급·보상으로 받은 아이템 1개당 1행';
+comment on table teams_items is '팀 공용 창고. 구매·관리자 지급·보상으로 받은 아이템 1개당 1행';
 comment on column teams_items.id              is '보유 아이템 ID (PK)';
 comment on column teams_items.event_id        is '이벤트 ID';
-comment on column teams_items.team_id         is '보유 기숙사 (→ teams)';
+comment on column teams_items.team_id         is '보유 팀 (→ teams)';
 comment on column teams_items.item_id         is '아이템 (→ items)';
 comment on column teams_items.source          is '획득 경로: purchase=구매 / admin=관리자 지급 / reward=미션 보상';
 comment on column teams_items.bought_by       is '구매·지급 처리한 멤버 (→ members)';
@@ -262,16 +263,16 @@ comment on column wands.updated_at      is '수정 시각';
 -- ---------------------------------------------------------------------
 -- 8. teams_activity_history : 쿠폰 장부 + 활동/퀘스트 기록
 --    - 정규수업 출석 버튼 → 활동 선택 + 퀘스트 입력이 여기 한 줄로 쌓임
---    - 쿠폰(coupon_delta)은 기숙사 공용, 스탯(stat_delta)은 개인 지팡이
+--    - 쿠폰(coupon_delta)은 팀 공용, 스탯(stat_delta)은 개인 지팡이
 --    - 장난감 가게 구매도 coupon_delta 음수로 기록 → 쿠폰 잔액 연동
 -- ---------------------------------------------------------------------
 create table teams_activity_history (
     id            bigint generated always as identity primary key,
     event_id      bigint not null,
     team_id       bigint not null,
-    member_id     bigint,                          -- 기숙사 단위 기록이면 null
+    member_id     bigint,                          -- 팀 단위 기록이면 null
     activity      text not null check (activity in (
-                    'freedom',          -- 프리덤 (같은 시간 같은 기숙사 2명↑) +1
+                    'freedom',          -- 프리덤 (같은 시간 같은 팀 2명↑) +1
                     'online_pro',       -- 온라인 프로 +2
                     'offline_pro',      -- 오프라인 프로 +3
                     'review_short',     -- 책후기 400쪽 이하 +2
@@ -302,7 +303,7 @@ create table teams_activity_history (
 );
 create index on teams_activity_history (event_id, team_id, created_at desc);
 create index on teams_activity_history (event_id, member_id);
--- 같은 기숙사·같은 프리덤 시간대에는 쿠폰 1번만
+-- 같은 팀·같은 프리덤 시간대에는 쿠폰 1번만
 create unique index uq_freedom_once
     on teams_activity_history (event_id, team_id, freedom_key)
     where activity = 'freedom';
@@ -310,12 +311,12 @@ create unique index uq_freedom_once
 comment on table teams_activity_history is '쿠폰·활동 장부. 출석 버튼 입력, 프리덤 자동 지급, 구매 차감, 퀘스트 보상이 모두 쌓임. 쿠폰 잔액 = coupon_delta 합계';
 comment on column teams_activity_history.id              is '기록 ID (PK)';
 comment on column teams_activity_history.event_id        is '이벤트 ID';
-comment on column teams_activity_history.team_id         is '기숙사 (→ teams)';
-comment on column teams_activity_history.member_id       is '활동한 멤버 (→ teams_members). null = 기숙사 단위 기록';
+comment on column teams_activity_history.team_id         is '팀 (→ teams)';
+comment on column teams_activity_history.member_id       is '활동한 멤버 (→ teams_members). null = 팀 단위 기록';
 comment on column teams_activity_history.activity        is '활동 종류: freedom, online_pro, offline_pro, review_short(400쪽↓), review_long(400쪽↑), bookbap, photo, transcribe, penalty_cup, penalty_jpbook, quest, purchase, adjust';
 comment on column teams_activity_history.quest_id        is '함께 입력한 퀘스트 (→ quests)';
 comment on column teams_activity_history.teams_item_id   is '구매로 생긴 창고 아이템 (→ teams_items)';
-comment on column teams_activity_history.coupon_delta    is '기숙사 버터맥주 쿠폰 증감 (+획득 / -감점·구매)';
+comment on column teams_activity_history.coupon_delta    is '팀 버터맥주 쿠폰 증감 (+획득 / -감점·구매)';
 comment on column teams_activity_history.stat            is '변경된 지팡이 능력치: mana / curse / defense / speed / luck';
 comment on column teams_activity_history.stat_delta      is '개인 지팡이 능력치 증감';
 comment on column teams_activity_history.memo            is '메모';
@@ -342,11 +343,11 @@ create table members_freedom (
 );
 create index on members_freedom (event_id, team_id, slot);
 
-comment on table members_freedom is '프리덤 참여 기록. 같은 slot에 같은 기숙사 2명 이상이면 트리거로 쿠폰 +1';
+comment on table members_freedom is '프리덤 참여 기록. 같은 slot에 같은 팀 2명 이상이면 트리거로 쿠폰 +1';
 comment on column members_freedom.id              is '기록 ID (PK)';
 comment on column members_freedom.event_id        is '이벤트 ID';
 comment on column members_freedom.member_id       is '참여 멤버 (→ teams_members)';
-comment on column members_freedom.team_id         is '멤버의 기숙사 (→ teams_members)';
+comment on column members_freedom.team_id         is '멤버의 팀 (→ teams_members)';
 comment on column members_freedom.slot            is '같은 시간대로 인정하는 단위 (날짜 + 시작 시각)';
 comment on column members_freedom.is_phoenix      is '불사조 심재 혼자 프리덤 (짝 프리덤으로 인정, 월 3회)';
 comment on column members_freedom.photo_url       is '인증 사진';
@@ -368,12 +369,12 @@ create table chesspan (
     foreign key (event_id, quest_id)      references quests(event_id, quest_id) on delete set null (quest_id)
 );
 
-comment on table chesspan is '체스판 칸 (1월 메인미션 영토점령전). 위치·점령 기숙사·퀘스트';
+comment on table chesspan is '체스판 칸 (1월 메인미션 영토점령전). 위치·점령 팀·퀘스트';
 comment on column chesspan.event_id        is '이벤트 ID (PK)';
 comment on column chesspan.coord           is '칸 좌표 A1~H8 (PK)';
-comment on column chesspan.owner_team_id   is '점령한 기숙사 (→ teams). null = 빈 칸';
+comment on column chesspan.owner_team_id   is '점령한 팀 (→ teams). null = 빈 칸';
 comment on column chesspan.quest_id        is '칸에 걸린 퀘스트 (→ quests)';
-comment on column chesspan.is_base         is '기숙사 본진 칸 여부';
+comment on column chesspan.is_base         is '팀 본진 칸 여부';
 comment on column chesspan.captured_at     is '점령 시각';
 comment on column chesspan.updated_at      is '수정 시각';
 
@@ -382,7 +383,7 @@ comment on column chesspan.updated_at      is '수정 시각';
 --  뷰
 -- =====================================================================
 
--- 기숙사별 버터맥주 쿠폰 잔액 (장부 합산 → 잔액 컬럼 따로 두지 않음)
+-- 팀별 버터맥주 쿠폰 잔액 (장부 합산 → 잔액 컬럼 따로 두지 않음)
 create view v_team_coupons as
 select t.event_id, t.team_id, t.name,
        coalesce(sum(h.coupon_delta), 0)::int as coupons
@@ -407,7 +408,7 @@ group by w.event_id, w.member_id;
 
 -- =====================================================================
 --  트리거 : 프리덤 → 쿠폰 자동 지급
---   같은 기숙사·같은 slot 에 2명 이상이 되거나, 불사조 혼자 프리덤이면
+--   같은 팀·같은 slot 에 2명 이상이 되거나, 불사조 혼자 프리덤이면
 --   teams_activity_history 에 freedom +1 을 1번만 기록
 -- =====================================================================
 create function fn_freedom_coupon() returns trigger
@@ -456,7 +457,7 @@ declare
     sold    int;
     new_id  bigint;
 begin
-    -- 같은 기숙사 동시 구매 직렬화
+    -- 같은 팀 동시 구매 직렬화
     perform pg_advisory_xact_lock(p_event::int, p_team::int);
 
     select * into it from items where event_id = p_event and item_id = p_item for update;
@@ -494,7 +495,7 @@ end $$;
 -- =====================================================================
 --  뷰 · 함수 코멘트
 -- =====================================================================
-comment on view v_team_coupons is '기숙사별 버터맥주 쿠폰 잔액 = teams_activity_history.coupon_delta 합계';
+comment on view v_team_coupons is '팀별 버터맥주 쿠폰 잔액 = teams_activity_history.coupon_delta 합계';
 comment on view v_wand_stats is '지팡이 최종 능력치 = wands.base_* + teams_activity_history.stat_delta 합계';
-comment on function fn_freedom_coupon() is '프리덤 입력 시 같은 slot·같은 기숙사 2명 이상(또는 불사조)이면 쿠폰 +1을 1회만 기록';
+comment on function fn_freedom_coupon() is '프리덤 입력 시 같은 slot·같은 팀 2명 이상(또는 불사조)이면 쿠폰 +1을 1회만 기록';
 comment on function buy_item(bigint, bigint, bigint, bigint) is '장난감 가게 구매: 잔액·판매기간·한정수량 확인 → teams_items 입고 + 쿠폰 차감. 인자 (event_id, team_id, item_id, member_id)';

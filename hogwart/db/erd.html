@@ -56,8 +56,8 @@ const T = {
     ['','starts_on','date'], ['','ends_on','date'], ['','is_active','bool'] ]},
   members: { g:'base', label:'와글 멤버 (전역)', rows:[
     ['PK','member_id','bigint'], ['UK','name','text'], ['','nickname','text'],
-    ['','role','member | master'], ['','is_active','bool'] ]},
-  teams: { g:'meta', label:'기숙사', rows:[
+    ['','role','super_admin | event_admin | member'], ['','is_active','bool'] ]},
+  teams: { g:'meta', label:'팀', rows:[
     ['PK','team_id','bigint'], ['FK','event_id','E'], ['','code','gryffindor …'],
     ['','name','그리핀도르'], ['','icon / color','text'] ]},
   items: { g:'meta', label:'증표·장난감 메타', rows:[
@@ -71,7 +71,7 @@ const T = {
   teams_members: { g:'rel', label:'멤버-팀 (이벤트 참가)', rows:[
     ['PF','event_id','E'], ['PF','member_id','→ members'], ['FK','team_id','→ teams'],
     ['','grade','1~7 · 팀 내 유일'], ['','role','member | admin'] ]},
-  teams_items: { g:'rel', label:'기숙사 공용 창고', rows:[
+  teams_items: { g:'rel', label:'팀 공용 창고', rows:[
     ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
     ['FK','item_id','→ items'], ['','source','purchase | admin | reward'],
     ['FK','bought_by','→ members'], ['','acquired_at','timestamptz'], ['','used_at','사용·삭제 시'] ]},
@@ -88,7 +88,7 @@ const T = {
     ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
     ['FK','member_id','→ teams_members'], ['','activity','출석·후기·프리덤·구매…'],
     ['FK','quest_id','→ quests'], ['FK','teams_item_id','→ teams_items'],
-    ['','coupon_delta','기숙사 쿠폰 ±'], ['','stat / stat_delta','지팡이 스탯 ±'],
+    ['','coupon_delta','팀 쿠폰 ±'], ['','stat / stat_delta','지팡이 스탯 ±'],
     ['','freedom_key','중복 지급 방지'], ['FK','created_by','→ members'] ]},
 };
 const COLS = {
@@ -127,15 +127,15 @@ const NOTE = `
 </div>
 <div class="note">
   <h3>자동 계산 · 처리</h3>
-  <div class="it"><code>v_team_coupons</code><br>기숙사 쿠폰 잔액 = 장부 coupon_delta 합계</div>
+  <div class="it"><code>v_team_coupons</code><br>팀 쿠폰 잔액 = 장부 coupon_delta 합계</div>
   <div class="it"><code>v_wand_stats</code><br>지팡이 스탯 = base + stat_delta 합계</div>
-  <div class="it"><code>trg_freedom_coupon</code><br>같은 시간 같은 기숙사 2명↑ 또는 불사조 → 쿠폰 +1 (1회)</div>
+  <div class="it"><code>trg_freedom_coupon</code><br>같은 시간 같은 팀 2명↑ 또는 불사조 → 쿠폰 +1 (1회)</div>
   <div class="it" style="margin-bottom:0"><code>buy_item()</code><br>잔액·기간·한정수량 확인 → 창고 입고 + 쿠폰 차감</div>
 </div>
 <div class="note">
   <h3>권한</h3>
-  <div class="it"><code>members.role = master</code><br>개발자·총괄 (모든 이벤트)</div>
-  <div class="it" style="margin-bottom:0"><code>teams_members.role = admin</code><br>이벤트별 관리자 (이번엔 7학년)</div>
+  <div class="it"><code>members.role</code> 모임 권한<br>super_admin 전체관리자 · event_admin 이벤트 관리자 · member 팀원</div>
+  <div class="it" style="margin-bottom:0"><code>teams_members.role = admin</code><br>특정 이벤트 안의 관리자 (이번엔 7학년)</div>
 </div>`;
 
 function card(name) {
