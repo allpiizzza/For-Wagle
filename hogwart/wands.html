@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="css/common.css">
+    <title>올리밴더의 지팡이 보관소</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+KR:wght@400;600;700&display=swap');
+
+        :root {
+            --bg: #090a10;
+            --card-bg: rgba(18, 20, 31, 0.94);
+            --card-inner: #0f121d;
+            --border: #382c1b;
+            --gold: #d4af37;
+            --gold-light: #fbeea4;
+            --gold-dark: #8c6d23;
+            --text: #eae6df;
+            --text-muted: #9e978e;
+
+            /* 세분화된 스탯 5종 고유 컬러 /
+            --stat-mana: #fbbf24;      / 🔮 기본 마력 (골든 앰버) /
+            --stat-curse: #c084fc;     / 💀 저주 강화 (다크 퍼플 / 크림슨) /
+            --stat-defense: #38bdf8;   / 🛡️ 수호 방어 (프로텍고 시안블루) /
+            --stat-speed: #f97316;     / ⚡ 영창 속도 (라이트닝 오렌지) /
+            --stat-luck: #4ade80;      / 🍀 신비 행운 (펠릭스 에메랄드) */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Serif KR', -apple-system, BlinkMacSystemFont, serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image:
+                    radial-gradient(ellipse at 50% 0%, rgba(90, 60, 20, 0.32) 0%, transparent 60%),
+                    radial-gradient(ellipse at 85% 90%, rgba(55, 20, 75, 0.32) 0%, transparent 60%),
+                    linear-gradient(180deg, #090a0f 0%, #050609 100%);
+            background-attachment: fixed;
+            color: var(--text);
+            padding: 24px 16px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 22px 18px 20px;
+            border: 1px solid var(--gold);
+            border-radius: 24px;
+            background: var(--card-bg);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 235, 170, 0.15);
+        }
+
+        /* 이미지 아래 빈 배경을 이미지 색감으로 블러 처리해 채움 */
+        header::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url('assets/olivander.png') center bottom / cover no-repeat;
+            filter: blur(38px);
+            transform: scale(1.3);
+            opacity: 0.55;
+            z-index: 0;
+        }
+
+        .header-img {
+            display: block;
+            position: relative;
+            z-index: 1;
+            width: calc(100% + 36px);
+            height: auto;
+            margin: -22px -18px 16px;
+            border-top-left-radius: 22px;
+            border-top-right-radius: 22px;
+        }
+
+        .shop-sign,
+        header h1,
+        header p {
+            position: relative;
+            z-index: 1;
+        }
+
+        .shop-sign {
+            display: inline-block;
+            font-family: 'Cinzel', serif;
+            font-size: 13px;
+            letter-spacing: 4px;
+            color: var(--gold-light);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        header h1 {
+            font-family: 'Cinzel', 'Noto Serif KR', serif;
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--gold-light);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.9);
+            letter-spacing: 1px;
+            padding: 8px 20px;
+            border-radius: 16px;
+            background: rgba(9, 10, 16, 0.62);
+            backdrop-filter: blur(4px);
+        }
+
+        header p {
+            font-size: 13px;
+            color: var(--text);
+            margin-top: 10px;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 14px;
+            background: rgba(9, 10, 16, 0.62);
+            backdrop-filter: blur(4px);
+        }
+
+        /* 상단 배너 */
+        .quick-assign-banner {
+            background: linear-gradient(135deg, rgba(34, 28, 19, 0.95) 0%, rgba(18, 20, 31, 0.95) 100%);
+            border: 1px solid var(--gold);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 235, 170, 0.2);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .banner-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .banner-title .icon {
+            font-size: 28px;
+        }
+
+        .banner-title h3 {
+            font-size: 16px;
+            color: var(--gold-light);
+            font-weight: 700;
+        }
+
+        .banner-title p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .banner-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* 컨트롤 영역 */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 14px 18px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            margin-bottom: 22px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 9px 14px;
+            border: 1px solid #3c3224;
+            border-radius: 8px;
+            font-size: 13px;
+            background: #090a10;
+            color: #fff;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .sort-select {
+            background: #181d2c;
+            color: var(--gold-light);
+            border: 1px solid #3d3527;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 13px;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-gold-main {
+            background: linear-gradient(135deg, #d4af37 0%, #a87d1c 100%);
+            color: #140d04;
+            font-weight: 800;
+            box-shadow: 0 3px 12px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-gold-main:hover {
+            filter: brightness(1.15);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #181d2c;
+            color: var(--gold-light);
+            border: 1px solid #3d3527;
+        }
+
+        .btn-secondary:hover {
+            background: #252d45;
+            border-color: var(--gold);
+        }
+
+        .btn-admin {
+            background: #25162e;
+            color: #d8b4fe;
+            border: 1px solid #583377;
+        }
+
+        .btn-admin:hover {
+            background: #361b45;
+            border-color: #c084fc;
+        }
+
+        .btn-reset {
+            background: #2b1318;
+            color: #fca5a5;
+            border: 1px solid #5c242c;
+        }
+
+        .btn-reset:hover {
+            background: #3b171e;
+        }
+
+        /* 카드 그리드 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+
+        .wand-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .wand-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--gold-dark);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.7), 0 0 14px rgba(212, 175, 55, 0.15);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .owner-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .owner-badge {
+            background: #111422;
+            border: 1px solid #3a3224;
+            font-size: 11px;
+            color: var(--gold);
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        .owner-name {
+            font-size: 19px;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .total-power-badge {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--gold-light);
+            background: #0d0f17;
+            padding: 4px 10px;
+            border-radius: 12px;
+            border: 1px solid #4a3e26;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* 지팡이 이미지 구역 */
+        .wand-visual-box {
+            position: relative;
+            width: 100%;
+            height: 120px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #090a12 0%, #05060a 100%);
+            border: 1px solid #2d261b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .wand-visual-box:hover .wand-img-overlay {
+            opacity: 1;
+        }
+
+        .wand-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .wand-visual-box:hover .wand-img {
+            transform: scale(1.04);
+        }
+
+        .wand-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: #64748b;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .wand-placeholder .icon {
+            font-size: 26px;
+            color: var(--gold-dark);
+        }
+
+        .wand-img-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--gold-light);
+            font-size: 12px;
+            font-weight: 700;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        /* 지팡이 프로필 헤더 */
+        .wand-profile {
+            background: var(--card-inner);
+            border: 1px solid #29241c;
+            border-radius: 10px;
+            padding: 9px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .wand-spec-text {
+            color: #f1f5f9;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .btn-edit-inline {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid #3d3527;
+        }
+
+        .btn-edit-inline:hover {
+            color: var(--gold);
+            border-color: var(--gold);
+            background: #1f1b14;
+        }
+
+        /* 🌟 세분화된 스탯 게이지 매트릭스 🌟 */
+        .stats-matrix {
+            background: #090a13;
+            border: 1px solid #282116;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: 82px 1fr 34px;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+        }
+
+        .stat-name {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .stat-mini-bar {
+            background: #05060a;
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+            border: 1px solid #1f1a14;
+            position: relative;
+        }
+
+        .stat-mini-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.35s ease;
+        }
+
+        .stat-val-text {
+            font-weight: 800;
+            text-align: right;
+        }
+
+        /* 각 스탯별 전용 게이지 색상 */
+        .fill-mana { background: linear-gradient(90deg, #78350f, var(--stat-mana)); box-shadow: 0 0 6px rgba(251, 191, 36, 0.4); }
+        .fill-curse { background: linear-gradient(90deg, #581c87, var(--stat-curse)); box-shadow: 0 0 6px rgba(192, 132, 252, 0.5); }
+        .fill-defense { background: linear-gradient(90deg, #0369a1, var(--stat-defense)); box-shadow: 0 0 6px rgba(56, 189, 248, 0.4); }
+        .fill-speed { background: linear-gradient(90deg, #9a3412, var(--stat-speed)); box-shadow: 0 0 6px rgba(249, 115, 22, 0.4); }
+        .fill-luck { background: linear-gradient(90deg, #15803d, var(--stat-luck)); box-shadow: 0 0 6px rgba(74, 222, 128, 0.4); }
+
+        /* 장착 아이템 구역 */
+        .wand-items-section {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 28px;
+            align-items: center;
+        }
+
+        .item-chip {
+            background: #171526;
+            border: 1px solid #43315c;
+            color: #f3e8ff;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .item-chip:hover {
+            background: #2a1f42;
+            border-color: #c084fc;
+            transform: translateY(-1px);
+        }
+
+        .chip-badge {
+            font-size: 10px;
+            padding: 1px 5px;
+            border-radius: 6px;
+            background: rgba(0,0,0,0.5);
+            font-weight: 700;
+        }
+
+        .no-items-text {
+            font-size: 11px;
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 4px;
+            border-top: 1px dashed rgba(255,255,255,0.06);
+        }
+
+        .btn-undo {
+            background: transparent;
+            border: none;
+            color: #71717a;
+            font-size: 11px;
+            cursor: pointer;
+            padding: 2px 4px;
+        }
+
+        .btn-undo:hover {
+            color: #f87171;
+            text-decoration: underline;
+        }
+
+        /* 로그 섹션 */
+        .log-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .log-header h2 {
+            font-size: 16px;
+            color: var(--gold-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-list {
+            max-height: 240px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .log-item {
+            background: #090a11;
+            border: 1px solid #292318;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .log-target {
+            color: var(--gold-light);
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .log-desc {
+            color: #e2e8f0;
+        }
+
+        .log-time {
+            color: var(--text-muted);
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        /* 모달 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(3, 4, 8, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background: linear-gradient(180deg, #181926 0%, #10111a 100%);
+            border: 1px solid var(--gold);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.9), 0 0 25px rgba(212, 175, 55, 0.25);
+            overflow: hidden;
+            animation: modalFadeIn 0.2s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #332b1d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #14141f;
+        }
+
+        .modal-header h3 {
+            font-size: 17px;
+            color: var(--gold-light);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-body {
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            max-height: 75vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            background: #090a10;
+            border: 1px solid #3d3424;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .form-group select:focus,
+        .form-group input:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 8px rgba(212, 175, 55, 0.3);
+        }
+
+        .modal-footer {
+            padding: 14px 20px;
+            border-top: 1px solid #332b1d;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            background: #0c0d15;
+        }
+
+        .msg-toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1a1e2f;
+            border: 1px solid var(--gold);
+            color: var(--gold-light);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.8), 0 0 15px rgba(212, 175, 55, 0.4);
+            z-index: 2000;
+            transition: all 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            pointer-events: none;
+            opacity: 0;
+        }
+
+        .msg-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    
+    .wand-card.mine { border-color: var(--gold) !important; box-shadow: 0 0 0 2px rgba(212,175,55,.45), 0 12px 30px rgba(0,0,0,.45); }
+    .mine-tag { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #111; margin-left: 6px; }
+    .team-dot { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; color:#fff; }
+    .wand-traits { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+    .trait-box { background: rgba(255,255,255,.04); border:1px solid rgba(212,175,55,.18); border-radius:10px; padding:8px 10px; }
+    .trait-box .t-k { font-size:10px; color: var(--text-muted); }
+    .trait-box .t-v { font-size:13px; font-weight:800; color: var(--gold-light, #f3e5ab); margin-top:2px; }
+    .trait-box .t-d { font-size:10.5px; color: var(--text-muted); margin-top:3px; line-height:1.4; }
+    .lv { font-size:11px; letter-spacing:1px; color: var(--gold); }
+    .gain-chip { display:inline-flex; gap:4px; align-items:center; font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); color:#e4e4e7; }
+    .my-wand-banner .banner-title p b { color: var(--gold); }
+    .filter-select { background:#18181b; color:#e4e4e7; border:1px solid #3f3f46; border-radius:10px; padding:9px 12px; font-size:13px; }
+    .quest-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+    .quest-list div { font-size:12px; color:#d4d4d8; }
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
+        <img src="assets/olivander.png" alt="올리밴더의 지팡이 보관소" class="header-img">
+        <div class="shop-sign">Makers of Fine Wands since 382 B.C.</div><br>
+        <h1>🪄 올리밴더의 지팡이 보관소 📜</h1><br>
+        <p>지팡이가 마법사를 선택한다 — 지팡이 퀘스트로 5대 능력치를 키우세요</p>
+    </header>
+
+    <div class="quick-assign-banner my-wand-banner">
+        <div class="banner-title">
+            <span class="icon">✨</span>
+            <div>
+                <h3 id="myWandTitle">내 지팡이</h3>
+                <p id="myWandDesc"></p>
+                <div class="quest-list" id="todayQuests"></div>
+            </div>
+        </div>
+        <div class="banner-actions">
+            <button class="btn-gold-main" onclick="HW.embed ? (location.href='house.html?embed=1') : (location.href='house.html')">🪄 정규수업 출석에서 퀘스트 입력</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="마법사 이름 / 나무 / 심 검색 (예: 불사조)" oninput="render()" />
+        </div>
+        <div class="btn-group">
+            <select class="filter-select" id="teamFilter" onchange="render()"><option value="">전체 팀</option></select>
+            <select class="sort-select" id="sortSelect" onchange="render()">
+                <option value="total">✨ 종합 위력순</option>
+                <option value="mana">🔮 기본 마력순</option>
+                <option value="curse">💀 저주 강화순</option>
+                <option value="defense">🛡️ 수호 방어순</option>
+                <option value="speed">⚡ 영창 속도순</option>
+                <option value="luck">🍀 신비 행운순</option>
+                <option value="team">🏰 팀·학년순</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="grid" id="wandGrid"></div>
+
+    <div class="log-section">
+        <div class="log-header">
+            <h2>📜 지팡이 능력치 각성 장부</h2>
+            <span style="font-size: 12px; color: var(--text-muted);">지팡이 퀘스트 보상 기록</span>
+        </div>
+        <div class="log-list" id="logList"></div>
+    </div>
+    <div class="hw-mock-note" style="color:#a1a1aa">※ 목업 데이터 (브라우저 저장) — Supabase 연결 전</div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+const D = HWData, esc = HW.esc;
+const STAT_KEYS = Object.keys(D.STATS);
+const tf = document.getElementById('teamFilter');
+D.db.teams.forEach(t => tf.insertAdjacentHTML('beforeend', `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`));
+
+function rows() {
+  return D.db.teams_members.map(tm => ({ tm, m: D.member(tm.member_id), team: D.team(tm.team_id), ...D.wandStats(tm.member_id) }));
+}
+function render() {
+  const c = D.context();
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const tid = +tf.value || null;
+  const sort = document.getElementById('sortSelect').value;
+  let list = rows().filter(r => !tid || r.team.team_id === tid).filter(r => {
+    if (!q) return true;
+    const w = D.WOODS[r.wand.wood], k = D.CORES[r.wand.core];
+    return [r.m.name, r.wand.name, w && w.label, k && k.label, r.wand.wood, r.wand.core].join(' ').toLowerCase().includes(q);
+  });
+  list.sort((a, b) => sort === 'team' ? (a.team.team_id - b.team.team_id || a.tm.grade - b.tm.grade)
+    : sort === 'total' ? b.total - a.total : b.stats[sort] - a.stats[sort]);
+  // 내 지팡이 먼저
+  list.sort((a, b) => (b.m.member_id === c.member.member_id) - (a.m.member_id === c.member.member_id));
+
+  document.getElementById('wandGrid').innerHTML = list.map(r => card(r, c)).join('') ||
+    '<div style="color:var(--text-muted);text-align:center;padding:30px;grid-column:1/-1">검색 결과가 없어요</div>';
+  renderMine(c); renderLogs();
+}
+function card(r, c) {
+  const w = D.WOODS[r.wand.wood] || { label: r.wand.wood, icon: '🌳', trait: '' };
+  const k = D.CORES[r.wand.core] || { label: r.wand.core, icon: '✨', trait: '' };
+  const mine = r.m.member_id === c.member.member_id;
+  const bars = STAT_KEYS.map(s => {
+    const info = D.STATS[s], v = r.stats[s], pct = Math.min(100, Math.round(v / 30 * 100));
+    return `<div class="stat-row"><span class="stat-name" style="color:${info.color}">${info.icon} ${info.label}</span>
+      <div class="stat-mini-bar"><div class="stat-mini-fill" style="width:${pct}%;background:${info.color}"></div></div>
+      <span class="stat-val-text" style="color:${info.color}">+${v}</span></div>`;
+  }).join('');
+  const gains = r.gains.length ? r.gains.map(g => { const i = D.STATS[g.stat] || { icon: '✨', color: '#fff' };
+      return `<span class="gain-chip" title="${esc(g.memo || '')}">${esc(g.memo || '퀘스트')} <b style="color:${i.color}">${i.icon}${HW.signed(g.stat_delta)}</b></span>`; }).join('')
+    : '<span class="no-items-text">아직 각성 기록이 없어요</span>';
+  const visual = r.wand.image_url
+    ? `<img src="${esc(r.wand.image_url)}" class="wand-img" alt="">`
+    : `<div class="wand-placeholder"><span class="icon">🪄</span><span>${w.icon} ${esc(w.label)} × ${k.icon} ${esc(k.label)}</span></div>`;
+  return `<div class="wand-card${mine ? ' mine' : ''}">
+    <div class="card-top">
+      <div class="owner-info"><span class="owner-name">${esc(r.m.name)}</span>${mine ? '<span class="mine-tag">MY</span>' : ''}
+        <span class="team-dot" style="background:${r.team.color}">${r.team.icon} ${r.tm.grade}학년</span></div>
+      <span class="total-power-badge">✨ 종합위력 ${r.total}</span>
+    </div>
+    <div class="wand-visual-box" style="cursor:default">${visual}</div>
+    <div class="wand-profile"><span class="wand-spec-text">🪄 ${esc(r.wand.name)}</span><span class="lv">${'★'.repeat(r.wand.level)}${'☆'.repeat(Math.max(0, 3 - r.wand.level))}</span></div>
+    <div class="wand-traits">
+      <div class="trait-box"><div class="t-k">나무</div><div class="t-v">${w.icon} ${esc(w.label)}</div><div class="t-d">${esc(w.trait)}</div></div>
+      <div class="trait-box"><div class="t-k">심</div><div class="t-v">${k.icon} ${esc(k.label)}</div><div class="t-d">${esc(k.trait)}</div></div>
+    </div>
+    <div class="stats-matrix">${bars}</div>
+    <div class="wand-items-section"><div class="section-title"><span>각성 기록</span></div><div class="item-chips-container">${gains}</div></div>
+  </div>`;
+}
+function renderMine(c) {
+  const r = D.wandStats(c.member.member_id);
+  const w = D.WOODS[r.wand.wood] || {}, k = D.CORES[r.wand.core] || {};
+  document.getElementById('myWandTitle').textContent = `${c.member.name}의 지팡이 — ${w.label || r.wand.wood} × ${k.label || r.wand.core}`;
+  document.getElementById('myWandDesc').innerHTML = `${esc(w.line || '')} / ${esc(k.line || '')}<br>종합위력 <b>${r.total}</b> · 각성 ${r.gains.length}회`;
+  const qs = D.db.quests.filter(q => q.type === 'wand' && q.is_active !== false);
+  document.getElementById('todayQuests').innerHTML = qs.length
+    ? qs.map(q => `<div>🪄 ${esc(q.title)} <span style="color:var(--gold)">${q.reward_stat ? (D.STATS[q.reward_stat] || {}).icon || '' : ''} +${q.reward_value || 0}</span></div>`).join('')
+    : '<div>등록된 지팡이 퀘스트가 없어요</div>';
+}
+function renderLogs() {
+  const logs = D.db.teams_activity_history.filter(h => h.stat_delta).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 40);
+  document.getElementById('logList').innerHTML = logs.length ? logs.map(h => {
+    const m = h.member_id ? D.member(h.member_id) : null, i = D.STATS[h.stat] || { icon: '✨', label: h.stat };
+    return `<div class="log-item"><div><span class="log-target">[${esc(m ? m.name : '-')}]</span><span class="log-desc">${esc(h.memo || '퀘스트')} → ${i.icon} ${esc(i.label)} ${HW.signed(h.stat_delta)}</span></div><span class="log-time">${HW.fmtTime(h.created_at)}</span></div>`;
+  }).join('') : '<div style="color:var(--text-muted); font-size:12px; text-align:center; padding:14px;">아직 기록이 없어요</div>';
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>위즐리 자매의 장난감 가게</title>
+    <link rel="stylesheet" href="css/common.css">
+    <!-- Google Fonts: Fredoka & Pretendard -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700;800&family=Pretendard:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --bg-cream: #fdfaf3;
+            --bg-card: rgba(255, 253, 247, 0.96);
+            --yellow-main: #f59e0b;
+            --yellow-light: #fffbeb;
+            --yellow-neon: #ffdd00;
+            --yellow-border: #fcd34d;
+            --butter-gold: #d97706;
+            --text-dark: #3f2e18;
+            --text-sub: #78644f;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Pretendard', -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            color: var(--text-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+            padding: 24px 16px 80px;
+        }
+
+        /* 🍬 배경 캔버스: 둥둥 떠다니는 파스텔 젤리빈 & 네온 별가루 */
+        #jellybeanCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1060px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 🎪 상단 헤더 */
+        header {
+            text-align: center;
+            padding: 26px 18px 24px;
+            margin-bottom: 22px;
+            background: linear-gradient(180deg, #ffffff 0%, #fffdf5 70%, #fff8dc 100%);
+            border: 2.5px solid var(--yellow-border);
+            border-radius: 32px;
+            box-shadow:
+                    0 8px 30px rgba(245, 158, 11, 0.12),
+                    0 0 20px rgba(254, 240, 138, 0.5),
+                    inset 0 0 18px rgba(254, 243, 199, 0.7);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: -2px; left: -2px; right: -2px; height: 6px;
+            background: linear-gradient(90deg, #ff70a6, #ff9770, #ffd670, #e9ff70, #70d6ff, #ff70a6);
+            background-size: 200% 100%;
+            animation: rainbowGlow 6s linear infinite;
+            z-index: 2;
+        }
+
+        /* 이미지 아래 빈 배경을 이미지 색감으로 블러 처리해 채움 */
+        header::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: url('assets/weasley.png') center bottom / cover no-repeat;
+            filter: blur(38px);
+            transform: scale(1.3);
+            opacity: 0.9;
+            z-index: 0;
+        }
+
+        @keyframes rainbowGlow {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+
+        .header-img {
+            display: block;
+            position: relative;
+            z-index: 1;
+            width: calc(100% + 36px);
+            height: auto;
+            margin: -26px -18px 14px;
+            border-top-left-radius: 29px;
+            border-top-right-radius: 29px;
+        }
+
+        .shop-pill,
+        header h1,
+        header p {
+            position: relative;
+            z-index: 1;
+        }
+
+        .shop-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fef08a;
+            color: #854d0e;
+            font-weight: 800;
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            border: 1px solid #fde047;
+            margin-bottom: 12px;
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.45);
+        }
+
+        header h1 {
+            font-family: 'Fredoka', 'Pretendard', sans-serif;
+            font-size: 30px;
+            font-weight: 800;
+            color: #92400e;
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0px #fff;
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 10px rgba(146, 64, 14, 0.12);
+        }
+
+        header p {
+            font-size: 13.5px;
+            color: var(--text-sub);
+            font-weight: 600;
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 10px rgba(146, 64, 14, 0.12);
+        }
+
+        /* 🍺 대시보드 바 */
+        .dashboard-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-card);
+            border: 2px solid #fde68a;
+            padding: 14px 20px;
+            border-radius: 22px;
+            margin-bottom: 26px;
+            box-shadow: 0 6px 20px rgba(217, 119, 6, 0.08), 0 0 15px rgba(254, 240, 138, 0.4);
+            backdrop-filter: blur(8px);
+        }
+
+        .wallet-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .wallet-badge {
+            display: flex;
+            align-items: center;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 1.5px solid #f59e0b;
+            padding: 6px 14px;
+            border-radius: 14px;
+            gap: 7px;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+        }
+
+        .wallet-badge .icon {
+            font-size: 20px;
+        }
+
+        .wallet-badge span.txt {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #92400e;
+        }
+
+        .wallet-badge strong {
+            font-size: 20px;
+            font-weight: 900;
+            color: #b45309;
+        }
+
+        .btn-charge {
+            background: #ffffff;
+            color: #b45309;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 11px;
+            border-radius: 10px;
+            border: 1.5px dashed #f59e0b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-charge:hover {
+            background: #fffbeb;
+            border-color: #d97706;
+            transform: scale(1.04);
+        }
+
+        .dash-buttons {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button {
+            cursor: pointer;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 9px 15px;
+            border: none;
+            transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-bag {
+            background: #fdf6ec;
+            color: #9a3412;
+            border: 1.5px solid #fdba74;
+            box-shadow: 0 2px 6px rgba(251, 146, 60, 0.2);
+        }
+        .btn-bag:hover {
+            background: #fff1e0;
+            transform: translateY(-2px);
+        }
+
+        .btn-admin {
+            background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+            color: #713f12;
+            border: 1.5px solid #eab308;
+            box-shadow: 0 3px 10px rgba(234, 179, 8, 0.3);
+        }
+        .btn-admin:hover {
+            background: #fde047;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(234, 179, 8, 0.45);
+        }
+
+        /* 🛍️ 아이템 쇼룸 그리드 */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 22px;
+            margin-bottom: 28px;
+        }
+
+        .item-card {
+            background: var(--bg-card);
+            border: 2px solid #fed7aa;
+            border-radius: 28px;
+            padding: 16px 16px 18px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 8px 24px rgba(217, 119, 6, 0.08), 0 0 16px rgba(254, 240, 138, 0.4);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(6px);
+            overflow: hidden;
+        }
+
+        .item-card:hover {
+            transform: translateY(-6px);
+            border-color: #f59e0b;
+            box-shadow: 0 14px 32px rgba(217, 119, 6, 0.16), 0 0 24px rgba(251, 191, 36, 0.55);
+        }
+
+        /* 뱃지 */
+        .item-badge {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 4px 11px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            z-index: 2;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+        .badge-hot { background: #ffe4e6; color: #e11d48; border: 1px solid #fecdd3; }
+        .badge-best { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+        .badge-new { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .badge-rare { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+
+        /* 🖼️ 카드 상단 이미지/이모지 쇼케이스 (모든 카드 가로=세로 정사각형) */
+        .item-media-showcase {
+            width: 100%;
+            aspect-ratio: 1 / 1; /* 가로와 세로를 동일하게 */
+            border-radius: 20px;
+            background: linear-gradient(135deg, #fffdf7 0%, #fff6e0 100%);
+            border: 1.5px solid #fde68a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 14px rgba(254, 240, 138, 0.35);
+            transition: transform 0.3s ease;
+        }
+
+        .item-card:hover .item-media-showcase {
+            transform: scale(1.02);
+        }
+
+        /* 정사각형 박스를 꽉 채우고, 가로·세로 중 넘치는 쪽을 중앙 기준으로 잘라냄 */
+        .item-media-showcase img.showcase-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          display: block;
+          transition: transform 0.35s ease;
+        }
+        .item-card:hover .item-media-showcase img.showcase-img {
+            transform: scale(1.06);
+        }
+
+        /* 이모지일 때도 큼직하게 72px */
+        .item-media-showcase span.showcase-emoji {
+            font-size: 72px;
+            filter: drop-shadow(0 6px 14px rgba(245, 158, 11, 0.3));
+            transition: transform 0.3s ease;
+        }
+        .item-card:hover .item-media-showcase span.showcase-emoji {
+            transform: scale(1.15) rotate(4deg);
+        }
+
+        .item-name {
+            font-size: 18px;
+            font-weight: 800;
+            color: #451a03;
+            text-align: center;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
+        }
+
+        .item-tag {
+            align-self: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #b45309;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            padding: 3px 12px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+
+        .item-desc {
+            font-size: 12.5px;
+            color: var(--text-sub);
+            line-height: 1.55;
+            text-align: center;
+            margin-bottom: 16px;
+            min-height: 38px;
+            flex-grow: 1;
+            padding: 0 4px;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fffcf7;
+            border-radius: 18px;
+            padding: 10px 14px;
+            border: 1px solid #feebc8;
+        }
+
+        .price-tag {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--butter-gold);
+        }
+        .price-tag strong {
+            font-size: 19px;
+            color: #92400e;
+        }
+
+        .btn-buy {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 8px 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+            border: 1px solid #fbbf24;
+        }
+        .btn-buy:hover {
+            filter: brightness(1.1);
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(217, 119, 6, 0.45);
+        }
+
+        .admin-card-ctrls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #fed7aa;
+        }
+        .btn-card-ctrl {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #fff;
+            color: #8c7866;
+            border: 1px solid #e7d8c6;
+        }
+        .btn-card-ctrl:hover {
+            color: #92400e;
+            border-color: #f59e0b;
+        }
+        .btn-card-del:hover {
+            color: #ef4444;
+            border-color: #fca5a5;
+        }
+
+        .banner-footer {
+            text-align: center;
+            padding: 16px 20px;
+            background: rgba(255, 253, 247, 0.9);
+            border: 2px dashed #fcd34d;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #92400e;
+            font-weight: 700;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.08);
+        }
+
+        /* 모달 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(45, 30, 15, 0.45);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            backdrop-filter: blur(6px);
+        }
+
+        .modal {
+            background: #fffdf9;
+            border: 2px solid #fcd34d;
+            border-radius: 26px;
+            width: 100%;
+            max-width: 480px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.18), 0 0 25px rgba(254, 240, 138, 0.6);
+            overflow: hidden;
+            animation: popIn 0.22s ease-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-header {
+            padding: 18px 22px;
+            background: #fffbeb;
+            border-bottom: 1.5px solid #fde68a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 17px;
+            font-weight: 900;
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: #9a3412;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 20px 22px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            color: #78350f;
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            background: #fff;
+            border: 1.5px solid #fed7aa;
+            border-radius: 10px;
+            padding: 9px 12px;
+            color: var(--text-dark);
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: #f59e0b;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* 관리자 모달 내 큼직한 미리보기 */
+        .image-upload-box {
+            border: 1.5px dashed #f59e0b;
+            background: #fffdf5;
+            border-radius: 16px;
+            padding: 14px;
+            margin-top: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal-preview-big {
+            width: 100%;
+            height: 140px;
+            border-radius: 14px;
+            border: 1.5px solid #fed7aa;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 52px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.03);
+        }
+        .modal-preview-big img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .modal-footer {
+            padding: 14px 22px;
+            background: #fffdf7;
+            border-top: 1px solid #fee2e2;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-modal-cancel {
+            background: #f3f4f6;
+            color: #4b5563;
+            border: 1px solid #d1d5db;
+        }
+
+        .btn-modal-submit {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: #fff;
+            font-weight: 800;
+            box-shadow: 0 3px 10px rgba(245, 158, 11, 0.3);
+        }
+
+        /* 🎒 가방 목록 */
+        .bag-list {
+            max-height: 280px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .bag-item {
+            background: #fff;
+            border: 1px solid #fde68a;
+            border-radius: 14px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+        .bag-thumb {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-right: 8px;
+            border: 1px solid #fde68a;
+        }
+        .bag-item strong { color: #451a03; }
+        .bag-item .date { font-size: 11px; color: #a8947f; }
+        .bag-item .used-cost { font-weight: 800; color: #b45309; }
+
+        /* 🍞 토스트 메시지 */
+        #toastMessage {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #fffdf5;
+            color: #78350f;
+            border: 2px solid #f59e0b;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: 800;
+            font-size: 13.5px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12), 0 0 20px rgba(251, 191, 36, 0.5);
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+        }
+        #toastMessage.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    
+        /* ===== hogwart 추가 ===== */
+        header { position: relative; }
+        .open-badge { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+        .open-badge.on { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .open-badge.off { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .cat-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+        .cat-chips button { border: 1px solid var(--yellow-border); background: #fff; color: var(--text-sub); padding: 7px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .cat-chips button.on { background: var(--yellow-main); color: #fff; border-color: var(--yellow-main); }
+        .cat-title { grid-column: 1 / -1; font-family: 'Fredoka', 'Pretendard', sans-serif; font-size: 18px; font-weight: 800; color: var(--butter-gold); margin: 8px 4px -4px; }
+        .item-card.soldout { opacity: .6; }
+        .item-card.soldout .btn-buy, .btn-buy:disabled { background: #e5e7eb !important; color: #9ca3af !important; box-shadow: none !important; cursor: not-allowed; }
+        .item-en { font-size: 12px; color: var(--text-sub); margin-top: -4px; text-align: center; }
+        .buy-box { background: #fffdf7; color: var(--text-dark); padding: 22px; }
+        .buy-box h3 { margin: 0 0 6px; font-family: 'Fredoka', 'Pretendard', sans-serif; }
+        .buy-box .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--yellow-border); font-size: 14px; }
+        .buy-box .acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+        .buy-box button { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--yellow-border); background: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+        .buy-box button.go { background: var(--yellow-main); color: #fff; border-color: var(--yellow-main); }
+        .dev-open { font-size: 12px; color: var(--text-sub); display: inline-flex; gap: 6px; align-items: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
+        <img src="assets/weasley.png" alt="위즐리 자매의 장난감 가게" class="header-img">
+        <div class="shop-pill">✨ WEASLEYS & HONEYDUKES SWEET SHOP ✨</div></br>
+        <h1>위즐리 자매의 장난감 가게 🍬</h1></br>
+        <p>모든 마법 아이템은 <strong>🍺 기숙사 버터맥주 쿠폰</strong>으로 교환! 산 물건은 기숙사 금고로 바로 배달돼요</p>
+    </header>
+
+    <div class="dashboard-bar">
+        <div class="wallet-section">
+            <div class="wallet-badge">
+                <span class="icon">🍺</span>
+                <span class="txt" id="walletLabel">우리 기숙사 쿠폰:</span>
+                <strong id="userCoupons">0</strong>
+                <span class="txt">장</span>
+            </div>
+            <span class="open-badge" id="openBadge"></span>
+        </div>
+        <div class="dash-buttons">
+            <a class="btn-bag" href="house.html" style="text-decoration:none">🗝️ 기숙사 금고 (<span id="bagCount">0</span>)</a>
+        </div>
+    </div>
+
+    <div class="cat-chips" id="catChips"></div>
+    <div class="shop-grid" id="shopGrid"></div>
+
+    <div class="banner-footer">
+        🍯 <strong>허니듀크 & 위즐리 공지:</strong> 가게는 <strong>화·일요일(사담날)</strong>에만 열려요. 장난감은 다른 기숙사가 모르게 금고에 보관되고, 1번 쓰면 사라져요!
+    </div>
+    <div class="hw-mock-note">🧪 목업 데이터로 동작 중 · <label class="dev-open"><input type="checkbox" id="devOpen"> 영업일 무시하고 열기</label></div>
+</div>
+
+<!-- 구매 확인 -->
+<div class="hw-modal" id="buyModal">
+    <div class="hw-modal-box buy-box">
+        <button class="hw-modal-x" data-close="buyModal">✕</button>
+        <h3 id="buyTitle"></h3>
+        <div style="font-size:13px; color:var(--text-sub); margin-bottom:10px" id="buyDesc"></div>
+        <div class="row"><span>가격</span><b id="buyPrice"></b></div>
+        <div class="row"><span>우리 기숙사 쿠폰</span><b id="buyHave"></b></div>
+        <div class="row"><span>구매 후</span><b id="buyAfter"></b></div>
+        <div class="acts">
+            <button data-close="buyModal">취소</button>
+            <button class="go" id="buyGo">🛍️ 교환하기</button>
+        </div>
+    </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+    const D = HWData, { esc } = HW;
+    const DAY = ['일', '월', '화', '수', '목', '금', '토'];
+    let cat = 'all', pickId = null;
+
+    const isOpen = () => document.getElementById('devOpen').checked || D.SHOP_OPEN_DAYS.includes(new Date().getDay());
+    function nextOpen() {
+        for (let i = 1; i <= 7; i++) { const d = new Date(Date.now() + i * 864e5); if (D.SHOP_OPEN_DAYS.includes(d.getDay())) return `${d.getMonth() + 1}/${d.getDate()}(${DAY[d.getDay()]})`; }
+    }
+    const soldCount = id => D.db.teams_items.filter(x => x.item_id === id && x.source === 'purchase').length;
+
+    function render() {
+        const c = D.context();
+        document.getElementById('walletLabel').textContent = c.team ? `${c.team.icon} ${c.team.name} 쿠폰:` : '쿠폰:';
+        document.getElementById('userCoupons').textContent = c.team ? D.coupons(c.team.team_id) : 0;
+        document.getElementById('bagCount').textContent = c.team ? D.teamItems(c.team.team_id, c.team.team_id).length : 0;
+        const ob = document.getElementById('openBadge');
+        ob.className = 'open-badge ' + (isOpen() ? 'on' : 'off');
+        ob.textContent = isOpen() ? '🟢 영업 중' : `🔒 휴무 · 다음 오픈 ${nextOpen()}`;
+
+        const shopItems = D.db.items.filter(i => i.kind === 'toy');
+        const cats = [...new Set(shopItems.map(i => i.category))];
+        document.getElementById('catChips').innerHTML = ['all', ...cats].map(k =>
+            `<button data-cat="${esc(k)}" class="${k === cat ? 'on' : ''}">${k === 'all' ? '전체' : esc(k)}</button>`).join('');
+
+        const shown = cats.filter(k => cat === 'all' || k === cat);
+        document.getElementById('shopGrid').innerHTML = shown.map(k => `<div class="cat-title">${esc(k)}</div>` +
+            shopItems.filter(i => i.category === k).map(it => {
+                const sold = it.stock_limit && soldCount(it.item_id) >= it.stock_limit;
+                const ready = it.on_sale && it.price != null;
+                const [bcls, btxt] = !ready ? ['badge-new', '준비중'] : sold ? ['badge-rare', '품절'] : it.stock_limit ? ['badge-rare', `한정 ${it.stock_limit}`] : it.price >= 7 ? ['badge-rare', 'RARE'] : it.price <= 1 ? ['badge-hot', 'HOT'] : ['badge-best', 'BEST'];
+                const media = it.image_url ? `<img src="${it.image_url}" alt="${esc(it.name)}" class="showcase-img" />` : `<span class="showcase-emoji">🎁</span>`;
+                const canBuy = ready && !sold && isOpen();
+                return `
+                <div class="item-card ${!ready || sold ? 'soldout' : ''}">
+                    <span class="item-badge ${bcls}">${btxt}</span>
+                    <div class="item-media-showcase">${media}</div>
+                    <div class="item-name">${esc(it.name)}</div>
+                    <div class="item-en">${esc(it.name_en || '')}</div>
+                    <div class="item-desc">${esc(it.description || '')}</div>
+                    <div class="card-footer">
+                        <div class="price-tag"><span>🍺</span><strong>${it.price ?? '?'}</strong>장</div>
+                        <button class="btn-buy" ${canBuy ? '' : 'disabled'} onclick="askBuy(${it.item_id})">${!ready ? '준비중' : sold ? '품절' : isOpen() ? '교환하기' : '휴무'}</button>
+                    </div>
+                </div>`;
+            }).join('')).join('');
+    }
+    document.getElementById('catChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.cat; render(); } });
+    document.getElementById('devOpen').addEventListener('change', render);
+
+    function askBuy(id) {
+        const c = D.context(), it = D.item(id), have = D.coupons(c.team.team_id);
+        pickId = id;
+        document.getElementById('buyTitle').textContent = `🛍️ ${it.name}`;
+        document.getElementById('buyDesc').textContent = it.description;
+        document.getElementById('buyPrice').textContent = `🍺 ${it.price}장`;
+        document.getElementById('buyHave').textContent = `🍺 ${have}장`;
+        const after = have - it.price;
+        document.getElementById('buyAfter').innerHTML = after >= 0 ? `🍺 ${after}장` : `<span style="color:#dc2626">쿠폰 ${-after}장 부족</span>`;
+        document.getElementById('buyGo').disabled = after < 0;
+        HW.openModal('buyModal');
+    }
+    document.getElementById('buyGo').onclick = () => {
+        try {
+            D.buyItem(pickId);
+            HW.closeModal('buyModal');
+            HW.toast('✨ 교환 완료! 기숙사 금고로 배달됐어요', 'ok');
+            if (window.confetti) confetti({ particleCount: 90, spread: 70, origin: { y: .7 } });
+        } catch (e) { HW.toast(e.message, 'err'); }
+        render();
+    };
+
+    window.addEventListener('storage', render);
+    render();
+</script>
+</body>
+</html>

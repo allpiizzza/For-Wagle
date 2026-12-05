@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>마법사의 체스판 영토점령전</title>
+<link rel="stylesheet" href="css/common.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Noto+Serif+KR:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a10; --surface: #15121c; --card: #1d1826; --border: #3a2c1c;
+    --gold: #d4af37; --gold-light: #f3e5ab; --muted: #a8a29e; --text: #f5f0e6;
+    --t1: #7a1419; --t2: #123d30; --t3: #142f57; --t4: #8a6400;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    font-family: 'Noto Serif KR', serif; color: var(--text); min-height: 100vh;
+    background: radial-gradient(ellipse at top, #2a1d10 0%, var(--bg) 55%) fixed;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 16px 40px; position: relative; }
+  .cinzel { font-family: 'Cinzel', serif; }
+
+  header { text-align: center; margin-bottom: 22px; position: relative; padding-top: 30px; }
+  header .back-to-lobby { top: 0; left: 0; }
+  .event-tag { display: inline-block; padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(212,175,55,.4); background: var(--card); color: var(--gold); font-size: 11px; letter-spacing: 3px; font-family: 'Cinzel', serif; }
+  header h1 { margin-top: 10px; font-size: clamp(22px, 4vw, 34px); font-weight: 900; color: var(--gold-light); text-shadow: 0 0 18px rgba(212,175,55,.35); }
+  header p { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 18px; }
+  .me { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .me .chip { padding: 4px 10px; border-radius: 999px; font-weight: 800; color: #fff; font-size: 12px; }
+  .rank { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rank .r { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; background: var(--card); border: 1px solid rgba(255,255,255,.08); font-size: 12px; }
+  .rank .r b { font-family: 'Cinzel', serif; font-size: 15px; color: var(--gold-light); }
+  .rank .r.first { border-color: var(--gold); box-shadow: 0 0 12px rgba(212,175,55,.3); }
+  .btn { cursor: pointer; border: 1px solid rgba(212,175,55,.5); background: var(--card); color: var(--gold-light); padding: 8px 14px; border-radius: 10px; font: 700 12.5px 'Noto Serif KR', serif; transition: .2s; }
+  .btn:hover { background: #2a2134; }
+  .btn.gold { background: linear-gradient(135deg, #d4af37, #a8822a); color: #1a1206; border-color: transparent; }
+  .btn.red { background: linear-gradient(135deg, #b91c1c, #7f1d1d); color: #fff; border-color: transparent; }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  .board-card { background: linear-gradient(145deg, #2b1d10, #170f08); border: 2px solid #5a3d1e; border-radius: 16px; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
+  .board-wrap { display: grid; grid-template-columns: 22px 1fr; grid-template-rows: 1fr 22px; gap: 4px; }
+  .ranks, .files { display: grid; font-family: 'Cinzel', serif; color: var(--gold); font-weight: 700; font-size: 12px; text-align: center; align-items: center; }
+  .ranks { grid-template-rows: repeat(8, 1fr); }
+  .files { grid-template-columns: repeat(8, 1fr); grid-column: 2; }
+  .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); aspect-ratio: 1; border: 2px solid #6b4a22; border-radius: 6px; overflow: hidden; }
+  .cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: clamp(14px, 3.4vw, 24px); transition: .15s; user-select: none; }
+  .cell.light { background: #e9d8b4; } .cell.dark { background: #a57c52; }
+  .cell.owned { box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+  .cell.center::after { content: '★'; position: absolute; top: 2px; right: 4px; font-size: 10px; color: #fde047; text-shadow: 0 0 4px #000; }
+  .cell.reach { outline: 2px dashed rgba(253, 224, 71, .9); outline-offset: -4px; }
+  .cell.reach:not(.owned)::before { content: ''; width: 22%; height: 22%; border-radius: 50%; background: rgba(253,224,71,.55); }
+  .cell:hover { filter: brightness(1.15); }
+  .cell .base { position: absolute; bottom: 1px; left: 3px; font-size: 8px; font-family: 'Cinzel', serif; color: rgba(255,255,255,.75); }
+  .cell .lbl { position: absolute; bottom: 1px; right: 3px; font-size: 8px; color: rgba(0,0,0,.35); font-family: 'Cinzel', serif; }
+  .cell.owned .lbl { color: rgba(255,255,255,.45); }
+  @media (max-width: 600px) { header { padding-top: 46px; } .cell .lbl { display: none; } .cell .base { font-size: 7px; } }
+  .hw-embed header { padding-top: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #462d1a; font-size: 11px; color: #d6d3d1; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .panel h2 { font-size: 14px; color: var(--gold); display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid rgba(58,44,28,.7); }
+  .panel h2 small { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .mission-main { font-size: 13px; line-height: 1.6; color: #e7e5e4; }
+  .mission-main b { color: var(--gold-light); }
+  .log { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; }
+  .log-item { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 8px 10px; border-radius: 8px; background: var(--card); }
+  .log-item time { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 14px; }
+
+  /* 모달 */
+  .hw-modal-box { background: var(--surface); border: 1px solid rgba(212,175,55,.45); color: var(--text); padding: 22px; }
+  .m-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .m-coord { width: 52px; height: 52px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 800 18px 'Cinzel', serif; color: #fff; border: 1px solid rgba(255,255,255,.3); }
+  .m-head h3 { font-size: 16px; color: var(--gold-light); }
+  .m-head p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .m-card { background: var(--card); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+  .m-card .k { font-size: 11px; color: var(--gold); letter-spacing: 1px; margin-bottom: 4px; }
+  .m-card .t { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+  .m-card .d { font-size: 12.5px; color: #d6d3d1; line-height: 1.55; }
+  .m-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+  .rules h4 { font-size: 13px; color: var(--gold-light); margin: 12px 0 4px; }
+  .rules p, .rules li { font-size: 12.5px; color: #d6d3d1; line-height: 1.6; }
+  .rules ul { padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
+    <span class="event-tag">MAIN MISSION · JANUARY</span>
+    <h1>♟️ 마법사의 체스판 영토점령전</h1>
+    <p>맞닿은 칸으로 전진하며 미션을 인증해 영토를 넓혀요 — 1등 팀에게 투명 망토!</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="me" id="meBox"></div>
+    <div class="rank" id="rank"></div>
+    <button class="btn" onclick="HW.openModal('rulesModal')">📜 룰북</button>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="board-card">
+        <div class="board-wrap">
+          <div class="ranks" id="ranks"></div>
+          <div class="board" id="board"></div>
+          <div class="files" id="files"></div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h2>🎯 이번 달 메인 미션 <small id="questReward"></small></h2>
+        <div class="mission-main" id="questBox"></div>
+      </div>
+      <div class="panel">
+        <h2>📜 점령 기록 <small>최근 순</small></h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+  <div class="hw-mock-note">※ 목업 데이터 (브라우저 저장) — Supabase 연결 전 · 12시간 공방전 타이머는 실제 연결 때 붙여요</div>
+</div>
+
+<!-- 칸 모달 -->
+<div class="hw-modal" id="cellModal">
+  <div class="hw-modal-box">
+    <button class="hw-modal-x" data-close="cellModal">✕</button>
+    <div id="cellBody"></div>
+  </div>
+</div>
+
+<!-- 룰북 -->
+<div class="hw-modal" id="rulesModal">
+  <div class="hw-modal-box rules">
+    <button class="hw-modal-x" data-close="rulesModal">✕</button>
+    <h3 style="color:var(--gold);font-size:16px">📜 체스 영토점령전 룰북</h3>
+    <h4>1. 본진 & 이동</h4>
+    <ul><li>각 팀은 구석 2×2 본진에서 출발해요.</li>
+      <li>우리 팀이 가진 칸과 8방향으로 맞닿은 칸으로만 전진할 수 있어요.</li></ul>
+    <h4>2. 개척 미션 (빈칸)</h4>
+    <p>맞닿은 빈칸을 눌러 🎲 미션을 뽑고, 단톡방에 인증한 뒤 점령 완료를 눌러요.</p>
+    <h4>3. 공방전 (상대 칸)</h4>
+    <ul><li>상대 칸을 누르면 공격 미션과 상대의 방어 미션이 함께 나와요.</li>
+      <li>12시간 안에 방어 인증이 없으면 공격 팀이 칸을 가져가요. 본진은 공격할 수 없어요.</li></ul>
+    <h4>4. 중앙 결전지 ★</h4>
+    <p>D4 · E4 · D5 · E5 — 먼저 차지하는 팀이 주도권을 잡아요.</p>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+const D = HWData, esc = HW.esc;
+const FILES = 'ABCDEFGH';
+const CENTER = ['D4', 'E4', 'D5', 'E5'];
+/* 미션 풀 (forWitches/chess.html 초안) */
+const EXPLORE = [
+  ['도파민 단어 사냥', "지금 읽는 책에서 '사랑/배신/비밀/욕망' 중 아무 단어나 먼저 찾는 페이지 찰칵 찍어 올리기!"],
+  ['첫인상 악플러', '지금 읽는 책 주인공에게 단톡방에서 딱 한 줄로 찰진 잔소리 날리기'],
+  ['호그와트 ASMR', '책 속에서 가장 찰진 의성어·의태어가 적힌 문장 사진 올리기'],
+  ['스포일러 금지령', '다음 챕터에서 일어날 일을 완전 엉뚱하고 막장 드라마처럼 1줄 예언하기'],
+  ['운명의 페이지', '내 생일 날짜 쪽수를 펼쳐서 첫 문장 사진 올리고 오늘 내 운세라고 우기기'],
+  ['도서관 도둑 발각', "오늘 프리덤 1타임 완주하고 '완벽한 알리바이'라고 단톡방에 외치기"],
+  ['책 속 비주얼 쇼크', '책 표지나 본문 삽화에서 가장 웃기거나 기묘한 부분 손가락으로 콕 짚어 찍기'],
+  ['명대사 낭독회', '책 속 대사 하나를 영화 예고편 성우 톤으로 읽는 5초짜리 음성메시지 보내기'],
+  ['작가의 멘탈 점검', "읽다가 '이 작가 진짜 천재거나 미쳤다' 싶었던 문장 1줄 발췌하기"],
+  ['책갈피 자랑대회', "가장 어이없는 '내 책갈피' 실물 사진 올리기"],
+  ['다른 팀 낚시', "다른 팀 팀원 1명 멘션해서 '이 책 완전 네 취향일 듯' 추천 멘트 던지기"],
+  ['글자 수 숨바꼭질', "딱 3글자로만 된 문장이나 대사 찾아 찍기"],
+  ['독서 메이트 강제 소집', "단톡방에 '지금 침대에 누워있는 사람 누구냐!' 외치고 같은 팀 잠수러 1명 태그하기"],
+  ['내 책의 킬포', '지금 읽는 책에서 가장 오글거리는 문장 박제하기'],
+  ['마법의 부적', "책상 위 간식 사진 올리며 '도파민 충전 완료' 선언"],
+  ['페이지 카운트다운', "책 끝까지 몇 페이지 남았는지 적고 '오늘 안에 끝낸다' 선언하기"],
+];
+const ATTACK = [
+  ['아바다 케다브라급 팩폭', '책 속에서 뼈를 때리는 독설 문장 사진 찍어 상대 팀에 날리기'],
+  ['악역 빙의 낭독', '책 속 악당의 대사를 5초 음성메시지로 소름 돋게 연기해서 올리기'],
+  ['공격형 밸런스 질문', '책 속 상황으로 상대 팀이 멘붕 올 만한 밸런스 게임 1개 출제하기'],
+  ['파국의 한 줄', "'모든 것이 끝났다' 같은 파멸의 기운이 흐르는 책 속 문장 발췌하기"],
+  ['죽음을 먹는 자의 도발', "책을 덮고 책 모서리로 책상을 '탕!' 치는 짧은 영상이나 도발 글 올리기"],
+  ['마법 지팡이 겨누기', '읽고 있는 책을 지팡이 삼아 카메라를 겨눈 사진 인증'],
+];
+const DEFENSE = [
+  ['반사 마법 (프로텍고!)', '책 속에서 가장 다정한 문장을 올려 상대의 공격을 무력화하기'],
+  ['팀 단체 쉴드', "공격당한 칸 글에 우리 팀원 3명이 릴레이로 '어림없다!' 댓글 달기"],
+  ['물리적 철벽 요새', "두꺼운 책 3권 쌓아 올려 '뚫을 수 없는 요새' 사진 찍기"],
+  ['쿨한 한마디', "책 속에서 '상관없어' 뉘앙스의 초연한 대사 찾아 올리기"],
+  ['수호신 영물', "반려동물이나 인형 사진 올리며 '수호 완료!' 외치기"],
+  ['영혼 체인지 쉴드', '공격한 팀의 말투를 흉내 내며 방어 완료 답장 달기'],
+];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+const cellOf = coord => D.db.chesspan.find(c => c.coord === coord);
+function neighbors(coord) {
+  const f = FILES.indexOf(coord[0]), r = +coord.slice(1), out = [];
+  for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
+    if (!df && !dr) continue;
+    const nf = f + df, nr = r + dr;
+    if (nf >= 0 && nf < 8 && nr >= 1 && nr <= 8) out.push(FILES[nf] + nr);
+  }
+  return out;
+}
+const reachable = (coord, teamId) => !!teamId && neighbors(coord).some(n => cellOf(n).owner_team_id === teamId);
+
+function render() {
+  const c = D.context(), myTeam = c.team ? c.team.team_id : null;
+  document.getElementById('meBox').innerHTML = c.team
+    ? `<span class="chip" style="background:${c.team.color}">${c.team.icon} ${esc(c.team.name)}</span><span>${esc(c.member.name)} · ${c.tm.grade}학년</span>`
+    : `<span>${esc(c.member.name)} (팀 미배정)</span>`;
+
+  const counts = D.db.teams.map(t => ({ t, n: D.db.chesspan.filter(x => x.owner_team_id === t.team_id).length })).sort((a, b) => b.n - a.n);
+  document.getElementById('rank').innerHTML = counts.map((x, i) =>
+    `<div class="r${i === 0 ? ' first' : ''}">${i === 0 ? '👑' : ''}${x.t.icon} ${esc(x.t.name)} <b>${x.n}</b></div>`).join('');
+
+  document.getElementById('ranks').innerHTML = [8, 7, 6, 5, 4, 3, 2, 1].map(r => `<div>${r}</div>`).join('');
+  document.getElementById('files').innerHTML = [...FILES].map(f => `<div>${f}</div>`).join('');
+  let html = '';
+  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
+    const coord = FILES[f] + r, cell = cellOf(coord), t = cell.owner_team_id ? D.team(cell.owner_team_id) : null;
+    const cls = ['cell', (f + r) % 2 ? 'light' : 'dark'];
+    if (t) cls.push('owned');
+    if (CENTER.includes(coord)) cls.push('center');
+    if (myTeam && cell.owner_team_id !== myTeam && !cell.is_base && reachable(coord, myTeam)) cls.push('reach');
+    html += `<div class="${cls.join(' ')}" style="${t ? `background:${t.color}` : ''}" onclick="openCell('${coord}')" title="${coord}">
+      ${t ? t.icon : ''}${cell.is_base ? '<span class="base">BASE</span>' : ''}<span class="lbl">${coord}</span></div>`;
+  }
+  document.getElementById('board').innerHTML = html;
+  document.getElementById('legend').innerHTML = D.db.teams.map(t => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')
+    + '<span><i style="outline:2px dashed #fde047;outline-offset:-2px"></i>전진 가능</span><span style="color:#fde047">★ 중앙 결전지</span>';
+
+  const q = D.db.quests.find(x => x.type === 'main' && x.month === 1);
+  document.getElementById('questBox').innerHTML = q
+    ? `<b>${esc(q.title)}</b><br>${esc(q.description || '')}` : '등록된 메인 미션이 없어요';
+  const reward = q && q.reward_item_id ? D.item(q.reward_item_id) : null;
+  document.getElementById('questReward').textContent = reward ? `🏆 보상: ${reward.name}` : '';
+
+  const logs = D.db.chesspan.filter(x => x.captured_at).sort((a, b) => b.captured_at.localeCompare(a.captured_at));
+  document.getElementById('log').innerHTML = logs.length ? logs.map(x => {
+    const t = D.team(x.owner_team_id);
+    return `<div class="log-item"><span>${t ? t.icon + ' ' + esc(t.name) : '—'} 팀이 <b>${x.coord}</b> 점령${CENTER.includes(x.coord) ? ' ★' : ''}</span><time>${HW.fmtTime(x.captured_at)}</time></div>`;
+  }).join('') : '<div class="empty">아직 점령 기록이 없어요</div>';
+}
+
+let current = null;
+function openCell(coord) {
+  const c = D.context(), myTeam = c.team ? c.team.team_id : null;
+  const cell = cellOf(coord), owner = cell.owner_team_id ? D.team(cell.owner_team_id) : null;
+  const canReach = myTeam && reachable(coord, myTeam);
+  const fixedQuest = cell.quest_id ? D.db.quests.find(q => q.quest_id === cell.quest_id) : null;
+  let state, cards = '', actions = '';
+
+  if (owner && owner.team_id === myTeam) {
+    state = cell.is_base ? '우리 팀 본진' : '우리 팀 영토';
+    cards = `<div class="m-card"><div class="d">이미 우리 팀이 지키고 있는 칸이에요. 맞닿은 칸으로 전진해 보세요.</div></div>`;
+  } else if (cell.is_base) {
+    state = `${owner.name} 본진`;
+    cards = `<div class="m-card"><div class="d">본진은 공격할 수 없어요.</div></div>`;
+  } else if (!canReach) {
+    state = owner ? `${owner.name} 영토` : '빈칸';
+    cards = `<div class="m-card"><div class="d">우리 팀 영토와 맞닿은 칸이 아니라서 아직 갈 수 없어요.</div></div>`;
+  } else if (!owner) {
+    state = '개척 가능한 빈칸';
+    const m = fixedQuest ? [fixedQuest.title, fixedQuest.description || ''] : pick(EXPLORE);
+    current = { coord, kind: 'explore' };
+    cards = `<div class="m-card"><div class="k">🎲 개척 미션${fixedQuest ? ' (지정)' : ''}</div><div class="t">${esc(m[0])}</div><div class="d">${esc(m[1])}</div></div>`;
+    actions = (fixedQuest ? '' : `<button class="btn" onclick="openCell('${coord}')">🎲 다시 뽑기</button>`)
+      + `<button class="btn gold" onclick="capture('${coord}')">🚩 인증 완료 · 점령</button>`;
+  } else {
+    state = `${owner.name} 영토 — 공방전`;
+    const a = pick(ATTACK), d = pick(DEFENSE);
+    cards = `<div class="m-card"><div class="k">⚔️ 공격 미션 (우리 팀)</div><div class="t">${esc(a[0])}</div><div class="d">${esc(a[1])}</div></div>
+      <div class="m-card"><div class="k">🛡️ 방어 미션 (${esc(owner.name)})</div><div class="t">${esc(d[0])}</div><div class="d">${esc(d[1])} · 12시간 안에 인증하면 방어 성공</div></div>`;
+    actions = `<button class="btn" onclick="openCell('${coord}')">🎲 다시 뽑기</button><button class="btn red" onclick="capture('${coord}')">💥 방어 실패 · 탈환</button>`;
+  }
+  const bg = owner ? owner.color : '#3f3f46';
+  document.getElementById('cellBody').innerHTML = `
+    <div class="m-head"><div class="m-coord" style="background:${bg}">${coord}</div>
+      <div><h3>${owner ? owner.icon + ' ' : ''}${esc(state)}</h3><p>${CENTER.includes(coord) ? '★ 중앙 결전지 · ' : ''}${cell.captured_at ? '점령 ' + HW.fmtTime(cell.captured_at) : '기록 없음'}</p></div></div>
+    ${cards}<div class="m-actions"><button class="btn" data-close="cellModal">닫기</button>${actions}</div>`;
+  HW.openModal('cellModal');
+}
+function capture(coord) {
+  const c = D.context();
+  D.captureCell(coord, c.team.team_id);
+  HW.closeModal('cellModal');
+  HW.toast(`${c.team.icon} ${coord} 점령 완료!`, 'ok');
+  render();
+}
+render();
+</script>
+</body>
+</html>
