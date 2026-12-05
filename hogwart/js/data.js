@@ -285,6 +285,7 @@
     else db.teams_members.push({ event_id: ev().event_id, team_id, member_id, grade, role });
     save();
   }
+  function saveWand(member_id, patch) { Object.assign(db.wands.find(w => w.member_id === member_id), patch, { updated_at: new Date().toISOString() }); save(); }
   function setMemberRole(member_id, role) { member(member_id).role = role; save(); }
   function captureCell(coord, team_id) {
     const cell = db.chesspan.find(c => c.coord === coord);
@@ -299,7 +300,7 @@
     get db() { return db; },
     context, team, member, item, coupons, teamMembers, ledger, teamItems, wandStats,
     addActivity, addFreedom, buyItem, useTeamItem, grantItem, adjustCoupons,
-    saveQuest, deleteQuest, saveItem, setTeamMember, setMemberRole, captureCell, setCellQuest,
+    saveQuest, deleteQuest, saveItem, saveWand, setTeamMember, setMemberRole, captureCell, setCellQuest,
     setSession, reset,
   };
 })();
