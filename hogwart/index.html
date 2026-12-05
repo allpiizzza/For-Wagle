@@ -11,8 +11,9 @@
 <style>
   :root { --accent: #5b21b6; }
   .hw-page { max-width: 920px; }
-  .hero { min-height: 220px; background-image: linear-gradient(135deg, #2e1065, #5b21b6 55%, #7c3aed); }
-  .hero::before { background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.18), transparent 40%), linear-gradient(180deg, transparent 40%, rgba(15,10,25,.45)); }
+  .hero:not([data-img]) { min-height: 220px; background-image: linear-gradient(135deg, #2e1065, #5b21b6 55%, #7c3aed); }
+  .hero[data-img] { background-position: center 40%; }
+  .hero:not([data-img])::before { background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.18), transparent 40%), linear-gradient(180deg, transparent 40%, rgba(15,10,25,.45)); }
 
   /* 내 팀 카드 */
   .me-card { border-radius: 18px; padding: 20px; color: #fff; margin-bottom: 12px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
@@ -51,7 +52,7 @@
 </head>
 <body>
 <div class="hw-page">
-  <header class="hero">
+  <header class="hero" data-img-src="assets/header/lobby.png">
     <span class="hero-emoji">🦉</span>
     <span class="eyebrow">Wagle · Hogwarts 2027</span>
     <h1>호그와트에 온 걸 환영해요</h1>
