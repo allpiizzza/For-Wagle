@@ -13,16 +13,10 @@
   :root { --accent: #be185d; }
   .hero[data-img] { background-position: center 25%; }
   .open { font-weight: 700; }
-  .cat-title { font-size: 17px; font-weight: 800; margin: 22px 2px 10px; }
-  .cat-title:first-child { margin-top: 4px; }
   .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
   @media (max-width: 1000px) { .items { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 640px) { .items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
-  /* 줄 끝이 비면 마지막 카드가 남은 칸까지 가로로 넓어진다 (JS fillRows) */
-  .item.wide { flex-direction: row; }
-  .item.wide .media { aspect-ratio: auto; width: 42%; min-height: 100%; flex: none; }
-  .item.wide .ds { -webkit-line-clamp: unset !important; display: block !important; }
-  @media (max-width: 640px) { .item.wide .ft { flex-direction: row; align-items: center; } .item.wide .ft .btn { width: auto; } }
+  .item .cat { font-size: 11.5px; font-weight: 700; color: var(--accent-ink); margin-bottom: 2px; }
   .item { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .item .media { aspect-ratio: 4 / 3; background: var(--surface-2) center/cover; position: relative; display: grid; place-items: center; font-size: 44px; }
   .item .media .tag { position: absolute; top: 8px; left: 8px; }
@@ -62,7 +56,7 @@
   </div>
 
   <section class="panel">
-    <div class="chips scroll" id="cats" style="margin-bottom:6px"></div>
+    <div class="chips scroll" id="cats" style="margin-bottom:16px"></div>
     <div id="grid"></div>
     <div class="notice">🍯 가게는 <b>화·일요일</b>에만 열려요. 장난감은 다른 팀이 모르게 금고에 보관되고, 한 번 쓰면 사라져요.</div>
   </section>
@@ -104,29 +98,20 @@ function render() {
   const toys = D.db.items.filter(i => i.kind === 'toy');
   const cats = [...new Set(toys.map(i => i.category))];
   document.getElementById('cats').innerHTML = ['all', ...cats].map(k => `<button class="chip ${k === cat ? 'on' : ''}" data-cat="${esc(k)}">${k === 'all' ? '전체' : esc(k)}</button>`).join('');
-  document.getElementById('grid').innerHTML = cats.filter(k => cat === 'all' || k === cat).map(k => `<div class="cat-title">${esc(k)}</div><div class="items">` +
-    toys.filter(i => i.category === k).map(it => {
+  // 분류별로 끊지 않고 한 그리드에 모두 붙여서 (분류 순서는 유지, 분류는 카드 안 작은 글씨로)
+  const list = cats.filter(k => cat === 'all' || k === cat).flatMap(k => toys.filter(i => i.category === k));
+  document.getElementById('grid').innerHTML = '<div class="items">' + list.map(it => {
       const ready = it.on_sale && it.price != null, out = it.stock_limit && sold(it.item_id) >= it.stock_limit;
       const [tc, tt] = !ready ? ['', '준비중'] : out ? ['bad', '품절'] : it.stock_limit ? ['gold', `한정 ${it.stock_limit}개`] : ['', ''];
       const can = ready && !out && isOpen() && c.team;
       return `<div class="item ${!ready || out ? 'off' : ''}">
         <div class="media" style="${it.image_url ? `background-image:url('${it.image_url}')` : ''}">${it.image_url ? '' : '🎁'}${tt ? `<span class="tag ${tc}">${tt}</span>` : ''}</div>
-        <div class="body"><div class="nm">${esc(it.name)}</div><div class="en">${esc(it.name_en || '')}</div><div class="ds">${esc(it.description || '')}</div>
+        <div class="body"><div class="cat">${esc(it.category)}</div><div class="nm">${esc(it.name)}</div><div class="en">${esc(it.name_en || '')}</div><div class="ds">${esc(it.description || '')}</div>
           <div class="ft"><span class="price">🍺 ${it.price ?? '-'}</span>
             <button class="btn btn-sm ${can ? 'btn-primary' : ''}" ${can ? '' : 'disabled'} onclick="askBuy(${it.item_id})">${!ready ? '준비중' : out ? '품절' : isOpen() ? '교환하기' : '휴무'}</button></div></div>
       </div>`;
-    }).join('') + '</div>').join('');
-  fillRows();
+    }).join('') + '</div>';
 }
-function fillRows() {
-  document.querySelectorAll('#grid .items').forEach(grid => {
-    const cards = [...grid.children], cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    cards.forEach(el => { el.style.gridColumn = ''; el.classList.remove('wide'); });
-    const rem = cards.length % cols, last = cards[cards.length - 1];
-    if (rem && last) { last.style.gridColumn = `span ${cols - rem + 1}`; last.classList.add('wide'); }
-  });
-}
-window.addEventListener('resize', fillRows);
 document.getElementById('cats').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { cat = b.dataset.cat; render(); } });
 document.getElementById('devOpen').addEventListener('change', render);
 function askBuy(id) {
