@@ -1,4 +1,4 @@
-# hogwart DB ERD
+# 와글 팀 대항 이벤트 DB ERD
 
 `schema.sql` 기준. `members`만 전역 테이블이고, 나머지는 모두 `event_id`로 이벤트별로 나뉜다.
 
@@ -64,15 +64,15 @@ erDiagram
         bigint event_id PK,FK
         bigint member_id PK,FK
         bigint team_id FK
-        smallint grade "1~7, 팀 내 중복 불가"
+        smallint grade "팀 내 순번 1~7, 중복 불가"
         text role "member | admin (이벤트별)"
     }
     items {
         bigint item_id PK
         bigint event_id FK
-        text kind "toy(비공개) | badge(공개)"
+        text kind "toy(소모·비공개) | badge(영구·공개)"
         text name
-        int price "버터맥주 쿠폰"
+        int price "쿠폰 개수"
         bool on_sale
         int stock_limit
         timestamptz sale_from
@@ -102,8 +102,8 @@ erDiagram
     wands {
         bigint event_id PK,FK
         bigint member_id PK,FK
-        text wood "목재 5종"
-        text core "심재 5종"
+        text wood "속성 A"
+        text core "속성 B"
         smallint level "1~3"
         int base_mana
         int base_curse
@@ -121,7 +121,7 @@ erDiagram
         bigint teams_item_id FK
         int coupon_delta "팀 쿠폰 증감"
         text stat
-        int stat_delta "개인 지팡이 스탯 증감"
+        int stat_delta "개인 캐릭터 스탯 증감"
         text freedom_key "프리덤 중복 지급 방지"
         bigint created_by FK
     }
@@ -131,7 +131,7 @@ erDiagram
         bigint member_id FK
         bigint team_id FK
         timestamptz slot "같은 시간대 단위"
-        bool is_phoenix "불사조 혼자 프리덤"
+        bool is_phoenix "혼자 참여 인정"
     }
     chesspan {
         bigint event_id PK,FK
@@ -149,11 +149,11 @@ erDiagram
 | 이름 | 종류 | 내용 |
 |---|---|---|
 | `v_team_coupons` | 뷰 | 팀 쿠폰 잔액 = `teams_activity_history.coupon_delta` 합계 |
-| `v_wand_stats` | 뷰 | 지팡이 최종 스탯 = `wands.base_*` + `stat_delta` 합계 |
-| `trg_freedom_coupon` | 트리거 | `members_freedom` 입력 시 같은 slot·같은 팀 2명↑(또는 불사조)이면 쿠폰 +1, 1회만 |
+| `v_wand_stats` | 뷰 | 개인 캐릭터 최종 스탯 = `wands.base_*` + `stat_delta` 합계 |
+| `trg_freedom_coupon` | 트리거 | `members_freedom` 입력 시 같은 slot·같은 팀 2명↑(또는 혼자 인정)이면 쿠폰 +1, 1회만 |
 | `buy_item()` | 함수 | 잔액·판매기간·한정수량 확인 → `teams_items` 입고 + 쿠폰 차감 |
 
 ## 권한
 
 - `members.role` : 모임 권한 — `super_admin`(전체관리자) · `event_admin`(이벤트 관리자) · `member`(팀원)
-- `teams_members.role = admin` : 특정 이벤트 안의 관리자 (이번 이벤트에선 7학년)
+- `teams_members.role = admin` : 특정 이벤트 안의 관리자

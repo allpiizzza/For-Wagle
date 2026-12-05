@@ -38,7 +38,7 @@
 </style></head>
 <body>
 <div id="canvas">
-  <h1>hogwart DB ERD</h1>
+  <h1>와글 팀 대항 이벤트 DB ERD</h1>
   <div class="sub">Supabase (PostgreSQL) · <code style="font-family:monospace">members</code>만 전역 테이블, 나머지는 모두 <code style="font-family:monospace">event_id</code>로 이벤트별 분리</div>
   <div class="grid" id="grid">
     <svg id="lines"></svg>
@@ -52,16 +52,16 @@
 // [key, name, note]  key: PK / FK / PF / ''
 const T = {
   events: { g:'base', label:'이벤트 마스터', rows:[
-    ['PK','event_id','bigint'], ['UK','code','hogwart-2027'], ['','name','text'],
+    ['PK','event_id','bigint'], ['UK','code','2027-h1'], ['','name','text'],
     ['','starts_on','date'], ['','ends_on','date'], ['','is_active','bool'] ]},
   members: { g:'base', label:'와글 멤버 (전역)', rows:[
     ['PK','member_id','bigint'], ['UK','name','text'], ['','nickname','text'],
     ['','role','super_admin | event_admin | member'], ['','is_active','bool'] ]},
   teams: { g:'meta', label:'팀', rows:[
-    ['PK','team_id','bigint'], ['FK','event_id','E'], ['','code','gryffindor …'],
-    ['','name','그리핀도르'], ['','icon / color','text'] ]},
-  items: { g:'meta', label:'증표·장난감 메타', rows:[
-    ['PK','item_id','bigint'], ['FK','event_id','E'], ['','kind','toy | badge'],
+    ['PK','team_id','bigint'], ['FK','event_id','E'], ['','code','team-a …'],
+    ['','name','A팀'], ['','icon / color','text'] ]},
+  items: { g:'meta', label:'아이템 메타', rows:[
+    ['PK','item_id','bigint'], ['FK','event_id','E'], ['','kind','toy(소모) | badge(영구)'],
     ['','name','text'], ['','price','쿠폰 개수'], ['','on_sale','bool'],
     ['','stock_limit','한정 수량'], ['','sale_from / to','판매 기간'] ], more:'category, description, image_url …'},
   quests: { g:'meta', label:'메인·서브 미션 메타', rows:[
@@ -70,25 +70,25 @@ const T = {
     ['','reward_stat / value','mana … / int'], ['FK','reward_item_id','→ items'] ], more:'description, starts_at, ends_at …'},
   teams_members: { g:'rel', label:'멤버-팀 (이벤트 참가)', rows:[
     ['PF','event_id','E'], ['PF','member_id','→ members'], ['FK','team_id','→ teams'],
-    ['','grade','1~7 · 팀 내 유일'], ['','role','member | admin'] ]},
+    ['','grade','순번 1~7 · 팀 내 유일'], ['','role','member | admin'] ]},
   teams_items: { g:'rel', label:'팀 공용 창고', rows:[
     ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
     ['FK','item_id','→ items'], ['','source','purchase | admin | reward'],
     ['FK','bought_by','→ members'], ['','acquired_at','timestamptz'], ['','used_at','사용·삭제 시'] ]},
-  chesspan: { g:'rel', label:'체스판', rows:[
+  chesspan: { g:'rel', label:'보드판', rows:[
     ['PF','event_id','E'], ['PK','coord','A1 ~ H8'], ['FK','owner_team_id','→ teams'],
     ['FK','quest_id','→ quests'], ['','is_base','본진 여부'] ]},
-  wands: { g:'log', label:'지팡이', rows:[
-    ['PF','event_id','E'], ['PF','member_id','→ teams_members'], ['','wood','목재 5종'],
-    ['','core','심재 5종'], ['','level','1~3'], ['','base_mana … luck','기본 스탯 5종'] ]},
+  wands: { g:'log', label:'개인 캐릭터', rows:[
+    ['PF','event_id','E'], ['PF','member_id','→ teams_members'], ['','wood','속성 A'],
+    ['','core','속성 B'], ['','level','1~3'], ['','base_mana … luck','기본 스탯 5종'] ]},
   members_freedom: { g:'log', label:'프리덤 참여', rows:[
     ['PK','id','bigint'], ['FK','event_id','E'], ['FK','member_id','→ teams_members'],
-    ['FK','team_id','→ teams_members'], ['','slot','같은 시간대'], ['','is_phoenix','불사조 혼자'] ]},
+    ['FK','team_id','→ teams_members'], ['','slot','같은 시간대'], ['','is_phoenix','혼자 인정'] ]},
   teams_activity_history: { g:'log', label:'쿠폰·활동 장부', rows:[
     ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
     ['FK','member_id','→ teams_members'], ['','activity','출석·후기·프리덤·구매…'],
     ['FK','quest_id','→ quests'], ['FK','teams_item_id','→ teams_items'],
-    ['','coupon_delta','팀 쿠폰 ±'], ['','stat / stat_delta','지팡이 스탯 ±'],
+    ['','coupon_delta','팀 쿠폰 ±'], ['','stat / stat_delta','개인 스탯 ±'],
     ['','freedom_key','중복 지급 방지'], ['FK','created_by','→ members'] ]},
 };
 const COLS = {
@@ -128,14 +128,14 @@ const NOTE = `
 <div class="note">
   <h3>자동 계산 · 처리</h3>
   <div class="it"><code>v_team_coupons</code><br>팀 쿠폰 잔액 = 장부 coupon_delta 합계</div>
-  <div class="it"><code>v_wand_stats</code><br>지팡이 스탯 = base + stat_delta 합계</div>
-  <div class="it"><code>trg_freedom_coupon</code><br>같은 시간 같은 팀 2명↑ 또는 불사조 → 쿠폰 +1 (1회)</div>
+  <div class="it"><code>v_wand_stats</code><br>개인 캐릭터 스탯 = base + stat_delta 합계</div>
+  <div class="it"><code>trg_freedom_coupon</code><br>같은 시간 같은 팀 2명↑ 또는 혼자 인정 → 쿠폰 +1 (1회)</div>
   <div class="it" style="margin-bottom:0"><code>buy_item()</code><br>잔액·기간·한정수량 확인 → 창고 입고 + 쿠폰 차감</div>
 </div>
 <div class="note">
   <h3>권한</h3>
   <div class="it"><code>members.role</code> 모임 권한<br>super_admin 전체관리자 · event_admin 이벤트 관리자 · member 팀원</div>
-  <div class="it" style="margin-bottom:0"><code>teams_members.role = admin</code><br>특정 이벤트 안의 관리자 (이번엔 7학년)</div>
+  <div class="it" style="margin-bottom:0"><code>teams_members.role = admin</code><br>특정 이벤트 안의 관리자</div>
 </div>`;
 
 function card(name) {
