@@ -20,7 +20,7 @@
   .me-card .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; }
   .me-card .name { font-size: 22px; font-weight: 800; }
   .me-card .sub { font-size: 14px; opacity: .9; }
-  .me-card .coin { background: rgba(255,255,255,.95); }
+  .me-card .coin { background: rgba(0,0,0,.35); color: #fde68a; }
   .me-card .mission { position: relative; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.22); font-size: 14px; line-height: 1.55; }
   .me-card .mission b { display: block; font-size: 15px; margin-bottom: 2px; }
 
@@ -37,15 +37,15 @@
   @media (max-width: 640px) { .menu { grid-template-columns: 1fr; gap: 10px; } }
   .menu-btn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; box-shadow: var(--shadow); transition: transform .15s, border-color .15s; }
   .menu-btn:hover { transform: translateY(-2px); border-color: var(--c); }
-  .menu-btn .ic { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: color-mix(in srgb, var(--c) 14%, white); }
+  .menu-btn .ic { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: color-mix(in srgb, var(--c) 30%, var(--surface)); }
   .menu-btn .tx { flex: 1; min-width: 0; }
   .menu-btn .tt { display: block; font-size: 16.5px; font-weight: 800; color: var(--ink); }
   .menu-btn .dd { display: block; font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
   .menu-btn .ar { font-size: 22px; color: var(--ink-3); }
-  .menu-btn.admin { border-style: dashed; border-color: #a78bfa; }
+  .menu-btn.admin { border-style: dashed; border-color: #8b5cf6; }
 
   .dev { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); padding: 12px; border: 1px dashed var(--line-strong); border-radius: 12px; }
-  .dev select { min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; }
+  .dev select { min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); }
   footer { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 18px; font-family: var(--font-display); }
 </style>
 </head>

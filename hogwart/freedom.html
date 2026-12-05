@@ -22,7 +22,7 @@
   .slot { min-height: 58px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 700; font-size: 15px; }
   .slot small { font-size: 11.5px; font-weight: 600; color: var(--ink-3); min-height: 15px; }
   .slot.has small { color: var(--accent-ink); }
-  .slot.pair { background: var(--ok-soft); border-color: #86efac; }
+  .slot.pair { background: var(--ok-soft); border-color: rgba(74,222,128,.5); }
   .slot.pair small { color: var(--ok); }
   .slot.joined { box-shadow: inset 0 0 0 2px var(--ok); }
   .slot.active { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -61,7 +61,7 @@
     <div class="panel-head"><div><h2>✋ 프리덤 참여하기</h2><div class="sub">시간을 고르면 그 시간에 들어온 우리 팀원이 보여요</div></div></div>
     <div class="day-row"><input type="date" id="day" class="input" aria-label="날짜"></div>
     <div class="slots" id="slots"></div>
-    <div class="legend"><span><i style="background:var(--ok-soft);border-color:#86efac"></i>우리 팀 2명↑ (적립)</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>내가 참여</span><span><i style="background:var(--accent)"></i>선택한 시간</span></div>
+    <div class="legend"><span><i style="background:var(--ok-soft);border-color:rgba(74,222,128,.5)"></i>우리 팀 2명↑ (적립)</span><span><i style="box-shadow:inset 0 0 0 2px var(--ok)"></i>내가 참여</span><span><i style="background:var(--accent)"></i>선택한 시간</span></div>
     <div class="pick">
       <div class="txt" id="pickInfo"></div>
       <div class="hide-mobile" style="display:flex;gap:8px;flex-wrap:wrap">

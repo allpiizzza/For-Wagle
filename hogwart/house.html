@@ -17,11 +17,11 @@
   .house .hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; color: #fff; }
   .house summary { list-style: none; cursor: pointer; }
   .house summary::-webkit-details-marker { display: none; }
-  .house .hd .nm::after { content: ' ▾'; font-size: 12px; opacity: .8; }
-  .house[open] .hd .nm::after { content: ' ▴'; }
+  .house .hd .nm::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg); vertical-align: 4px; opacity: .85; }
+  .house[open] .hd .nm::after { transform: rotate(-135deg); vertical-align: 0; }
   @media (min-width: 641px) { .house .hd .nm::after { content: none !important; } .house summary { pointer-events: none; } }
   .house .hd .nm { font-size: 17px; font-weight: 800; }
-  .house .hd .coin { background: rgba(255,255,255,.95); }
+  .house .hd .coin { background: rgba(0,0,0,.35); color: #fde68a; }
   .house .bd { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
   .house .lbl { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin-bottom: 4px; }
   .week { display: flex; flex-wrap: wrap; gap: 6px; }
