@@ -41,6 +41,22 @@
   .wand-card .wn { font-size: 13px; color: var(--ink-3); }
   .wand-card .gains { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
   .stars { color: var(--gold); letter-spacing: 1px; font-size: 13px; }
+
+  /* 지팡이 이미지 */
+  .wimg { display: grid; place-items: center; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2) center/cover no-repeat; overflow: hidden; }
+  .wimg.has { cursor: zoom-in; }
+  .wimg .ph { text-align: center; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+  .wimg .ph .ic { display: block; font-size: 34px; margin-bottom: 4px; }
+  .my .wimg { aspect-ratio: 4 / 3; margin-bottom: 14px;
+    background-color: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); }
+  .my .wimg:not(.has) { background-image: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 65%); }
+  .wand-card .head { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
+  .wand-card .head .wimg { width: 64px; height: 64px; flex: none; border-radius: 12px; }
+  .wand-card .head .wimg .ph .ic { font-size: 24px; margin: 0; }
+  .wand-card .head .info { flex: 1; min-width: 0; }
+  .viewer .hw-modal-box { max-width: 640px; padding: 14px; }
+  .viewer img { display: block; width: 100%; max-height: 72vh; object-fit: contain; border-radius: 12px; background: var(--surface-2); }
+  .viewer .cap { margin-top: 10px; font-weight: 800; text-align: center; }
 </style>
 </head>
 <body>
@@ -74,6 +90,10 @@
   </section>
   <p class="mock-note">🧪 목업 데이터로 동작 중 (Supabase 연결 전)</p>
 </div>
+<div class="hw-modal viewer" id="viewer"><div class="hw-modal-box">
+  <button class="hw-modal-x" data-close="viewer">✕</button>
+  <img id="viewImg" alt=""><div class="cap" id="viewCap"></div>
+</div></div>
 <div class="mobile-cta"><a class="btn btn-primary" href="house.html">🪄 출석에서 퀘스트 입력</a></div>
 
 <script src="js/data.js"></script>
@@ -92,6 +112,17 @@ const bars = s => `<div class="bars">${KEYS.map(k => { const i = D.STATS[k];
 const traits = w => `<div class="traits">
   <div class="trait"><div class="k">나무</div><div class="v">${wood(w).icon} ${esc(wood(w).label)}</div><div class="d">${esc(wood(w).trait)}</div></div>
   <div class="trait"><div class="k">심</div><div class="v">${core(w).icon} ${esc(core(w).label)}</div><div class="d">${esc(core(w).trait)}</div></div></div>`;
+// 지팡이 이미지 (없으면 자리표시) — 누르면 크게 보기
+const wimg = (w, icon, text = '') => w.image_url
+  ? `<div class="wimg has" style="background-image:url('${esc(w.image_url)}')" data-view="${w.member_id}" role="button" aria-label="${esc(w.name)} 사진 크게 보기"></div>`
+  : `<div class="wimg"><div class="ph"><span class="ic">${icon}</span>${text}</div></div>`;
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-view]'); if (!el) return;
+  const w = D.db.wands.find(x => x.member_id === +el.dataset.view);
+  document.getElementById('viewImg').src = w.image_url; document.getElementById('viewImg').alt = w.name;
+  document.getElementById('viewCap').textContent = `${D.member(w.member_id).name} · ${w.name}`;
+  HW.openModal('viewer');
+});
 const gainTag = g => { const i = D.STATS[g.stat] || { icon: '✨' }; return `<span class="tag accent">${esc(g.memo || '퀘스트')} ${i.icon}${signed(g.stat_delta)}</span>`; };
 
 function renderMine() {
@@ -99,6 +130,7 @@ function renderMine() {
   const qs = D.db.quests.filter(q => q.type === 'wand' && q.is_active !== false);
   document.getElementById('my').innerHTML = `
     <div>
+      ${wimg(w, `${wood(w).icon}${core(w).icon}`, '아직 지팡이 사진이 없어요')}
       <div class="tag accent">내 지팡이</div>
       <h3 style="margin-top:8px">${esc(w.name)} <span class="stars">${'★'.repeat(w.level)}${'☆'.repeat(Math.max(0, 3 - w.level))}</span></h3>
       <p class="line">${esc(wood(w).line)}<br>${esc(core(w).line)}</p>
@@ -125,9 +157,10 @@ function renderList() {
   document.getElementById('list').innerHTML = rows.map(r => {
     const mine = r.m.member_id === c.member.member_id;
     return `<div class="card wand-card ${mine ? 'mine' : ''}">
-      <div class="top"><span class="nm">${esc(r.m.name)}${mine ? ' <span class="tag accent">나</span>' : ''}</span>
-        <span class="tag team" style="background:${r.t.color}">${r.t.icon} ${r.tm.grade}학년</span></div>
-      <div class="wn">${wood(r.wand).icon} ${esc(wood(r.wand).label)} × ${core(r.wand).icon} ${esc(core(r.wand).label)} · 위력 <b style="color:var(--ink)">${r.total}</b></div>
+      <div class="head">${wimg(r.wand, '🪄')}<div class="info">
+        <div class="top"><span class="nm">${esc(r.m.name)}${mine ? ' <span class="tag accent">나</span>' : ''}</span>
+          <span class="tag team" style="background:${r.t.color}">${r.t.icon} ${r.tm.grade}학년</span></div>
+        <div class="wn">${wood(r.wand).icon} ${esc(wood(r.wand).label)} × ${core(r.wand).icon} ${esc(core(r.wand).label)} · 위력 <b style="color:var(--ink)">${r.total}</b></div></div></div>
       <div style="margin-top:12px">${bars(r.stats)}</div>
       ${r.gains.length ? `<div class="gains">${r.gains.map(gainTag).join('')}</div>` : ''}
     </div>`;

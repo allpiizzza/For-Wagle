@@ -22,6 +22,8 @@
   .locked .ic { font-size: 48px; }
   [data-pane] .tbl td .btn + .btn { margin-left: 4px; }
   @media (max-width: 720px) { .tbl td:last-child { justify-content: flex-end; } }
+  .wthumb { width: 56px; height: 56px; border-radius: 12px; background: var(--surface-2) center/cover; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; flex: none; }
+  .w_img { min-width: 200px; }
 </style>
 </head>
 <body>
@@ -46,6 +48,7 @@
       <button class="chip on" data-tab="quest">📜 퀘스트</button>
       <button class="chip" data-tab="item">🎁 아이템</button>
       <button class="chip" data-tab="coupon">🍺 쿠폰 · 감점</button>
+      <button class="chip" data-tab="wand">🪄 지팡이</button>
       <button class="chip" data-tab="member">👥 팀 배정 · 권한</button>
     </div>
 
@@ -84,6 +87,11 @@
         <div class="modal-actions" style="margin-top:0"><button class="btn btn-primary" onclick="submitPenalty()">감점 기록</button></div>
       </section>
     </div>
+
+    <section class="panel" data-pane="wand" hidden>
+      <div class="panel-head"><div><h2>지팡이 이미지</h2><div class="sub">이미지를 <b>hogwart/assets/wand/</b> 폴더에 넣고 경로를 적거나, 이미지 주소(URL)를 붙여넣으세요</div></div></div>
+      <table class="tbl"><thead><tr><th>이미지</th><th>주인</th><th>지팡이 이름</th><th>이미지 경로</th><th></th></tr></thead><tbody id="wBody"></tbody></table>
+    </section>
 
     <section class="panel" data-pane="member" hidden>
       <div class="panel-head"><div><h2>팀 배정 · 학년 · 권한</h2><div class="sub">학년은 팀을 정한 뒤 한 번 뽑아 고정해요. 모임 권한은 전체 관리자만 바꿀 수 있어요</div></div></div>
@@ -156,7 +164,7 @@ function init() {
   };
   renderAll();
 }
-function renderAll() { renderQuests(); renderItems(); renderCoupons(); renderMembers(); }
+function renderAll() { renderQuests(); renderItems(); renderCoupons(); renderWands(); renderMembers(); }
 
 /* ---------- 퀘스트 ---------- */
 function rewardText(q) {
@@ -265,6 +273,32 @@ function submitPenalty() {
   const mid = +$('pMember').value, act = $('pAct').value;
   D.addActivity({ member_id: mid, activity: act, memo: $('pMemo').value.trim() });
   $('pMemo').value = ''; renderCoupons(); HW.toast(`${D.member(mid).name} 감점 기록 완료`, 'ok');
+}
+
+/* ---------- 지팡이 이미지 ---------- */
+function thumb(url) { return url ? `style="background-image:url('${esc(url)}')"` : ''; }
+function renderWands() {
+  $('wBody').innerHTML = D.db.teams_members.slice().sort((a, b) => a.team_id - b.team_id || a.grade - b.grade).map(tm => {
+    const w = D.db.wands.find(x => x.member_id === tm.member_id), m = D.member(tm.member_id), t = D.team(tm.team_id);
+    if (!w) return '';
+    return `<tr data-w="${m.member_id}">
+      <td data-label="이미지"><span class="wthumb" ${thumb(w.image_url)}>${w.image_url ? '' : '🪄'}</span></td>
+      <td data-label="주인"><b>${esc(m.name)}</b><div class="meta">${t.icon} ${esc(t.name)} ${tm.grade}학년</div></td>
+      <td data-label="지팡이 이름"><input class="w_name input" value="${esc(w.name)}"></td>
+      <td data-label="이미지 경로"><input class="w_img input" value="${esc(w.image_url || '')}" placeholder="assets/wand/${m.member_id}.png"></td>
+      <td><button class="btn btn-sm btn-primary" onclick="saveWand(${m.member_id})">저장</button></td></tr>`;
+  }).join('');
+}
+$('wBody').addEventListener('input', e => {
+  if (!e.target.classList.contains('w_img')) return;
+  const box = e.target.closest('tr').querySelector('.wthumb'), url = e.target.value.trim();
+  box.style.backgroundImage = url ? `url('${url.replace(/'/g, '%27')}')` : ''; box.textContent = url ? '' : '🪄';
+});
+function saveWand(id) {
+  const tr = document.querySelector(`tr[data-w="${id}"]`), name = tr.querySelector('.w_name').value.trim();
+  if (!name) return HW.toast('지팡이 이름을 넣어주세요', 'err');
+  D.saveWand(id, { name, image_url: tr.querySelector('.w_img').value.trim() });
+  HW.toast(`${D.member(id).name}님의 지팡이를 저장했어요`, 'ok'); renderWands();
 }
 
 /* ---------- 팀 배정 · 권한 ---------- */
