@@ -236,21 +236,37 @@
     </style>
 </head>
 <body>
-<!-- 로비로 돌아가기 버튼 스타일 -->
+<!-- 공통 머리 (css/theme.css 의 .hero 와 같은 모양) — 지도 본문은 초안 그대로 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-.topbar{position:relative;}
-.back-to-lobby{position:absolute;top:0;left:0;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:700;text-decoration:none;background:rgba(0,0,0,0.38);color:#fff;border:1px solid rgba(255,255,255,0.35);box-shadow:0 2px 8px rgba(0,0,0,0.25);backdrop-filter:blur(6px);transition:all .2s;}
-.back-to-lobby:hover{background:rgba(0,0,0,0.55);transform:translateX(-2px);}
+body { background: #f5f1e8 !important; padding: 20px !important; }
+.hw-hero { position: relative; overflow: hidden; max-width: 920px; margin: 0 auto 20px; border-radius: 20px; color: #fff;
+  min-height: 200px; padding: 64px 28px 26px; display: flex; flex-direction: column; justify-content: flex-end;
+  background: linear-gradient(135deg, #062e2b, #0f766e 60%, #14b8a6); box-shadow: 0 1px 2px rgba(34,27,43,.05), 0 4px 16px rgba(34,27,43,.06);
+  font-family: 'Pretendard', -apple-system, sans-serif; }
+.hw-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(15,10,25,.45)); }
+.hw-hero > * { position: relative; }
+.hw-hero .back-to-lobby { position: absolute; top: 16px; left: 16px; }
+.hw-hero .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; opacity: .85; text-transform: uppercase; }
+.hw-hero h1 { font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: clamp(24px, 4.2vw, 34px); line-height: 1.25; margin: 4px 0 0; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.hw-hero .lead { margin: 6px 0 0; font-size: 15px; opacity: .92; }
+.hw-hero .hero-emoji { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 88px; opacity: .25; }
+.hw-embed .hw-hero { min-height: 150px; padding-top: 28px; }
+@media (max-width: 640px) {
+  body { padding: 12px !important; }
+  .hw-hero { min-height: 160px; padding: 64px 18px 18px; border-radius: 16px; margin-bottom: 16px; }
+  .hw-hero .lead { font-size: 14px; } .hw-hero .hero-emoji { font-size: 64px; right: 12px; }
+}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap">
+<header class="hw-hero">
+    <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
+    <span class="hero-emoji">🗺️</span>
+    <span class="eyebrow">The Wagle&rsquo;s Map</span>
+    <h1>🗺️ 와루더즈 맵</h1>
+    <p class="lead">나는 천하의 멍텅구리임을 엄숙하게 선언합니다 &mdash; &ldquo;I solemnly swear that I am up to no good&rdquo;</p>
+</header>
 <div class="app">
-    <a class="back-link" href="https://for-wagle.vercel.app/">← For Wagle</a>
-    <div class="topbar">
-        <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
-        <h1>The Wagle&rsquo;s Map</h1>
-        <p class="sub-ko">나는 천하의 멍텅구리임을 엄숙하게 선언합니다</p>
-        <p class="oath">&ldquo;I solemnly swear that I am up to no good&rdquo;</p>
-    </div>
-
     <div id="setupBanner" class="banner" style="display:none"></div>
 
     <div class="card">
