@@ -61,6 +61,8 @@ a { color: var(--accent-ink); }
 .hero .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .12em; opacity: .85; text-transform: uppercase; }
 .hero h1 { font-family: var(--font-display); font-weight: 900; font-size: clamp(24px, 4.2vw, 34px); line-height: 1.25; margin-top: 4px; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
 .hero .lead { margin-top: 6px; font-size: 15px; opacity: .92; max-width: 640px; }
+.hero[data-img] .hero-emoji { display: none; }
+@media (max-width: 640px) { .hero[data-img] { min-height: 230px; } }
 .hero .hero-emoji { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); font-size: 88px; opacity: .25; }
 @media (max-width: 640px) {
   .hero { min-height: 160px; padding: 64px 18px 18px; border-radius: 16px; }
