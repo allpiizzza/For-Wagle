@@ -1,28 +1,30 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8">
+<!-- 테이블 데이터는 erd_build.py 가 DB(코멘트 포함)에서 읽어 DATA 구간에 채운다 -->
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #f7f6fb; font-family: 'Noto Sans CJK KR', 'Noto Sans KR', sans-serif; color: #1f1d2b; }
-  #canvas { position: relative; width: 1560px; padding: 44px 48px 40px; }
-  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  #canvas { position: relative; width: 1900px; padding: 44px 48px 40px; }
+  h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
   .sub { font-size: 13px; color: #6b6880; margin-top: 6px; }
-  .grid { position: relative; display: flex; gap: 96px; margin-top: 30px; align-items: flex-start; }
-  .col { display: flex; flex-direction: column; gap: 26px; width: 300px; position: relative; z-index: 2; }
+  .grid { position: relative; display: flex; gap: 92px; margin-top: 30px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 26px; width: 372px; position: relative; z-index: 2; }
   svg#lines { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; overflow: visible; }
 
   .t { background: #fff; border-radius: 10px; box-shadow: 0 1px 2px rgba(30,20,60,.06), 0 4px 14px rgba(30,20,60,.06); overflow: hidden; border: 1px solid #e6e3f0; }
-  .t .hd { padding: 9px 12px; display: flex; align-items: baseline; justify-content: space-between; color: #fff; }
-  .t .hd b { font-size: 14px; font-family: 'DejaVu Sans Mono', monospace; font-weight: 700; }
-  .t .hd span { font-size: 11px; opacity: .9; }
-  .r { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; padding: 0 12px; height: 26px; font-size: 12px; border-top: 1px solid #f0eef6; }
+  .t .hd { padding: 9px 12px; color: #fff; }
+  .t .hd b { font-size: 14.5px; font-family: 'DejaVu Sans Mono', monospace; font-weight: 700; }
+  .t .desc { padding: 7px 12px; font-size: 11px; line-height: 1.45; color: #4a4760; background: #faf9fd; border-bottom: 1px solid #eceaf3; }
+  .r { display: grid; grid-template-columns: 26px 1fr auto; column-gap: 6px; padding: 5px 12px 6px; border-top: 1px solid #f0eef6; align-items: baseline; }
+  .r:first-of-type { border-top: 0; }
   .r .k { font-size: 9.5px; font-weight: 700; color: #a29fb5; }
   .r .k.pk { color: #b7791f; }
   .r .k.fk { color: #5a67d8; }
   .r .n { font-family: 'DejaVu Sans Mono', monospace; font-size: 11.5px; }
   .r .n.pk { font-weight: 700; }
-  .r .d { font-size: 10.5px; color: #8a8699; text-align: right; white-space: nowrap; }
-  .r .d .to { color: #5a67d8; }
-  .more { font-size: 10.5px; color: #aaa6bb; padding: 5px 12px 7px; border-top: 1px solid #f0eef6; }
+  .r .ty { font-family: 'DejaVu Sans Mono', monospace; font-size: 10px; color: #a29fb5; text-align: right; }
+  .r .ty .to { color: #5a67d8; font-family: 'Noto Sans CJK KR', sans-serif; margin-right: 6px; }
+  .r .c { grid-column: 2 / 4; font-size: 10.5px; line-height: 1.45; color: #6b6880; margin-top: 2px; }
 
   .g-base  .hd { background: #4c3d8f; }
   .g-meta  .hd { background: #2f6fb0; }
@@ -39,7 +41,7 @@
 <body>
 <div id="canvas">
   <h1>와글 팀 대항 이벤트 DB ERD</h1>
-  <div class="sub">Supabase (PostgreSQL) · <code style="font-family:monospace">members</code>만 전역 테이블, 나머지는 모두 <code style="font-family:monospace">event_id</code>로 이벤트별 분리</div>
+  <div class="sub">Supabase (PostgreSQL) · <code style="font-family:monospace">members</code>만 전역 테이블, 나머지는 모두 <code style="font-family:monospace">event_id</code>로 이벤트별 분리 · 모든 컬럼 설명은 DB 코멘트(COMMENT ON) 기준</div>
   <div class="grid" id="grid">
     <svg id="lines"></svg>
     <div class="col" id="c1"></div>
@@ -49,68 +51,828 @@
   </div>
 </div>
 <script>
-// [key, name, note]  key: PK / FK / PF / ''
+// 테이블: { comment, rows: [[키, 컬럼, 타입, 코멘트, FK 대상 테이블]] }
+// DATA-BEGIN
 const T = {
-  events: { g:'base', label:'이벤트 마스터', rows:[
-    ['PK','event_id','bigint'], ['UK','code','2027-h1'], ['','name','text'],
-    ['','starts_on','date'], ['','ends_on','date'], ['','is_active','bool'] ]},
-  members: { g:'base', label:'와글 멤버 (전역)', rows:[
-    ['PK','member_id','bigint'], ['UK','name','text'], ['','nickname','text'],
-    ['','role','super_admin | event_admin | member'], ['','is_active','bool'] ]},
-  teams: { g:'meta', label:'팀', rows:[
-    ['PK','team_id','bigint'], ['FK','event_id','E'], ['','code','team-a …'],
-    ['','name','A팀'], ['','icon / color','text'] ]},
-  items: { g:'meta', label:'아이템 메타', rows:[
-    ['PK','item_id','bigint'], ['FK','event_id','E'], ['','kind','toy(소모) | badge(영구)'],
-    ['','name','text'], ['','price','쿠폰 개수'], ['','on_sale','bool'],
-    ['','stock_limit','한정 수량'], ['','sale_from / to','판매 기간'] ], more:'category, description, image_url …'},
-  quests: { g:'meta', label:'메인·서브 미션 메타', rows:[
-    ['PK','quest_id','bigint'], ['FK','event_id','E'], ['','type','main | sub | wand'],
-    ['','month','1~12'], ['','title','text'], ['','reward_kind','coupon | stat | item'],
-    ['','reward_stat / value','mana … / int'], ['FK','reward_item_id','→ items'] ], more:'description, starts_at, ends_at …'},
-  teams_members: { g:'rel', label:'멤버-팀 (이벤트 참가)', rows:[
-    ['PF','event_id','E'], ['PF','member_id','→ members'], ['FK','team_id','→ teams'],
-    ['','grade','순번 1~7 · 팀 내 유일'], ['','role','member | admin'] ]},
-  teams_items: { g:'rel', label:'팀 공용 창고', rows:[
-    ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
-    ['FK','item_id','→ items'], ['','source','purchase | admin | reward'],
-    ['FK','bought_by','→ members'], ['','acquired_at','timestamptz'], ['','used_at','사용·삭제 시'] ]},
-  chesspan: { g:'rel', label:'보드판', rows:[
-    ['PF','event_id','E'], ['PK','coord','A1 ~ H8'], ['FK','owner_team_id','→ teams'],
-    ['FK','quest_id','→ quests'], ['','is_base','본진 여부'] ]},
-  wands: { g:'log', label:'개인 캐릭터', rows:[
-    ['PF','event_id','E'], ['PF','member_id','→ teams_members'], ['','wood','속성 A'],
-    ['','core','속성 B'], ['','level','1~3'], ['','base_mana … luck','기본 스탯 5종'] ]},
-  members_freedom: { g:'log', label:'프리덤 참여', rows:[
-    ['PK','id','bigint'], ['FK','event_id','E'], ['FK','member_id','→ teams_members'],
-    ['FK','team_id','→ teams_members'], ['','slot','같은 시간대'], ['','is_phoenix','혼자 인정'] ]},
-  teams_activity_history: { g:'log', label:'쿠폰·활동 장부', rows:[
-    ['PK','id','bigint'], ['FK','event_id','E'], ['FK','team_id','→ teams'],
-    ['FK','member_id','→ teams_members'], ['','activity','출석·후기·프리덤·구매…'],
-    ['FK','quest_id','→ quests'], ['FK','teams_item_id','→ teams_items'],
-    ['','coupon_delta','팀 쿠폰 ±'], ['','stat / stat_delta','개인 스탯 ±'],
-    ['','freedom_key','중복 지급 방지'], ['FK','created_by','→ members'] ]},
+ "chesspan": {
+  "comment": "보드판 칸 (점령전형 미션용). 위치·점령 팀·퀘스트",
+  "rows": [
+   [
+    "PF",
+    "event_id",
+    "bigint",
+    "이벤트 ID (PK)",
+    "events"
+   ],
+   [
+    "PK",
+    "coord",
+    "text",
+    "칸 좌표 A1~H8 (PK)",
+    null
+   ],
+   [
+    "FK",
+    "owner_team_id",
+    "bigint",
+    "점령한 팀 (→ teams). null = 빈 칸",
+    "teams"
+   ],
+   [
+    "FK",
+    "quest_id",
+    "bigint",
+    "칸에 걸린 퀘스트 (→ quests)",
+    "quests"
+   ],
+   [
+    "",
+    "is_base",
+    "bool",
+    "팀 시작(본진) 칸 여부",
+    null
+   ],
+   [
+    "",
+    "captured_at",
+    "timestamptz",
+    "점령 시각",
+    null
+   ],
+   [
+    "",
+    "updated_at",
+    "timestamptz",
+    "수정 시각",
+    null
+   ]
+  ]
+ },
+ "events": {
+  "comment": "이벤트 마스터. 테이블을 이벤트마다 재사용하기 위한 회차 구분",
+  "rows": [
+   [
+    "PK",
+    "event_id",
+    "bigint",
+    "이벤트 ID (PK)",
+    null
+   ],
+   [
+    "UK",
+    "code",
+    "text",
+    "이벤트 코드 (예: 2027-h1), 유일",
+    null
+   ],
+   [
+    "",
+    "name",
+    "text",
+    "이벤트 이름",
+    null
+   ],
+   [
+    "",
+    "starts_on",
+    "date",
+    "시작일",
+    null
+   ],
+   [
+    "",
+    "ends_on",
+    "date",
+    "종료일",
+    null
+   ],
+   [
+    "",
+    "is_active",
+    "bool",
+    "진행 중 여부",
+    null
+   ],
+   [
+    "",
+    "created_at",
+    "timestamptz",
+    "생성 시각",
+    null
+   ]
+  ]
+ },
+ "items": {
+  "comment": "아이템 메타 (상점 진열 상품 및 지급용 아이템)",
+  "rows": [
+   [
+    "PK",
+    "item_id",
+    "bigint",
+    "아이템 ID (PK)",
+    null
+   ],
+   [
+    "FK",
+    "event_id",
+    "bigint",
+    "이벤트 ID (→ events)",
+    "events"
+   ],
+   [
+    "",
+    "kind",
+    "text",
+    "종류: toy=소모형(1회성, 다른 팀에 비공개) / badge=영구형(다른 팀에도 공개)",
+    null
+   ],
+   [
+    "",
+    "name",
+    "text",
+    "아이템 이름",
+    null
+   ],
+   [
+    "",
+    "name_en",
+    "text",
+    "영문 이름",
+    null
+   ],
+   [
+    "",
+    "category",
+    "text",
+    "상점 진열 구역 (예: 회복·방어)",
+    null
+   ],
+   [
+    "",
+    "description",
+    "text",
+    "효과 설명",
+    null
+   ],
+   [
+    "",
+    "price",
+    "int",
+    "가격 (쿠폰 개수). null = 비매품",
+    null
+   ],
+   [
+    "",
+    "image_url",
+    "text",
+    "이미지 경로",
+    null
+   ],
+   [
+    "",
+    "on_sale",
+    "bool",
+    "판매 중 여부",
+    null
+   ],
+   [
+    "",
+    "stock_limit",
+    "int",
+    "전체 판매 한정 수량 (예: 1개 한정 상품). null = 무제한",
+    null
+   ],
+   [
+    "",
+    "sale_from",
+    "timestamptz",
+    "판매 시작 시각. null = 제한 없음",
+    null
+   ],
+   [
+    "",
+    "sale_to",
+    "timestamptz",
+    "판매 종료 시각. null = 제한 없음",
+    null
+   ],
+   [
+    "",
+    "sort_order",
+    "int",
+    "표시 순서",
+    null
+   ]
+  ]
+ },
+ "members": {
+  "comment": "와글 멤버 (이벤트와 무관한 전역 테이블). 이벤트 참가·팀 배정은 teams_members",
+  "rows": [
+   [
+    "PK",
+    "member_id",
+    "bigint",
+    "멤버 ID (PK)",
+    null
+   ],
+   [
+    "UK",
+    "name",
+    "text",
+    "이름, 유일",
+    null
+   ],
+   [
+    "",
+    "nickname",
+    "text",
+    "닉네임",
+    null
+   ],
+   [
+    "",
+    "role",
+    "text",
+    "모임 권한: super_admin=전체관리자 / event_admin=이벤트 관리자 / member=팀원. 특정 이벤트 안의 관리자 지정은 teams_members.role",
+    null
+   ],
+   [
+    "",
+    "is_active",
+    "bool",
+    "활동 중 여부",
+    null
+   ],
+   [
+    "",
+    "created_at",
+    "timestamptz",
+    "생성 시각",
+    null
+   ]
+  ]
+ },
+ "members_freedom": {
+  "comment": "프리덤 참여 기록. 같은 slot에 같은 팀 2명 이상이면 트리거로 쿠폰 +1",
+  "rows": [
+   [
+    "PK",
+    "id",
+    "bigint",
+    "기록 ID (PK)",
+    null
+   ],
+   [
+    "FK",
+    "event_id",
+    "bigint",
+    "이벤트 ID",
+    "events"
+   ],
+   [
+    "FK",
+    "member_id",
+    "bigint",
+    "참여 멤버 (→ teams_members)",
+    "teams_members"
+   ],
+   [
+    "FK",
+    "team_id",
+    "bigint",
+    "멤버의 팀 (→ teams_members)",
+    "teams_members"
+   ],
+   [
+    "",
+    "slot",
+    "timestamptz",
+    "같은 시간대로 인정하는 단위 (날짜 + 시작 시각)",
+    null
+   ],
+   [
+    "",
+    "is_phoenix",
+    "bool",
+    "혼자 참여해도 짝 활동으로 인정 (특수 능력 보유자, 횟수 제한은 앱에서)",
+    null
+   ],
+   [
+    "",
+    "photo_url",
+    "text",
+    "인증 사진",
+    null
+   ],
+   [
+    "",
+    "created_at",
+    "timestamptz",
+    "입력 시각",
+    null
+   ]
+  ]
+ },
+ "quests": {
+  "comment": "메인미션·서브미션·개인(일일) 퀘스트 메타. 퀘스트 관리자 페이지에서 관리",
+  "rows": [
+   [
+    "PK",
+    "quest_id",
+    "bigint",
+    "퀘스트 ID (PK)",
+    null
+   ],
+   [
+    "FK",
+    "event_id",
+    "bigint",
+    "이벤트 ID (→ events)",
+    "events"
+   ],
+   [
+    "",
+    "type",
+    "text",
+    "종류: main=월 메인미션 / sub=서브미션 / wand=개인 일일퀘스트",
+    null
+   ],
+   [
+    "",
+    "month",
+    "smallint",
+    "해당 월 (1~12)",
+    null
+   ],
+   [
+    "",
+    "title",
+    "text",
+    "제목",
+    null
+   ],
+   [
+    "",
+    "description",
+    "text",
+    "설명",
+    null
+   ],
+   [
+    "",
+    "reward_kind",
+    "text",
+    "보상 종류: coupon=팀 쿠폰 / stat=개인 스탯 / item=아이템 / none",
+    null
+   ],
+   [
+    "",
+    "reward_stat",
+    "text",
+    "보상 능력치: mana / curse / defense / speed / luck",
+    null
+   ],
+   [
+    "",
+    "reward_value",
+    "int",
+    "보상 수치 (쿠폰 개수 또는 능력치 점수)",
+    null
+   ],
+   [
+    "FK",
+    "reward_item_id",
+    "bigint",
+    "보상 아이템 (→ items)",
+    "items"
+   ],
+   [
+    "",
+    "starts_at",
+    "timestamptz",
+    "시작 시각",
+    null
+   ],
+   [
+    "",
+    "ends_at",
+    "timestamptz",
+    "종료 시각",
+    null
+   ],
+   [
+    "",
+    "is_active",
+    "bool",
+    "활성 여부",
+    null
+   ],
+   [
+    "",
+    "sort_order",
+    "int",
+    "표시 순서",
+    null
+   ]
+  ]
+ },
+ "teams": {
+  "comment": "팀 (이벤트별)",
+  "rows": [
+   [
+    "PK",
+    "team_id",
+    "bigint",
+    "팀 ID (PK)",
+    null
+   ],
+   [
+    "FK",
+    "event_id",
+    "bigint",
+    "이벤트 ID (→ events)",
+    "events"
+   ],
+   [
+    "",
+    "code",
+    "text",
+    "팀 코드 (예: team-a), 이벤트 내 유일",
+    null
+   ],
+   [
+    "",
+    "name",
+    "text",
+    "팀 이름 (예: A팀)",
+    null
+   ],
+   [
+    "",
+    "icon",
+    "text",
+    "아이콘(이모지)",
+    null
+   ],
+   [
+    "",
+    "color",
+    "text",
+    "대표 색상 (hex)",
+    null
+   ],
+   [
+    "",
+    "sort_order",
+    "int",
+    "표시 순서",
+    null
+   ]
+  ]
+ },
+ "teams_activity_history": {
+  "comment": "쿠폰·활동 장부. 출석 버튼 입력, 프리덤 자동 지급, 구매 차감, 퀘스트 보상이 모두 쌓임. 쿠폰 잔액 = coupon_delta 합계",
+  "rows": [
+   [
+    "PK",
+    "id",
+    "bigint",
+    "기록 ID (PK)",
+    null
+   ],
+   [
+    "FK",
+    "event_id",
+    "bigint",
+    "이벤트 ID",
+    "events"
+   ],
+   [
+    "FK",
+    "team_id",
+    "bigint",
+    "팀 (→ teams)",
+    "teams"
+   ],
+   [
+    "FK",
+    "member_id",
+    "bigint",
+    "활동한 멤버 (→ teams_members). null = 팀 단위 기록",
+    "teams_members"
+   ],
+   [
+    "",
+    "activity",
+    "text",
+    "활동 종류: freedom, online_pro, offline_pro, review_short(400쪽↓), review_long(400쪽↑), bookbap, photo, transcribe, penalty_cup, penalty_jpbook, quest, purchase, adjust",
+    null
+   ],
+   [
+    "FK",
+    "quest_id",
+    "bigint",
+    "함께 입력한 퀘스트 (→ quests)",
+    "quests"
+   ],
+   [
+    "FK",
+    "teams_item_id",
+    "bigint",
+    "구매로 생긴 창고 아이템 (→ teams_items)",
+    "teams_items"
+   ],
+   [
+    "",
+    "coupon_delta",
+    "int",
+    "팀 쿠폰 증감 (+획득 / -감점·구매)",
+    null
+   ],
+   [
+    "",
+    "stat",
+    "text",
+    "변경된 개인 스탯: mana / curse / defense / speed / luck",
+    null
+   ],
+   [
+    "",
+    "stat_delta",
+    "int",
+    "개인 캐릭터 스탯 증감",
+    null
+   ],
+   [
+    "",
+    "memo",
+    "text",
+    "메모",
+    null
+   ],
+   [
+    "",
+    "freedom_key",
+    "text",
+    "프리덤 쿠폰 중복 지급 방지 키 (slot 기준)",
+    null
+   ],
+   [
+    "FK",
+    "created_by",
+    "bigint",
+    "입력한 멤버 (→ members)",
+    "members"
+   ],
+   [
+    "",
+    "created_at",
+    "timestamptz",
+    "기록 시각",
+    null
+   ]
+  ]
+ },
+ "teams_items": {
+  "comment": "팀 공용 창고. 구매·관리자 지급·보상으로 받은 아이템 1개당 1행",
+  "rows": [
+   [
+    "PK",
+    "id",
+    "bigint",
+    "보유 아이템 ID (PK)",
+    null
+   ],
+   [
+    "FK",
+    "event_id",
+    "bigint",
+    "이벤트 ID",
+    "events"
+   ],
+   [
+    "FK",
+    "team_id",
+    "bigint",
+    "보유 팀 (→ teams)",
+    "teams"
+   ],
+   [
+    "FK",
+    "item_id",
+    "bigint",
+    "아이템 (→ items)",
+    "items"
+   ],
+   [
+    "",
+    "source",
+    "text",
+    "획득 경로: purchase=구매 / admin=관리자 지급 / reward=미션 보상",
+    null
+   ],
+   [
+    "FK",
+    "bought_by",
+    "bigint",
+    "구매·지급 처리한 멤버 (→ members)",
+    "members"
+   ],
+   [
+    "",
+    "acquired_at",
+    "timestamptz",
+    "획득 시각",
+    null
+   ],
+   [
+    "",
+    "used_at",
+    "timestamptz",
+    "사용(삭제) 시각. null = 보유 중 (soft delete)",
+    null
+   ],
+   [
+    "",
+    "memo",
+    "text",
+    "메모 (사용 대상 등)",
+    null
+   ]
+  ]
+ },
+ "teams_members": {
+  "comment": "멤버-팀 관계. 이벤트별 참가 + 팀 배정 + 팀 내 순번 + 이벤트 권한. 이 표에 있는 멤버 = 해당 이벤트 참가자",
+  "rows": [
+   [
+    "PF",
+    "event_id",
+    "bigint",
+    "이벤트 ID (PK, → events)",
+    "events"
+   ],
+   [
+    "FK",
+    "team_id",
+    "bigint",
+    "배정된 팀 (→ teams)",
+    "teams"
+   ],
+   [
+    "PF",
+    "member_id",
+    "bigint",
+    "멤버 ID (PK, → members)",
+    "members"
+   ],
+   [
+    "",
+    "grade",
+    "smallint",
+    "팀 내 순번 1~7. 팀 배정 후 1회 뽑기(고정), 팀 내 중복 불가",
+    null
+   ],
+   [
+    "",
+    "role",
+    "text",
+    "이벤트별 권한: member=일반 팀원 / admin=이 이벤트 관리자",
+    null
+   ],
+   [
+    "",
+    "joined_at",
+    "timestamptz",
+    "배정 시각",
+    null
+   ]
+  ]
+ },
+ "wands": {
+  "comment": "멤버별 개인 캐릭터 (이벤트별). 최종 스탯은 v_wand_stats 뷰에서 계산",
+  "rows": [
+   [
+    "PF",
+    "event_id",
+    "bigint",
+    "이벤트 ID (PK)",
+    "events"
+   ],
+   [
+    "PF",
+    "member_id",
+    "bigint",
+    "멤버 ID (PK, → teams_members)",
+    "teams_members"
+   ],
+   [
+    "",
+    "wood",
+    "text",
+    "속성 A (패시브 성격, 이벤트마다 정의)",
+    null
+   ],
+   [
+    "",
+    "core",
+    "text",
+    "속성 B (기간 단위 능력, 이벤트마다 정의)",
+    null
+   ],
+   [
+    "",
+    "name",
+    "text",
+    "캐릭터 이름",
+    null
+   ],
+   [
+    "",
+    "image_url",
+    "text",
+    "캐릭터 이미지",
+    null
+   ],
+   [
+    "",
+    "level",
+    "smallint",
+    "캐릭터 레벨 (1~3)",
+    null
+   ],
+   [
+    "",
+    "base_mana",
+    "int",
+    "기본 스탯 1 (mana)",
+    null
+   ],
+   [
+    "",
+    "base_curse",
+    "int",
+    "기본 스탯 2 (curse)",
+    null
+   ],
+   [
+    "",
+    "base_defense",
+    "int",
+    "기본 스탯 3 (defense)",
+    null
+   ],
+   [
+    "",
+    "base_speed",
+    "int",
+    "기본 스탯 4 (speed)",
+    null
+   ],
+   [
+    "",
+    "base_luck",
+    "int",
+    "기본 스탯 5 (luck)",
+    null
+   ],
+   [
+    "",
+    "updated_at",
+    "timestamptz",
+    "수정 시각",
+    null
+   ]
+  ]
+ }
+};
+// DATA-END
+
+const GROUP = {
+  events:'base', members:'base',
+  teams:'meta', items:'meta', quests:'meta',
+  teams_members:'rel', teams_items:'rel', chesspan:'rel',
+  wands:'log', members_freedom:'log', teams_activity_history:'log',
 };
 const COLS = {
-  c1: ['events', 'NOTE'],
-  c2: ['members', 'teams', 'items', 'quests'],
-  c3: ['teams_members', 'teams_items', 'chesspan'],
+  c1: ['events', 'quests'],
+  c2: ['members', 'teams', 'items'],
+  c3: ['teams_members', 'teams_items', 'chesspan', 'NOTE'],
   c4: ['wands', 'members_freedom', 'teams_activity_history'],
 };
-// 선으로 그릴 관계: [부모.컬럼, 자식.컬럼]  (나머지는 표 안의 → 표시)
+// 선으로 그릴 관계: [부모.컬럼, 자식.컬럼]  (나머지 FK는 표 안의 → 표시)
 const EDGES = [
   ['members.member_id', 'teams_members.member_id'],
   ['teams.team_id', 'teams_members.team_id'],
   ['teams.team_id', 'teams_items.team_id'],
   ['teams.team_id', 'chesspan.owner_team_id'],
   ['items.item_id', 'teams_items.item_id'],
-  ['quests.quest_id', 'chesspan.quest_id'],
   ['teams_members.member_id', 'wands.member_id'],
   ['teams_members.member_id', 'members_freedom.member_id'],
   ['teams_members.member_id', 'teams_activity_history.member_id'],
   ['teams_items.id', 'teams_activity_history.teams_item_id'],
 ];
 const COLOR = { base:'#4c3d8f', meta:'#2f6fb0', rel:'#c07a1a', log:'#2f8a63' };
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 
 const NOTE = `
 <div class="note">
@@ -120,8 +882,7 @@ const NOTE = `
   <div class="lg"><span class="sw" style="background:${COLOR.rel}"></span>관계·상태</div>
   <div class="lg"><span class="sw" style="background:${COLOR.log}"></span>개인·활동 기록</div>
   <div style="margin-top:8px;color:#6b6880;font-size:11px;line-height:1.6">
-    <b style="color:#b7791f">PK</b> 기본키 · <b style="color:#5a67d8">FK</b> 외래키 · <b style="color:#b7791f">PF</b> 기본키+외래키<br>
-    <b style="color:#5a67d8">E</b> = events.event_id 참조<br>
+    <b style="color:#b7791f">PK</b> 기본키 · <b style="color:#5a67d8">FK</b> 외래키 · <b style="color:#b7791f">PF</b> 기본키+외래키 · UK 유일<br>
     선: 부모 ─┤ … ⟨ 자식 (1 : N)
   </div>
 </div>
@@ -140,33 +901,33 @@ const NOTE = `
 
 function card(name) {
   const t = T[name];
-  const rows = t.rows.map(([k, n, d]) => {
+  if (!t) return `<div class="note">⚠ ${name} 테이블 데이터 없음</div>`;
+  const rows = t.rows.map(([k, n, ty, c, fk]) => {
     const kc = k === 'PK' || k === 'PF' ? 'pk' : k === 'FK' ? 'fk' : '';
-    const dd = d === 'E' ? '<span class="to">→ events</span>' : d.startsWith('→') ? `<span class="to">${d}</span>` : d;
-    return `<div class="r" id="${name}.${n}"><span class="k ${kc}">${k}</span><span class="n ${kc==='pk'?'pk':''}">${n}</span><span class="d">${dd}</span></div>`;
+    const to = fk ? `<span class="to">→ ${fk}</span>` : '';
+    return `<div class="r" id="${name}.${n}"><span class="k ${kc}">${k}</span><span class="n ${kc==='pk'?'pk':''}">${n}</span><span class="ty">${to}${esc(ty)}</span>${c?`<div class="c">${esc(c)}</div>`:''}</div>`;
   }).join('');
-  return `<div class="t g-${t.g}" id="t-${name}"><div class="hd"><b>${name}</b><span>${t.label}</span></div>${rows}${t.more?`<div class="more">+ ${t.more}</div>`:''}</div>`;
+  return `<div class="t g-${GROUP[name]}" id="t-${name}"><div class="hd"><b>${name}</b></div>${t.comment?`<div class="desc">${esc(t.comment)}</div>`:''}${rows}</div>`;
 }
 for (const [c, names] of Object.entries(COLS))
   document.getElementById(c).innerHTML = names.map(n => n === 'NOTE' ? NOTE : card(n)).join('');
 
-// 선 그리기
+// 선 그리기 (컬럼 이름 줄 높이에 맞춤)
 const grid = document.getElementById('grid'), svg = document.getElementById('lines');
 const G = grid.getBoundingClientRect();
 svg.setAttribute('width', G.width); svg.setAttribute('height', G.height);
-const fanOut = {}, fanIn = {};
 let out = '';
 for (const [a, b] of EDGES) {
-  const ra = document.getElementById(a).getBoundingClientRect();
-  const rb = document.getElementById(b).getBoundingClientRect();
-  const x1 = ra.right - G.left, y1 = ra.top + ra.height / 2 - G.top;
-  const x2 = rb.left - G.left,  y2 = rb.top + rb.height / 2 - G.top;
-  const col = COLOR[T[a.split('.')[0]].g];
+  const ea = document.getElementById(a), eb = document.getElementById(b);
+  if (!ea || !eb) continue;
+  const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
+  const na = ea.querySelector('.n').getBoundingClientRect(), nb = eb.querySelector('.n').getBoundingClientRect();
+  const x1 = ra.right - G.left, y1 = na.top + na.height / 2 - G.top;
+  const x2 = rb.left - G.left,  y2 = nb.top + nb.height / 2 - G.top;
+  const col = COLOR[GROUP[a.split('.')[0]]];
   const mx = (x1 + x2) / 2;
   out += `<path d="M${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2 - 12} ${y2} L ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="1.6" opacity=".85"/>`;
-  // 부모: 1 (세로 막대)
   out += `<line x1="${x1 + 7}" y1="${y1 - 6}" x2="${x1 + 7}" y2="${y1 + 6}" stroke="${col}" stroke-width="1.8"/>`;
-  // 자식: N (까마귀발)
   out += `<path d="M${x2 - 12} ${y2} L ${x2} ${y2 - 6} M ${x2 - 12} ${y2} L ${x2} ${y2 + 6}" stroke="${col}" stroke-width="1.6" fill="none"/>`;
   out += `<circle cx="${x1}" cy="${y1}" r="2.6" fill="${col}"/>`;
 }

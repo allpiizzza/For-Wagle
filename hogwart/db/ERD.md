@@ -4,7 +4,7 @@
 
 ![ERD](ERD.png)
 
-> 이미지 원본: `erd.html` (브라우저로 열어 수정·캡처)
+> 이미지 원본: `erd.html`. 컬럼·코멘트는 DB에서 읽어 채운다 — 스키마 변경 후 `python3 erd_build.py "<DB 접속 문자열>"` 실행 → `erd.html`을 브라우저로 열어 캡처
 
 <details><summary>Mermaid 버전</summary>
 
