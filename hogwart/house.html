@@ -124,7 +124,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -144,7 +144,7 @@ async function load() {
 function render(logs) {
   const c = D.context();
   document.getElementById('me').innerHTML = c.team
-    ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span>
+    ? `<span class="avatar" style="background:${esc(c.team.color)}">${esc(c.team.icon)}</span>
        <div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · ${c.part.team_seq || '-'}학년</div></div>
        <span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span>`
     : `<div><div class="who">${esc(c.member.name)}</div><div class="sub">기숙사 배정 전</div></div>`;
@@ -160,8 +160,8 @@ function renderHouses(c) {
     const badges = D.teamItems(t.team_id).filter(x => x.item && x.item.kind === 'badge');
     const open = mine || !narrow || openTeams.has(t.team_id);
     return `<details class="house ${mine ? 'mine' : ''}" data-t="${t.team_id}" ${open ? 'open' : ''}>
-      <summary class="hd" style="background:linear-gradient(135deg, ${t.color}, ${t.color_light || t.color})">
-        <span class="nm">${t.icon} ${esc(t.name)}${mine ? ' · 우리 기숙사' : ''}</span><span class="coin">🍺 <b>${D.coupons(t.team_id)}</b></span></summary>
+      <summary class="hd" style="background:linear-gradient(135deg, ${esc(t.color)}, ${esc(t.color_light) || esc(t.color)})">
+        <span class="nm">${esc(t.icon)} ${esc(t.name)}${mine ? ' · 우리 기숙사' : ''}</span><span class="coin">🍺 <b>${D.coupons(t.team_id)}</b></span></summary>
       <div class="bd">
         <div><div class="lbl">최근 7일 활동</div><div class="week">
           <span class="tag">📖 프리덤 ${n('checkin')}</span><span class="tag">🏰 오프 ${n('offline_pro')}</span><span class="tag">💻 온라인 ${n('online_pro')}</span>
@@ -188,7 +188,7 @@ function renderVault(c) {
   const hits = D.db.inventory.filter(x => x.used_at && x.target_team_id === c.team.team_id && x.team_id !== c.team.team_id && new Date(x.used_at) > Date.now() - 7 * 864e5);
   document.getElementById('hits').innerHTML = hits.length ? `<div class="panel-head" style="margin-top:16px"><h2 style="font-size:16px">⚠️ 우리 기숙사를 겨냥한 아이템</h2></div>
     <div class="rows">${hits.map(x => { const t = D.team(x.team_id), it = D.item(x.item_id);
-      return `<div class="row"><div class="main"><div class="title">${t ? t.icon + ' ' + esc(t.name) : ''} · ${esc(it ? it.name : '')}</div>
+      return `<div class="row"><div class="main"><div class="title">${t ? esc(t.icon) + ' ' + esc(t.name) : ''} · ${esc(it ? it.name : '')}</div>
         <div class="meta">${x.target_member_id ? '대상 ' + esc(D.member(x.target_member_id).name) + ' · ' : ''}${x.result ? { success: '성공', failed: '실패', blocked: '막아냄' }[x.result] : '판정 전'}</div></div>
         <div class="right">${fmtTime(x.used_at)}</div></div>`; }).join('')}</div>` : '';
 }
@@ -199,12 +199,12 @@ function renderLogs(c, list) {
     const who = h.member_id ? D.member(h.member_id).name : '';
     const st = D.STATS[h.stat_code];
     const amt = h.coupon_delta ? `<span class="amount ${h.coupon_delta > 0 ? 'plus' : 'minus'}">🍺 ${signed(h.coupon_delta)}</span>`
-      : h.stat_delta ? `<span class="amount">${st ? st.icon : ''} ${signed(h.stat_delta)}</span>` : '';
+      : h.stat_delta ? `<span class="amount">${st ? esc(st.icon) : ''} ${signed(h.stat_delta)}</span>` : '';
     const canCancel = h.created_by === me && h.member_id === me && Date.now() - new Date(h.created_at) < 30 * 60e3
       && !['purchase', 'checkin', 'levelup', 'bonus', 'adjust', 'grant_item'].includes(h.activity_code);
     return `<div class="row"><div class="main">
-        <div class="title">${a.icon} ${esc(a.label)}</div>
-        <div class="meta">${logScope === 'all' ? t.icon + ' ' + esc(t.name) + ' · ' : ''}${esc(who)}${h.memo ? (who ? ' · ' : '') + esc(h.memo) : ''}</div>
+        <div class="title">${esc(a.icon)} ${esc(a.label)}</div>
+        <div class="meta">${logScope === 'all' ? esc(t.icon) + ' ' + esc(t.name) + ' · ' : ''}${esc(who)}${h.memo ? (who ? ' · ' : '') + esc(h.memo) : ''}</div>
         ${canCancel ? `<button class="x-btn" onclick="cancelLog(${h.id}, this)">취소</button>` : ''}</div>
       <div class="right">${amt}<div>${fmtTime(h.created_at)}</div></div></div>`;
   }).join('') : '<div class="empty">아직 기록이 없어요</div>';
@@ -229,9 +229,9 @@ function openActivity() {
   const c = D.context();
   if (!c.team) return HW.toast('기숙사 배정 후 입력할 수 있어요', 'err');
   picked = selfActs()[0] ? selfActs()[0].code : null;
-  document.getElementById('actWho').innerHTML = `${c.team.icon} ${esc(c.member.name)}님 · 쿠폰은 <b>${esc(c.team.name)}</b> 공용으로 쌓여요`;
+  document.getElementById('actWho').innerHTML = `${esc(c.team.icon)} ${esc(c.member.name)}님 · 쿠폰은 <b>${esc(c.team.name)}</b> 공용으로 쌓여요`;
   document.getElementById('acts').innerHTML = selfActs().map(a =>
-    `<button class="act ${a.code === picked ? 'on' : ''}" data-act="${esc(a.code)}"><span class="t">${a.icon || ''} ${esc(a.label)}<em>${a.coupon_delta ? signed(a.coupon_delta) : ''}</em></span>${a.hint || a.daily_limit ? `<small>${esc(a.hint || '')}${a.daily_limit ? ` (하루 ${a.daily_limit}번)` : ''}</small>` : ''}</button>`).join('');
+    `<button class="act ${a.code === picked ? 'on' : ''}" data-act="${esc(a.code)}"><span class="t">${esc(a.icon) || ''} ${esc(a.label)}<em>${a.coupon_delta ? signed(a.coupon_delta) : ''}</em></span>${esc(a.hint) || a.daily_limit ? `<small>${esc(a.hint || '')}${a.daily_limit ? ` (하루 ${a.daily_limit}번)` : ''}</small>` : ''}</button>`).join('');
   document.getElementById('actMemo').value = '';
   updatePreview(); HW.openModal('actModal');
 }
@@ -261,10 +261,10 @@ function openUse(id) {
   document.getElementById('useDesc').textContent = it.description || '';
   const others = D.db.teams.filter(t => t.team_id !== c.team.team_id);
   document.getElementById('useTeamF').hidden = tgt !== 'team';
-  document.getElementById('useTeam').innerHTML = others.map(t => `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`).join('');
+  document.getElementById('useTeam').innerHTML = others.map(t => `<option value="${t.team_id}">${esc(t.icon)} ${esc(t.name)}</option>`).join('');
   const pool = tgt === 'own_member' ? D.teamMembers(c.team.team_id) : tgt === 'member' ? others.flatMap(t => D.teamMembers(t.team_id)) : [];
   document.getElementById('useMemberF').hidden = !pool.length;
-  document.getElementById('useMember').innerHTML = pool.map(p => `<option value="${p.member_id}">${D.team(p.team_id).icon} ${esc(p.member.name)}</option>`).join('');
+  document.getElementById('useMember').innerHTML = pool.map(p => `<option value="${p.member_id}">${esc(D.team(p.team_id).icon)} ${esc(p.member.name)}</option>`).join('');
   document.getElementById('useNote').value = '';
   HW.openModal('useModal');
 }

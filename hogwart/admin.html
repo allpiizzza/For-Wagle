@@ -218,7 +218,7 @@
   <div class="modal-actions"><button class="btn" data-close="grantModal">취소</button><button class="btn btn-primary" id="gGo">지급</button></div>
 </div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -226,9 +226,9 @@
 const D = HWData, esc = HW.esc, $ = id => document.getElementById(id);
 const TYPE = { main: '메인', sub: '서브', board: '보드판' };
 let C = null, ROLES = [], allMembers = [];
-const teamOpt = (sel, blank = '') => (blank ? `<option value="">${blank}</option>` : '') + D.db.teams.map(t => `<option value="${t.team_id}" ${t.team_id === sel ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('');
-const partOpt = () => D.db.teams.map(t => `<optgroup label="${t.icon} ${esc(t.name)}">` + D.teamMembers(t.team_id).map(x => `<option value="${x.member_id}">${x.team_seq || '-'}학년 ${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
-const statOpt = sel => Object.entries(D.STATS).map(([k, s]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${s.icon || ''} ${esc(s.label)}</option>`).join('');
+const teamOpt = (sel, blank = '') => (blank ? `<option value="">${blank}</option>` : '') + D.db.teams.map(t => `<option value="${t.team_id}" ${t.team_id === sel ? 'selected' : ''}>${esc(t.icon)} ${esc(t.name)}</option>`).join('');
+const partOpt = () => D.db.teams.map(t => `<optgroup label="${esc(t.icon)} ${esc(t.name)}">` + D.teamMembers(t.team_id).map(x => `<option value="${x.member_id}">${x.team_seq || '-'}학년 ${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
+const statOpt = sel => Object.entries(D.STATS).map(([k, s]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(s.icon) || ''} ${esc(s.label)}</option>`).join('');
 const go = (btn, fn, msg, after) => HW.run(btn, fn, msg).then(async r => { if (after) await after(r); return r; }).catch(() => {});
 const toLocal = iso => iso ? new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 16) : '';
 const fromLocal = v => v ? new Date(v + ':00+09:00').toISOString() : null;
@@ -297,7 +297,7 @@ function addMember() {
 /* ---------- 기숙사 배정 · 지팡이 ---------- */
 function renderAssign() {
   const woods = Object.values(D.WOODS), cores = Object.values(D.CORES);
-  const opt = (list, sel) => '<option value="">-</option>' + list.map(o => `<option value="${o.code}" ${o.code === sel ? 'selected' : ''}>${o.icon || ''} ${esc(o.label)}</option>`).join('');
+  const opt = (list, sel) => '<option value="">-</option>' + list.map(o => `<option value="${esc(o.code)}" ${o.code === sel ? 'selected' : ''}>${esc(o.icon) || ''} ${esc(o.label)}</option>`).join('');
   const rows = D.db.members.filter(m => m.status === 'active').map(m => ({ m, p: D.part(m.member_id), ch: D.character(m.member_id) }))
     .sort((a, b) => ((a.p && a.p.team_id) || 999) - ((b.p && b.p.team_id) || 999) || ((a.p && a.p.team_seq) || 99) - ((b.p && b.p.team_seq) || 99) || a.m.name.localeCompare(b.m.name));
   $('aBody').innerHTML = rows.map(({ m, p, ch }) => `<tr data-a="${m.member_id}">
@@ -325,7 +325,7 @@ function removePart(id, btn) { if (confirm('이 멤버를 이벤트에서 뺄까
 /* ---------- 미션 ---------- */
 function rewardText(q) {
   if (q.reward_kind === 'coupon') return `🍺 +${q.reward_value || 0}`;
-  if (q.reward_kind === 'stat') { const s = D.STATS[q.reward_stat]; return `${s ? (s.icon || '') + ' ' + esc(s.label) : '능력치 선택'} +${q.reward_value || 0}`; }
+  if (q.reward_kind === 'stat') { const s = D.STATS[q.reward_stat]; return `${s ? (esc(s.icon) || '') + ' ' + esc(s.label) : '능력치 선택'} +${q.reward_value || 0}`; }
   if (q.reward_kind === 'item') { const it = D.item(q.reward_item_id); return `🎁 ${it ? esc(it.name) : '-'}`; }
   return '-';
 }
@@ -425,19 +425,19 @@ $('gGo').onclick = e => { const t = +$('gTeam').value; go(e.currentTarget, () =>
 
 /* ---------- 쿠폰 · 감점 · 능력치 ---------- */
 async function renderCoupons() {
-  $('cTeams').innerHTML = D.db.teams.map(t => `<div class="tcard" style="background:linear-gradient(135deg, ${t.color}, ${t.color_light || t.color})">
-    <div class="n">${t.icon} ${esc(t.name)}</div><div class="c">🍺 ${D.coupons(t.team_id)}</div>
+  $('cTeams').innerHTML = D.db.teams.map(t => `<div class="tcard" style="background:linear-gradient(135deg, ${esc(t.color)}, ${esc(t.color_light) || esc(t.color)})">
+    <div class="n">${esc(t.icon)} ${esc(t.name)}</div><div class="c">🍺 ${D.coupons(t.team_id)}</div>
     <div class="row2"><button class="btn btn-sm" onclick="adjust(${t.team_id}, 1, this)">+1</button><button class="btn btn-sm" onclick="adjust(${t.team_id}, 5, this)">+5</button>
     <button class="btn btn-sm" onclick="adjust(${t.team_id}, -1, this)">−1</button><button class="btn btn-sm" onclick="adjust(${t.team_id}, null, this)">직접 입력</button></div></div>`).join('');
   $('pMember').innerHTML = $('sMember').innerHTML = partOpt();
-  $('pAct').innerHTML = D.db.acts.filter(a => !a.is_system).sort((a, b) => a.self_report - b.self_report).map(a => `<option value="${a.code}">${a.icon || ''} ${esc(a.label)} (${HW.signed(a.coupon_delta)})${a.self_report ? '' : ' · 관리자 전용'}</option>`).join('');
+  $('pAct').innerHTML = D.db.acts.filter(a => !a.is_system).sort((a, b) => a.self_report - b.self_report).map(a => `<option value="${esc(a.code)}">${esc(a.icon) || ''} ${esc(a.label)} (${HW.signed(a.coupon_delta)})${a.self_report ? '' : ' · 관리자 전용'}</option>`).join('');
   $('sStat').innerHTML = statOpt();
   const logs = await D.fetchLogs({ limit: 80, includeCanceled: true });
   $('lBody').innerHTML = logs.map(h => { const t = D.team(h.team_id), a = D.actInfo(h.activity_code), st = D.STATS[h.stat_code];
-    const amt = [h.coupon_delta ? `🍺 ${HW.signed(h.coupon_delta)}` : '', h.stat_delta ? `${st ? st.icon || '' : ''}${HW.signed(h.stat_delta)}` : ''].filter(Boolean).join(' ');
+    const amt = [h.coupon_delta ? `🍺 ${HW.signed(h.coupon_delta)}` : '', h.stat_delta ? `${st ? esc(st.icon) || '' : ''}${HW.signed(h.stat_delta)}` : ''].filter(Boolean).join(' ');
     return `<tr class="${h.canceled_at ? 'canceled' : ''}"><td data-label="시각">${HW.fmtTime(h.created_at)}</td>
-      <td data-label="기숙사 · 사람">${t ? t.icon : ''} ${h.member_id ? esc(D.member(h.member_id).name) : '기숙사'}</td>
-      <td data-label="내용">${a.icon} ${esc(a.label)}${h.memo ? `<div class="meta">${esc(h.memo)}</div>` : ''}${h.canceled_at ? `<div class="meta">취소: ${esc(h.cancel_reason || '')}</div>` : ''}</td>
+      <td data-label="기숙사 · 사람">${t ? esc(t.icon) : ''} ${h.member_id ? esc(D.member(h.member_id).name) : '기숙사'}</td>
+      <td data-label="내용">${esc(a.icon)} ${esc(a.label)}${h.memo ? `<div class="meta">${esc(h.memo)}</div>` : ''}${h.canceled_at ? `<div class="meta">취소: ${esc(h.cancel_reason || '')}</div>` : ''}</td>
       <td data-label="변화">${amt || '-'}</td>
       <td>${h.canceled_at ? '' : `<button class="btn btn-sm btn-danger" onclick="cancelLog(${h.id}, this)">취소</button>`}</td></tr>`; }).join('');
 }
@@ -455,12 +455,12 @@ function cancelLog(id, btn) { const r = prompt('취소 사유'); if (r === null)
 async function renderJudge() {
   const used = await D.fetchUsedItems(60);
   $('uBody').innerHTML = used.map(x => { const t = D.team(x.team_id), it = D.item(x.item_id), tt = x.target_team_id ? D.team(x.target_team_id) : null;
-    return `<tr><td data-label="시각">${HW.fmtTime(x.used_at)}</td><td data-label="쓴 기숙사">${t ? t.icon + ' ' + esc(t.name) : ''}<div class="meta">${x.used_by ? esc(D.member(x.used_by).name) : ''}</div></td>
+    return `<tr><td data-label="시각">${HW.fmtTime(x.used_at)}</td><td data-label="쓴 기숙사">${t ? esc(t.icon) + ' ' + esc(t.name) : ''}<div class="meta">${x.used_by ? esc(D.member(x.used_by).name) : ''}</div></td>
       <td data-label="아이템">${esc(it ? it.name : '')}${it && it.effect_type === 'attack' ? ' <span class="tag bad">방해</span>' : ''}</td>
-      <td data-label="대상 · 메모">${x.target_member_id ? esc(D.member(x.target_member_id).name) : tt ? tt.icon + ' ' + esc(tt.name) : '-'}${x.use_note ? `<div class="meta">${esc(x.use_note)}</div>` : ''}</td>
+      <td data-label="대상 · 메모">${x.target_member_id ? esc(D.member(x.target_member_id).name) : tt ? esc(tt.icon) + ' ' + esc(tt.name) : '-'}${x.use_note ? `<div class="meta">${esc(x.use_note)}</div>` : ''}</td>
       <td data-label="판정"><select class="input" onchange="judge(${x.id}, this)"><option value="">판정 전</option>${[['success', '성공'], ['failed', '실패'], ['blocked', '막힘']].map(([k, l]) => `<option value="${k}" ${x.result === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`; }).join('')
     || '<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">아직 사용된 아이템이 없어요</td></tr>';
-  $('eTarget').innerHTML = D.db.teams.map(t => `<optgroup label="${t.icon} ${esc(t.name)}"><option value="t${t.team_id}">${t.icon} ${esc(t.name)} 전체</option>` + D.teamMembers(t.team_id).map(x => `<option value="m${x.member_id}">${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
+  $('eTarget').innerHTML = D.db.teams.map(t => `<optgroup label="${esc(t.icon)} ${esc(t.name)}"><option value="t${t.team_id}">${esc(t.icon)} ${esc(t.name)} 전체</option>` + D.teamMembers(t.team_id).map(x => `<option value="m${x.member_id}">${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
   const FX = { petrified: '🗿 석화', dementor: '👻 디멘터', checkin_block: '🌑 프리덤 봉인', checkin_double: '✨ 쿠폰 2배', immune: '🛡️ 면역' };
   $('fxList').innerHTML = D.db.effects.map(f => `<div class="row"><div class="main"><div class="title">${FX[f.effect_code] || esc(f.effect_code)} · ${f.target_member_id ? esc(D.member(f.target_member_id).name) : (D.team(f.target_team_id) || {}).name || ''}</div>
       <div class="meta">${esc(f.note || '')}${f.ends_at ? ' · ' + HW.fmtTime(f.ends_at) + '까지' : ' · 풀 때까지'}</div></div>
@@ -469,7 +469,7 @@ async function renderJudge() {
   $('forceOpen').checked = !!s.force_open;
   $('shopHelp').textContent = `평소 영업일: ${(s.open_days || []).map(d => '일월화수목금토'[d]).join('·') || '매일'} · ${s.low_seq_max ? s.low_seq_max + '학년 이하 한 달 ' + (s.low_seq_monthly_limit || 1) + '번' : ''}`;
   $('capList').innerHTML = D.db.captures.slice(0, 20).map(x => { const t = D.team(x.team_id), m = D.mission(x.mission_id);
-    return `<div class="row"><div class="main"><div class="title">${t ? t.icon : ''} ${x.coord} · ${esc(m ? m.title : '')}</div><div class="meta">${x.member_id ? esc(D.member(x.member_id).name) : ''} · ${HW.fmtTime(x.created_at)}</div></div>
+    return `<div class="row"><div class="main"><div class="title">${t ? esc(t.icon) : ''} ${esc(x.coord)} · ${esc(m ? m.title : '')}</div><div class="meta">${x.member_id ? esc(D.member(x.member_id).name) : ''} · ${HW.fmtTime(x.created_at)}</div></div>
       <div class="right"><button class="btn btn-sm btn-danger" onclick="cancelCap(${x.id}, this)">취소</button></div></div>`; }).join('') || '<div class="empty">점령 기록이 없어요</div>';
 }
 function judge(id, sel) { go(null, () => D.resolveItemUse(id, sel.value || null), r => sel.value === 'success' && r ? `판정 저장 · 보너스 ${r}명` : '판정 저장', async () => { await D.refresh(); }); }

@@ -88,7 +88,7 @@
 
 <div class="mobile-cta">
   <button class="btn btn-primary joinBtn" onclick="join(false)"></button>
-  <button class="btn<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <button class="btn<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -133,8 +133,8 @@ function render() {
   const ch = c.team ? D.character(c.member.member_id) : null;
   const core = ch && ch.trait_b ? D.CORES[ch.trait_b] : null;
   document.getElementById('me').innerHTML = c.team
-    ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span><div><div class="who">${esc(c.member.name)}</div>
-       <div class="sub">${esc(c.team.name)} · 심재: ${core ? core.icon + ' ' + esc(core.label) : '아직 없음'}</div></div>`
+    ? `<span class="avatar" style="background:${esc(c.team.color)}">${esc(c.team.icon)}</span><div><div class="who">${esc(c.member.name)}</div>
+       <div class="sub">${esc(c.team.name)} · 심재: ${core ? esc(core.icon) + ' ' + esc(core.label) : '아직 없음'}</div></div>`
     : `<div><div class="who">${esc(c.member.name)}</div><div class="sub">기숙사 배정 전</div></div>`;
   const block = c.team ? [...D.activeEffects({ teamId: c.team.team_id, code: 'checkin_block' }), ...D.activeEffects({ memberId: c.member.member_id, code: 'checkin_block' })] : [];
   const dbl = c.team ? D.activeEffects({ teamId: c.team.team_id, code: 'checkin_double' }) : [];
@@ -181,7 +181,7 @@ function render() {
     const teams = D.db.teams.map(t => {
       const ms = fs.filter(f => f.team_id === t.team_id); if (!ms.length) return '';
       const ok = ms.filter(f => !f.is_solo).length >= 2 || ms.some(f => f.is_solo); if (ok) rewarded++;
-      return `<span class="tag ${ok ? 'ok' : ''}">${t.icon} ${ms.map(f => esc(D.member(f.member_id).name) + (f.is_solo ? '🔥' : '')).join(', ')}</span>`;
+      return `<span class="tag ${ok ? 'ok' : ''}">${esc(t.icon)} ${ms.map(f => esc(D.member(f.member_id).name) + (f.is_solo ? '🔥' : '')).join(', ')}</span>`;
     }).join('');
     const mine = fs.find(f => f.member_id === c.member.member_id && Date.now() - new Date(f.created_at) < 30 * 60e3);
     return `<div class="row"><span class="time">${pad(+new Date(k).toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hour12: false }) % 24)}시</span><div class="main teams">${teams}

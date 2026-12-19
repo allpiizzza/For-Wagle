@@ -110,7 +110,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -137,11 +137,11 @@ async function loadUsed() {
 function render() {
   const c = D.context(), myTeam = c.team ? c.team.team_id : null;
   document.getElementById('me').innerHTML = c.team
-    ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span><div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · 쓴 미션 ${usedMissions.size}개</div></div>`
+    ? `<span class="avatar" style="background:${esc(c.team.color)}">${esc(c.team.icon)}</span><div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · 쓴 미션 ${usedMissions.size}개</div></div>`
     : `<div class="who">${esc(c.member.name)} · 기숙사 배정 전</div>`;
   const counts = D.db.teams.map(t => ({ t, n: D.db.cells.filter(x => x.owner_team_id === t.team_id).length })).sort((a, b) => b.n - a.n);
   document.getElementById('rank').innerHTML = counts.map((x, i) =>
-    `<div class="r ${i === 0 && x.n ? 'first' : ''}"><span class="avatar" style="background:${x.t.color}">${x.t.icon}</span>${i === 0 && x.n ? '👑 ' : ''}${esc(x.t.name)} <b>${x.n}</b>칸</div>`).join('');
+    `<div class="r ${i === 0 && x.n ? 'first' : ''}"><span class="avatar" style="background:${esc(x.t.color)}">${esc(x.t.icon)}</span>${i === 0 && x.n ? '👑 ' : ''}${esc(x.t.name)} <b>${x.n}</b>칸</div>`).join('');
   document.getElementById('ranks').innerHTML = Array.from({ length: ROWS }, (_, i) => `<div>${ROWS - i}</div>`).join('');
   document.getElementById('files').innerHTML = [...FILES].map(f => `<div>${f}</div>`).join('');
   let html = '';
@@ -151,10 +151,10 @@ function render() {
     if (t) cls.push('owned');
     if (CENTER.includes(coord)) cls.push('center');
     if (myTeam && cell.owner_team_id !== myTeam && !cell.is_base && reachable(coord, myTeam)) cls.push('reach');
-    html += `<button class="${cls.join(' ')}" style="${t ? `background:${t.color}` : ''}" onclick="openCell('${coord}')" aria-label="${coord}">${t ? t.icon : ''}${cell.is_base ? '<span class="base">BASE</span>' : ''}<span class="lbl">${coord}</span></button>`;
+    html += `<button class="${cls.join(' ')}" style="${t ? `background:${esc(t.color)}` : ''}" onclick="openCell('${coord}')" aria-label="${coord}">${t ? esc(t.icon) : ''}${cell.is_base ? '<span class="base">BASE</span>' : ''}<span class="lbl">${coord}</span></button>`;
   }
   document.getElementById('board').innerHTML = html;
-  document.getElementById('legend').innerHTML = D.db.teams.map(t => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')
+  document.getElementById('legend').innerHTML = D.db.teams.map(t => `<span><i style="background:${esc(t.color)}"></i>${esc(t.name)}</span>`).join('')
     + '<span><i style="outline:2px dashed #ca8a04;outline-offset:-2px"></i>전진 가능</span><span>★ 중앙 결전지</span>';
   const q = D.db.missions.find(x => x.type === 'main' && x.code === 'main-01') || D.db.missions.find(x => x.type === 'main');
   document.getElementById('quest').innerHTML = q ? `<b style="color:var(--ink);font-size:15px">${esc(q.title)}</b><br>${esc(q.description || '')}` : '등록된 메인 미션이 없어요';
@@ -162,7 +162,7 @@ function render() {
   document.getElementById('reward').textContent = reward ? `🏆 보상: ${reward.name}` : (q && q.reward_kind === 'coupon' ? `🏆 보상: 버터맥주 ${q.reward_value}잔` : '');
   const logs = D.db.captures.slice(0, 15);
   document.getElementById('log').innerHTML = logs.length ? logs.map(x => { const t = D.team(x.team_id), m = D.mission(x.mission_id), prev = x.prev_team_id ? D.team(x.prev_team_id) : null;
-    return `<div class="row"><div class="main"><div class="title">${t ? t.icon + ' ' + esc(t.name) : '—'} · ${x.coord}${CENTER.includes(x.coord) ? ' ★' : ''}${prev ? ` <span class="tag bad">${prev.icon} 탈환</span>` : ''}</div>
+    return `<div class="row"><div class="main"><div class="title">${t ? esc(t.icon) + ' ' + esc(t.name) : '—'} · ${esc(x.coord)}${CENTER.includes(esc(x.coord)) ? ' ★' : ''}${prev ? ` <span class="tag bad">${esc(prev.icon)} 탈환</span>` : ''}</div>
       <div class="meta">${x.member_id ? esc(D.member(x.member_id).name) + ' · ' : ''}${m ? esc(m.code + '. ' + m.title) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div><div class="right">${HW.fmtTime(x.created_at)}</div></div>`; }).join('')
     : '<div class="empty">아직 점령 기록이 없어요</div>';
 }
@@ -186,8 +186,8 @@ function openCell(coord) {
     actions = `<button class="btn btn-primary" ${owner ? 'style="background:var(--bad);border-color:var(--bad)"' : ''} onclick="capture('${coord}', this)">${owner ? '💥 탈환' : '🚩 인증 완료 · 점령'}</button>`;
   }
   document.getElementById('cellBody').innerHTML = `
-    <div class="m-head"><div class="m-coord" style="background:${owner ? owner.color : '#78716c'}">${coord}</div>
-      <div><h3 class="modal-title" style="margin:0">${owner ? owner.icon + ' ' : ''}${esc(state)}</h3>
+    <div class="m-head"><div class="m-coord" style="background:${owner ? esc(owner.color) : '#78716c'}">${coord}</div>
+      <div><h3 class="modal-title" style="margin:0">${owner ? esc(owner.icon) + ' ' : ''}${esc(state)}</h3>
       <div class="note">${CENTER.includes(coord) ? '★ 중앙 결전지 · ' : ''}${cell.captured_at ? '점령 ' + HW.fmtTime(cell.captured_at) : '기록 없음'}</div></div></div>
     ${body}<div class="modal-actions"><button class="btn" data-close="cellModal">닫기</button>${actions}</div>`;
   const sel = document.getElementById('cMission');

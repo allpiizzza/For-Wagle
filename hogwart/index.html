@@ -78,7 +78,7 @@
   <footer>킹스 크로스역 9와 3/4 승강장</footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -102,9 +102,9 @@ function render() {
   const main = D.db.missions.find(q => q.type === 'main' && q.is_active && q.month === month) || D.db.missions.find(q => q.type === 'main' && q.is_active);
   const ROLE = { admin: '관리자', staff: '운영진' };
   if (c.team) {
-    card.style.background = `linear-gradient(135deg, ${c.team.color}, ${c.team.color_light || c.team.color})`;
-    card.innerHTML = `<span class="big-icon">${c.team.icon}</span>
-      <div class="top"><div><div class="name">${c.team.icon} ${esc(c.member.name)}</div>
+    card.style.background = `linear-gradient(135deg, ${esc(c.team.color)}, ${esc(c.team.color_light) || esc(c.team.color)})`;
+    card.innerHTML = `<span class="big-icon">${esc(c.team.icon)}</span>
+      <div class="top"><div><div class="name">${esc(c.team.icon)} ${esc(c.member.name)}</div>
         <div class="sub">${esc(c.team.name)} · ${c.part.team_seq || '-'}학년${c.part.event_role === 'manager' ? ' · 이벤트팀' : ''}</div></div>
         <span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span></div>
       ${main ? `<div class="mission"><b>📜 이번 달 메인 미션 · ${esc(main.title)}</b>${esc(main.description || '')}</div>` : ''}`;
@@ -113,7 +113,7 @@ function render() {
     card.innerHTML = `<div class="name">${esc(c.member.name)}</div><div class="sub">${c.part ? '기숙사 배정을 기다리는 중이에요' : '아직 이번 이벤트 참가자로 등록되지 않았어요. 운영진에게 말해주세요'}</div>`;
   }
   document.getElementById('teams4').innerHTML = D.db.teams.map(t => `
-    <div class="t ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}"><span class="avatar" style="background:${t.color}">${t.icon}</span>
+    <div class="t ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}"><span class="avatar" style="background:${esc(t.color)}">${esc(t.icon)}</span>
       <div><div class="n">${esc(t.name)}</div><b>🍺 ${D.coupons(t.team_id)}</b></div></div>`).join('');
   document.getElementById('adminSection').hidden = !(c.isAdmin || c.can('member.manage'));
   document.getElementById('account').innerHTML = `🔑 ${esc(c.member.name)}${ROLE[c.member.role_code] ? ' · ' + ROLE[c.member.role_code] : ''} <button class="btn btn-sm" id="logout">로그아웃</button>`;

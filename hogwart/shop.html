@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap">
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/theme.css">
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.js" integrity="sha384-qmDHVszK26iWDlfhGzXz71t2qRopa/FvIuOkCTJJT4QRkIZf9h+OiJZzco9XtgPX" crossorigin="anonymous"></script>
 <style>
   :root { --accent: #be185d; }
   .hero[data-img] { background-position: center 25%; }
@@ -74,7 +74,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -91,7 +91,7 @@ function nextOpen() {
 function render() {
   const c = D.context(), open = D.shopOpenToday(), s = shopCfg();
   document.getElementById('me').innerHTML = c.team
-    ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span><div><div class="who">${esc(c.team.name)}</div><div class="sub">기숙사 공용 쿠폰</div></div><span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span>`
+    ? `<span class="avatar" style="background:${esc(c.team.color)}">${esc(c.team.icon)}</span><div><div class="who">${esc(c.team.name)}</div><div class="sub">기숙사 공용 쿠폰</div></div><span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span>`
     : `<div class="who">${esc(c.member.name)} · 기숙사 배정 전</div>`;
   const o = document.getElementById('open');
   o.className = 'tag open ' + (open ? 'ok' : 'bad');

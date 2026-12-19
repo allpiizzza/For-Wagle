@@ -283,6 +283,15 @@ begin
     begin x := (select coupons from team_balances(ev) where team_id = tg); perform cancel_log((select max(id) from activity_logs where event_id = ev and member_id = m_g3 and activity_code = 'purchase')); y := (select coupons from team_balances(ev) where team_id = tg); if y - x <> 3 then raise exception 'refund=%', y - x; end if; res:=res||_t_ok('K4 관리자가 안 쓴 구매 취소 → 환불·창고에서 빠짐'); exception when others then res:=res||_t_no('K4 관리자가 안 쓴 구매 취소 → 환불·창고에서 빠짐',sqlerrm); end;
     begin perform cancel_log((select max(id) from activity_logs where event_id = ev and activity_code = 'purchase' and inventory_id = (select id from team_inventory where event_id = ev and item_id = it_dark limit 1))); res:=res||_t_no('K5 쓴 아이템 구매는 취소 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('K5 쓴 아이템 구매는 취소 불가',sqlerrm,'%이미 사용%'); end;
 
+    -- ================= M. 보안 보강 =================
+    perform _t_as('h7');
+    begin delete from teams where event_id = ev and team_id = tg; if not found then raise exception 'blocked: 0 rows'; end if; res:=res||_t_no('M1 기록 있는 기숙사는 관리자도 삭제 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M1 기록 있는 기숙사는 관리자도 삭제 불가',sqlerrm,'blocked%'); end;
+    begin delete from items where event_id = ev and item_id = it_dark; if not found then raise exception 'blocked: 0 rows'; end if; res:=res||_t_no('M2 팔린 아이템은 삭제 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M2 팔린 아이템은 삭제 불가',sqlerrm,'blocked%'); end;
+    begin update items set image_url = 'javascript:alert(1)' where event_id = ev and item_id = it_dark; res:=res||_t_no('M3 이상한 이미지 주소 거부','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M3 이상한 이미지 주소 거부',sqlerrm,'%items_image_url_safe%'); end;
+    begin update items set image_url = 'https://example.com/a.png' where event_id = ev and item_id = it_dark; res:=res||_t_ok('M4 https 이미지 주소는 허용'); exception when others then res:=res||_t_no('M4 https 이미지 주소는 허용',sqlerrm); end;
+    perform _t_as('g3');
+    begin perform event_tz(ev); res:=res||_t_no('M5 내부 계산 함수 직접 호출 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M5 내부 계산 함수 직접 호출 불가',sqlerrm,'%permission denied%'); end;
+
     -- ================= L. 이벤트 상태 · 익명 =================
     perform _t_as(null);
     update events set status = 'closed' where event_id = ev;

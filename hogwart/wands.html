@@ -116,7 +116,7 @@
 
 <div class="mobile-cta"><button class="btn btn-primary" onclick="openInject()">💉 능력치 주입하기</button></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
@@ -128,11 +128,11 @@ const wood = w => (w && D.WOODS[w.trait_a]) || { label: (w && w.trait_a) || '미
 const core = w => (w && D.CORES[w.trait_b]) || { label: (w && w.trait_b) || '미정', icon: '✨', description: '', config: {} };
 const capMax = () => Math.max(30, ...D.db.stats.map(s => s.value));
 const bars = s => `<div class="bars">${KEYS.map(k => { const i = D.STATS[k];
-  return `<div class="bar-row"><span class="n">${i.icon || ''} ${esc(i.label)}</span><div class="meter"><i style="width:${Math.min(100, s[k] / capMax() * 100)}%;background:${i.color || 'var(--accent)'}"></i></div><span class="v">${s[k]}</span></div>`; }).join('')}</div>`;
-const abilText = o => ((o.config && o.config.abilities) || []).map(a => `<b>${a.code}</b> ${esc(a.title)}${a.points ? ` +${a.points}` : a.coupon ? ` 🍺${a.coupon}` : a.dice ? ' 🎲' : ''}`).join(' · ');
+  return `<div class="bar-row"><span class="n">${esc(i.icon) || ''} ${esc(i.label)}</span><div class="meter"><i style="width:${Math.min(100, s[k] / capMax() * 100)}%;background:${esc(i.color) || 'var(--accent)'}"></i></div><span class="v">${s[k]}</span></div>`; }).join('')}</div>`;
+const abilText = o => ((o.config && o.config.abilities) || []).map(a => `<b>${esc(a.code)}</b> ${esc(a.title)}${a.points ? ` +${a.points}` : a.coupon ? ` 🍺${a.coupon}` : a.dice ? ' 🎲' : ''}`).join(' · ');
 const traits = w => `<div class="traits">
-  <div class="trait"><div class="k">목재 (패시브)</div><div class="v">${wood(w).icon} ${esc(wood(w).label)}</div><div class="d">${esc(wood(w).description || '')}</div><div class="abil">${abilText(wood(w))}</div></div>
-  <div class="trait"><div class="k">심재 (월 단위)</div><div class="v">${core(w).icon} ${esc(core(w).label)}</div><div class="d">${esc(core(w).description || '')}</div><div class="abil">${abilText(core(w))}</div></div></div>`;
+  <div class="trait"><div class="k">목재 (패시브)</div><div class="v">${esc(wood(w).icon)} ${esc(wood(w).label)}</div><div class="d">${esc(wood(w).description || '')}</div><div class="abil">${abilText(wood(w))}</div></div>
+  <div class="trait"><div class="k">심재 (월 단위)</div><div class="v">${esc(core(w).icon)} ${esc(core(w).label)}</div><div class="d">${esc(core(w).description || '')}</div><div class="abil">${abilText(core(w))}</div></div></div>`;
 const wimg = (w, icon, text = '') => w && w.image_url
   ? `<div class="wimg has" style="background-image:url('${esc(w.image_url)}')" data-view="${w.member_id}" role="button" aria-label="${esc(w.name || '')} 사진 크게 보기"></div>`
   : `<div class="wimg"><div class="ph"><span class="ic">${icon}</span>${text}</div></div>`;
@@ -168,7 +168,7 @@ function renderMine() {
   const subs = D.db.missions.filter(m => m.type === 'sub' && m.is_active && m.scope === 'member');
   box.innerHTML = `
     <div>
-      ${wimg(w, `${wood(w).icon}${core(w).icon}`, '아직 지팡이 사진이 없어요')}
+      ${wimg(w, `${esc(wood(w).icon)}${esc(core(w).icon)}`, '아직 지팡이 사진이 없어요')}
       <div class="tag accent">내 지팡이</div>
       <h3 style="margin-top:8px">${esc((w && w.name) || c.member.name + '의 지팡이')} <span class="stars">${'★'.repeat(w ? w.level : 1)}${'☆'.repeat(Math.max(0, maxLv - (w ? w.level : 1)))}</span></h3>
       ${traits(w)}
@@ -184,7 +184,7 @@ function renderMine() {
       <div style="margin-top:18px">
         <div class="panel-head" style="margin-bottom:8px"><h2 style="font-size:16px">⭐ 지금 받을 수 있는 서브미션</h2></div>
         <div class="quests">${subs.length ? subs.map(q => { const st = D.STATS[q.reward_stat] || {};
-          return `<div class="quest"><div style="flex:1"><div class="tt">${esc(q.title)}</div><div class="dd">${esc(q.description || '')}</div></div><span class="tag gold">${q.reward_kind === 'stat' ? (st.icon || '🎯') + ' +' + (q.reward_value || 0) : q.reward_kind === 'coupon' ? '🍺 +' + q.reward_value : '🎁'}</span></div>`; }).join('')
+          return `<div class="quest"><div style="flex:1"><div class="tt">${esc(q.title)}</div><div class="dd">${esc(q.description || '')}</div></div><span class="tag gold">${q.reward_kind === 'stat' ? (esc(st.icon) || '🎯') + ' +' + (q.reward_value || 0) : q.reward_kind === 'coupon' ? '🍺 +' + q.reward_value : '🎁'}</span></div>`; }).join('')
           : '<div class="empty">지금 열린 서브미션이 없어요</div>'}</div>
       </div>
     </div>`;
@@ -200,8 +200,8 @@ function renderList() {
     return `<div class="card wand-card ${mine ? 'mine' : ''}">
       <div class="head">${wimg(r.char, '🪄')}<div class="info">
         <div class="top"><span class="nm">${esc(r.m.name)}${mine ? ' <span class="tag accent">나</span>' : ''}</span>
-          <span class="tag team" style="background:${r.t.color}">${r.t.icon} ${r.p.team_seq || '-'}학년</span></div>
-        <div class="wn">${wood(r.char).icon} ${esc(wood(r.char).label)} × ${core(r.char).icon} ${esc(core(r.char).label)} · Lv${r.char ? r.char.level : 1} · 위력 <b style="color:var(--ink)">${r.total}</b></div></div></div>
+          <span class="tag team" style="background:${esc(r.t.color)}">${esc(r.t.icon)} ${r.p.team_seq || '-'}학년</span></div>
+        <div class="wn">${esc(wood(r.char).icon)} ${esc(wood(r.char).label)} × ${esc(core(r.char).icon)} ${esc(core(r.char).label)} · Lv${r.char ? r.char.level : 1} · 위력 <b style="color:var(--ink)">${r.total}</b></div></div></div>
       <div style="margin-top:12px">${bars(r.stats)}</div>
     </div>`;
   }).join('') || '<div class="empty">아직 지팡이가 없어요</div>';
@@ -209,7 +209,7 @@ function renderList() {
 function renderLogs() {
   document.getElementById('logs').innerHTML = statLogs.length ? statLogs.map(h => {
     const m = h.member_id ? D.member(h.member_id) : null, i = D.STATS[h.stat_code] || { icon: '✨', label: h.stat_code };
-    return `<div class="row"><div class="main"><div class="title">${esc(m ? m.name : '-')} · ${i.icon || ''} ${esc(i.label)}</div><div class="meta">${esc(h.memo || D.actInfo(h.activity_code).label)}</div></div>
+    return `<div class="row"><div class="main"><div class="title">${esc(m ? m.name : '-')} · ${esc(i.icon) || ''} ${esc(i.label)}</div><div class="meta">${esc(h.memo || D.actInfo(h.activity_code).label)}</div></div>
       <div class="right"><span class="amount ${h.stat_delta > 0 ? 'plus' : 'minus'}">${signed(h.stat_delta)}</span><div>${HW.fmtTime(h.created_at)}</div></div></div>`;
   }).join('') : '<div class="empty">아직 기록이 없어요</div>';
 }
@@ -271,7 +271,7 @@ function openInject() {
   if (!c.team) return HW.toast('기숙사 배정 후 쓸 수 있어요', 'err');
   const cap = (D.db.event.settings.stats || {}).ability_monthly_cap;
   document.getElementById('injSub').textContent = `서브미션 보상과 지팡이 능력 점수를 내 지팡이에 넣어요${cap ? ` · 지팡이 능력은 한 달 ${cap}점까지 (이번 달 ${monthAbility(c)}점)` : ''}`;
-  document.getElementById('injStat').innerHTML = KEYS.map(k => `<option value="${k}">${D.STATS[k].icon || ''} ${esc(D.STATS[k].label)}</option>`).join('');
+  document.getElementById('injStat').innerHTML = KEYS.map(k => `<option value="${k}">${esc(D.STATS[k].icon) || ''} ${esc(D.STATS[k].label)}</option>`).join('');
   document.getElementById('injMemo').value = '';
   renderInject(); HW.openModal('injModal');
 }
@@ -288,8 +288,8 @@ document.getElementById('injGo').onclick = async e => {
 (async () => {
   if (!(await D.start())) return;
   KEYS = Object.keys(D.STATS);
-  KEYS.forEach(k => sortSel.insertAdjacentHTML('beforeend', `<option value="${k}">${D.STATS[k].icon || ''} ${esc(D.STATS[k].label)}순</option>`));
-  D.db.teams.forEach(t => teamSel.insertAdjacentHTML('beforeend', `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`));
+  KEYS.forEach(k => sortSel.insertAdjacentHTML('beforeend', `<option value="${k}">${esc(D.STATS[k].icon) || ''} ${esc(D.STATS[k].label)}순</option>`));
+  D.db.teams.forEach(t => teamSel.insertAdjacentHTML('beforeend', `<option value="${t.team_id}">${esc(t.icon)} ${esc(t.name)}</option>`));
   await load();
 })();
 </script>
