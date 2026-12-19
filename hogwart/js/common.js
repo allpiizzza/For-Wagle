@@ -70,5 +70,15 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadHeroImages); else loadHeroImages();
 
-  window.HW = { embed, isDesktop, openPage, openModal, closeModal, toast, fmtTime, fmtAgo, esc, signed };
+  /* ---------- 버튼 실행: 누르는 동안 잠그고, 에러는 토스트로 ---------- */
+  async function run(btn, fn, okMsg) {
+    if (btn && btn.disabled) return;
+    const label = btn && btn.innerHTML;
+    if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+    try { const r = await fn(); if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'ok'); return r; }
+    catch (e) { toast(e.message || String(e), 'err'); throw e; }
+    finally { if (btn) { btn.disabled = false; btn.classList.remove('is-busy'); btn.innerHTML = label; } }
+  }
+
+  window.HW = { embed, isDesktop, openPage, openModal, closeModal, toast, fmtTime, fmtAgo, esc, signed, run };
 })();

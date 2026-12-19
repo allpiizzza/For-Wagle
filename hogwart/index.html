@@ -69,26 +69,27 @@
     <div class="section-label">🔐 관리자</div>
     <div class="menu">
       <button class="menu-btn admin" data-page="admin.html" style="--c:#6d28d9">
-        <span class="ic">🗝️</span><span class="tx"><span class="tt">관리실</span><span class="dd">퀘스트 · 아이템 · 팀 배정 · 쿠폰 조정</span></span><span class="ar">›</span>
+        <span class="ic">🗝️</span><span class="tx"><span class="tt">관리실</span><span class="dd">입학 승인 · 기숙사 배정 · 미션 · 아이템 · 쿠폰 · 판정</span></span><span class="ar">›</span>
       </button>
     </div>
   </div>
 
-  <!-- TODO: Supabase 구글 로그인으로 교체 -->
-  <div class="dev">🧪 임시 사용자 <select id="devUser"></select><button class="btn btn-sm" id="devReset">목업 초기화</button></div>
+  <div class="dev" id="account"></div>
   <footer>킹스 크로스역 9와 3/4 승강장</footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, { esc } = HW;
 const MENU = [
-  ['house.html',   '🏰', '#b45309', '기숙사 출석부 & 금고', '정규수업 출석 · 쿠폰 받기 · 우리 팀 아이템'],
-  ['freedom.html', '📖', '#0369a1', '프리덤 자습실',        '같은 시간 같은 팀 2명이면 버터맥주 +1'],
-  ['wands.html',   '🪄', '#7c3aed', '올리밴더의 지팡이',    '내 지팡이 속성 · 능력치 · 지팡이 퀘스트'],
-  ['shop.html',    '🎪', '#be185d', '위즐리 장난감 가게',   '팀 쿠폰으로 아이템 구매 (화·일 오픈)'],
-  ['chess.html',   '♟️', '#4d7c0f', '마법사의 체스판',      '1월 메인 미션 · 4팀 영토점령전'],
+  ['house.html',   '🏰', '#b45309', '기숙사 출석부 & 금고', '활동 입력 · 쿠폰 받기 · 우리 기숙사 금고'],
+  ['freedom.html', '📖', '#0369a1', '프리덤 자습실',        '같은 시간 같은 기숙사 2명이면 버터맥주 +1'],
+  ['wands.html',   '🪄', '#7c3aed', '올리밴더의 지팡이',    '지팡이에 능력치 주입하기 · 레벨업'],
+  ['shop.html',    '🎪', '#be185d', '위즐리 장난감 가게',   '기숙사 쿠폰으로 아이템 구매 (화·일 오픈)'],
+  ['chess.html',   '♟️', '#4d7c0f', '마법사의 체스판',      '1월 메인 미션 · 완독 미션으로 영토점령'],
   ['map.html',     '🗺️', '#0f766e', '와루더즈 맵',          '나는 천하의 멍텅구리임을 엄숙하게 선언합니다'],
 ];
 document.getElementById('menu').innerHTML = MENU.map(([p, ic, c, t, d]) =>
@@ -97,38 +98,30 @@ document.getElementById('menu').innerHTML = MENU.map(([p, ic, c, t, d]) =>
 function render() {
   const c = D.context();
   const card = document.getElementById('meCard');
-  const main = D.db.quests.find(q => q.type === 'main' && q.month === new Date().getMonth() + 1) || D.db.quests.find(q => q.type === 'main');
+  const month = D.eventNow().getMonth() + 1;
+  const main = D.db.missions.find(q => q.type === 'main' && q.is_active && q.month === month) || D.db.missions.find(q => q.type === 'main' && q.is_active);
+  const ROLE = { admin: '관리자', staff: '운영진' };
   if (c.team) {
-    card.style.background = `linear-gradient(135deg, ${c.team.color}, ${c.team.light})`;
+    card.style.background = `linear-gradient(135deg, ${c.team.color}, ${c.team.color_light || c.team.color})`;
     card.innerHTML = `<span class="big-icon">${c.team.icon}</span>
       <div class="top"><div><div class="name">${c.team.icon} ${esc(c.member.name)}</div>
-        <div class="sub">${esc(c.team.name)} · ${c.tm.grade}학년${c.tm.role === 'admin' ? ' · 팀 관리자' : ''}</div></div>
+        <div class="sub">${esc(c.team.name)} · ${c.part.team_seq || '-'}학년${c.part.event_role === 'manager' ? ' · 이벤트팀' : ''}</div></div>
         <span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span></div>
       ${main ? `<div class="mission"><b>📜 이번 달 메인 미션 · ${esc(main.title)}</b>${esc(main.description || '')}</div>` : ''}`;
   } else {
     card.style.background = 'linear-gradient(135deg, #44403c, #78716c)';
-    card.innerHTML = `<div class="name">${esc(c.member.name)}</div><div class="sub">아직 팀 배정 전이에요</div>`;
+    card.innerHTML = `<div class="name">${esc(c.member.name)}</div><div class="sub">${c.part ? '기숙사 배정을 기다리는 중이에요' : '아직 이번 이벤트 참가자로 등록되지 않았어요. 운영진에게 말해주세요'}</div>`;
   }
   document.getElementById('teams4').innerHTML = D.db.teams.map(t => `
     <div class="t ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}"><span class="avatar" style="background:${t.color}">${t.icon}</span>
       <div><div class="n">${esc(t.name)}</div><b>🍺 ${D.coupons(t.team_id)}</b></div></div>`).join('');
-  document.getElementById('adminSection').hidden = !c.isAdmin;
+  document.getElementById('adminSection').hidden = !(c.isAdmin || c.can('member.manage'));
+  document.getElementById('account').innerHTML = `🔑 ${esc(c.member.name)}${ROLE[c.member.role_code] ? ' · ' + ROLE[c.member.role_code] : ''} <button class="btn btn-sm" id="logout">로그아웃</button>`;
+  document.getElementById('logout').onclick = () => D.signOut();
 }
-// 하위 페이지: PC 팝업 / 모바일 전체화면
-document.addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) HW.openPage(b.dataset.page, render); });
-
-const sel = document.getElementById('devUser');
-const ROLE = { super_admin: '전체 관리자', event_admin: '이벤트 관리자' };
-sel.innerHTML = D.db.members.map(m => {
-  const tm = D.db.teams_members.find(x => x.member_id === m.member_id), t = tm && D.team(tm.team_id);
-  const tag = ROLE[m.role] ? ` · ${ROLE[m.role]}` : (tm && tm.role === 'admin' ? ' · 팀 관리자' : '');
-  return `<option value="${m.member_id}">${t ? t.icon : ''} ${esc(m.name)}${tag}</option>`;
-}).join('');
-sel.value = D.context().member.member_id;
-sel.onchange = () => { D.setSession(+sel.value); render(); };
-document.getElementById('devReset').onclick = () => { if (confirm('목업 데이터를 처음 상태로 되돌릴까요?')) { D.reset(); location.reload(); } };
-window.addEventListener('storage', render);
-render();
+// 하위 페이지: PC 팝업 / 모바일 전체화면. 팝업 닫으면 새로 읽기
+document.addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) HW.openPage(b.dataset.page, async () => { await D.reload(); render(); }); });
+(async () => { if (await D.start()) render(); })();
 </script>
 </body>
 </html>

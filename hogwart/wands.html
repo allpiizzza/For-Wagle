@@ -57,6 +57,17 @@
   .viewer .hw-modal-box { max-width: 640px; padding: 14px; }
   .viewer img { display: block; width: 100%; max-height: 72vh; object-fit: contain; border-radius: 12px; background: var(--surface-2); }
   .viewer .cap { margin-top: 10px; font-weight: 800; text-align: center; }
+  .inject { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow: auto; margin: 4px 0 12px; }
+  .opt { text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }
+  .opt .t { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+  .opt .t em { font-style: normal; color: var(--gold); font-weight: 800; flex: none; }
+  .opt small { display: block; font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+  .opt.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+  .opt:disabled { opacity: .45; cursor: not-allowed; }
+  .lv { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .lv .r { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); }
+  .lv .r.done { color: var(--ok); font-weight: 700; }
+  .abil { font-size: 12.5px; color: var(--ink-3); margin-top: 6px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -65,21 +76,17 @@
     <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
     <span class="eyebrow">Ollivanders · since 382 B.C.</span>
     <h1>🪄 올리밴더의 지팡이</h1>
-    <p class="lead">지팡이가 마법사를 선택한다 — 지팡이 퀘스트로 5가지 능력치를 키워요</p>
+    <p class="lead">지팡이가 마법사를 선택한다 — 서브미션과 지팡이 능력으로 5가지 능력치를 키워요</p>
   </header>
 
-  <section class="panel">
-    <div class="my" id="my"></div>
-  </section>
+  <section class="panel"><div class="my" id="my"></div></section>
 
   <section class="panel">
-    <div class="panel-head"><div><h2>모든 마법사의 지팡이</h2><div class="sub">이름 · 나무 · 심으로 찾아보세요</div></div></div>
+    <div class="panel-head"><div><h2>모든 마법사의 지팡이</h2><div class="sub">이름 · 목재 · 심재로 찾아보세요</div></div></div>
     <div class="filters">
-      <input class="input" id="q" placeholder="🔍 이름 / 나무 / 심 (예: 불사조)" oninput="renderList()">
-      <select class="input" id="team" onchange="renderList()"><option value="">전체 팀</option></select>
-      <select class="input" id="sort" onchange="renderList()">
-        <option value="total">종합 위력순</option><option value="team">팀 · 학년순</option>
-      </select>
+      <input class="input" id="q" placeholder="🔍 이름 / 목재 / 심재 (예: 불사조)" oninput="renderList()">
+      <select class="input" id="team" onchange="renderList()"><option value="">전체 기숙사</option></select>
+      <select class="input" id="sort" onchange="renderList()"><option value="total">종합 위력순</option><option value="team">기숙사 · 학년순</option></select>
     </div>
     <div class="grid-auto" id="list"></div>
   </section>
@@ -88,95 +95,203 @@
     <div class="panel-head"><h2>📜 능력치 기록</h2></div>
     <div class="rows" id="logs"></div>
   </section>
-  <p class="mock-note">🧪 목업 데이터로 동작 중 (Supabase 연결 전)</p>
 </div>
 <div class="hw-modal viewer" id="viewer"><div class="hw-modal-box">
   <button class="hw-modal-x" data-close="viewer">✕</button>
   <img id="viewImg" alt=""><div class="cap" id="viewCap"></div>
 </div></div>
-<div class="mobile-cta"><a class="btn btn-primary" href="house.html">🪄 출석에서 퀘스트 입력</a></div>
 
+<!-- 지팡이에 능력치 주입하기 -->
+<div class="hw-modal" id="injModal"><div class="hw-modal-box">
+  <button class="hw-modal-x" data-close="injModal">✕</button>
+  <h3 class="modal-title">💉 지팡이에 능력치 주입하기</h3>
+  <p class="modal-sub" id="injSub"></p>
+  <div class="seg" id="injTabs" style="margin-bottom:10px"><button data-t="sub" class="on">⭐ 서브미션</button><button data-t="ability">🪄 내 지팡이 능력</button></div>
+  <div class="inject" id="injList"></div>
+  <div class="field" id="injStatF"><label for="injStat">어느 능력치에 넣을까요?</label><select id="injStat"></select></div>
+  <div class="field"><label for="injMemo">인증 메모 (책 제목 · 인증 링크 등)</label><input id="injMemo" maxlength="200"></div>
+  <p class="hint" style="font-size:13px;color:var(--ink-3)">서브미션·능력은 단톡방 인증을 먼저 하고 입력해요. 잘못 넣으면 30분 안에 기숙사 장부에서 취소할 수 있어요.</p>
+  <div class="modal-actions"><button class="btn" data-close="injModal">취소</button><button class="btn btn-primary" id="injGo">주입하기</button></div>
+</div></div>
+
+<div class="mobile-cta"><button class="btn btn-primary" onclick="openInject()">💉 능력치 주입하기</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, { esc, signed } = HW;
-const KEYS = Object.keys(D.STATS);
+let KEYS = [], myLogs = [], statLogs = [], myCheckins = 0;
 const sortSel = document.getElementById('sort'), teamSel = document.getElementById('team');
-KEYS.forEach(k => sortSel.insertAdjacentHTML('beforeend', `<option value="${k}">${D.STATS[k].icon} ${D.STATS[k].label}순</option>`));
-D.db.teams.forEach(t => teamSel.insertAdjacentHTML('beforeend', `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`));
-
-const wood = w => D.WOODS[w.wood] || { label: w.wood, icon: '🌳', trait: '', line: '' };
-const core = w => D.CORES[w.core] || { label: w.core, icon: '✨', trait: '', line: '' };
+const wood = w => (w && D.WOODS[w.trait_a]) || { label: (w && w.trait_a) || '미정', icon: '🌳', description: '', config: {} };
+const core = w => (w && D.CORES[w.trait_b]) || { label: (w && w.trait_b) || '미정', icon: '✨', description: '', config: {} };
+const capMax = () => Math.max(30, ...D.db.stats.map(s => s.value));
 const bars = s => `<div class="bars">${KEYS.map(k => { const i = D.STATS[k];
-  return `<div class="bar-row"><span class="n">${i.icon} ${i.label}</span><div class="meter"><i style="width:${Math.min(100, s[k] / 30 * 100)}%;background:${i.color}"></i></div><span class="v">${s[k]}</span></div>`; }).join('')}</div>`;
+  return `<div class="bar-row"><span class="n">${i.icon || ''} ${esc(i.label)}</span><div class="meter"><i style="width:${Math.min(100, s[k] / capMax() * 100)}%;background:${i.color || 'var(--accent)'}"></i></div><span class="v">${s[k]}</span></div>`; }).join('')}</div>`;
+const abilText = o => ((o.config && o.config.abilities) || []).map(a => `<b>${a.code}</b> ${esc(a.title)}${a.points ? ` +${a.points}` : a.coupon ? ` 🍺${a.coupon}` : a.dice ? ' 🎲' : ''}`).join(' · ');
 const traits = w => `<div class="traits">
-  <div class="trait"><div class="k">나무</div><div class="v">${wood(w).icon} ${esc(wood(w).label)}</div><div class="d">${esc(wood(w).trait)}</div></div>
-  <div class="trait"><div class="k">심</div><div class="v">${core(w).icon} ${esc(core(w).label)}</div><div class="d">${esc(core(w).trait)}</div></div></div>`;
-// 지팡이 이미지 (없으면 자리표시) — 누르면 크게 보기
-const wimg = (w, icon, text = '') => w.image_url
-  ? `<div class="wimg has" style="background-image:url('${esc(w.image_url)}')" data-view="${w.member_id}" role="button" aria-label="${esc(w.name)} 사진 크게 보기"></div>`
+  <div class="trait"><div class="k">목재 (패시브)</div><div class="v">${wood(w).icon} ${esc(wood(w).label)}</div><div class="d">${esc(wood(w).description || '')}</div><div class="abil">${abilText(wood(w))}</div></div>
+  <div class="trait"><div class="k">심재 (월 단위)</div><div class="v">${core(w).icon} ${esc(core(w).label)}</div><div class="d">${esc(core(w).description || '')}</div><div class="abil">${abilText(core(w))}</div></div></div>`;
+const wimg = (w, icon, text = '') => w && w.image_url
+  ? `<div class="wimg has" style="background-image:url('${esc(w.image_url)}')" data-view="${w.member_id}" role="button" aria-label="${esc(w.name || '')} 사진 크게 보기"></div>`
   : `<div class="wimg"><div class="ph"><span class="ic">${icon}</span>${text}</div></div>`;
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-view]'); if (!el) return;
-  const w = D.db.wands.find(x => x.member_id === +el.dataset.view);
-  document.getElementById('viewImg').src = w.image_url; document.getElementById('viewImg').alt = w.name;
-  document.getElementById('viewCap').textContent = `${D.member(w.member_id).name} · ${w.name}`;
+  const w = D.character(+el.dataset.view);
+  document.getElementById('viewImg').src = w.image_url; document.getElementById('viewImg').alt = w.name || '';
+  document.getElementById('viewCap').textContent = `${D.member(w.member_id).name} · ${w.name || ''}`;
   HW.openModal('viewer');
 });
-const gainTag = g => { const i = D.STATS[g.stat] || { icon: '✨' }; return `<span class="tag accent">${esc(g.memo || '퀘스트')} ${i.icon}${signed(g.stat_delta)}</span>`; };
-
+function levelRows(c) {
+  const s = D.db.event.settings, ch = D.character(c.member.member_id);
+  if (!s.levels || !ch) return '';
+  const cnt = k => k === 'checkin' ? myCheckins : myLogs.filter(h => h.activity_code === k).length;
+  const name = k => k === 'checkin' ? '프리덤' : (D.actInfo(k).label || k);
+  return `<div class="lv">${s.levels.map(lv => {
+    const ov = s.level_overrides || {}, req = (ov['trait_b:' + ch.trait_b] || {})[lv.level] || (ov['trait_a:' + ch.trait_a] || {})[lv.level] || lv.requires;
+    const done = ch.level >= lv.level;
+    return `<div class="r ${done ? 'done' : ''}"><span>Lv${lv.level} ${done ? '달성 ✓' : ''}</span><span>${Object.entries(req).map(([k, n]) => `${esc(name(k))} ${Math.min(cnt(k), n)}/${n}`).join(' · ')}${lv.bonus ? ` → ${(D.STATS[lv.bonus.stat] || {}).icon || ''}+${lv.bonus.value}` : ''}</span></div>`;
+  }).join('')}</div>`;
+}
+const ym = d => new Date(d).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(0, 7);
+function monthAbility() {
+  const cur = ym(Date.now());
+  return myLogs.filter(h => h.stat_source === 'ability' && ym(h.created_at) === cur).reduce((s, h) => s + h.stat_delta, 0);
+}
 function renderMine() {
-  const c = D.context(), r = D.wandStats(c.member.member_id), w = r.wand;
-  const qs = D.db.quests.filter(q => q.type === 'wand' && q.is_active !== false);
-  document.getElementById('my').innerHTML = `
+  const c = D.context(), box = document.getElementById('my');
+  if (!c.part) { box.innerHTML = '<div class="empty">이번 이벤트 참가자로 등록되면 지팡이가 생겨요</div>'; return; }
+  const r = D.charStats(c.member.member_id), w = r.char;
+  const maxLv = Math.max(1, ...((D.db.event.settings.levels || []).map(l => l.level)));
+  const cap = (D.db.event.settings.stats || {}).ability_monthly_cap;
+  const subs = D.db.missions.filter(m => m.type === 'sub' && m.is_active && m.scope === 'member');
+  box.innerHTML = `
     <div>
       ${wimg(w, `${wood(w).icon}${core(w).icon}`, '아직 지팡이 사진이 없어요')}
       <div class="tag accent">내 지팡이</div>
-      <h3 style="margin-top:8px">${esc(w.name)} <span class="stars">${'★'.repeat(w.level)}${'☆'.repeat(Math.max(0, 3 - w.level))}</span></h3>
-      <p class="line">${esc(wood(w).line)}<br>${esc(core(w).line)}</p>
+      <h3 style="margin-top:8px">${esc((w && w.name) || c.member.name + '의 지팡이')} <span class="stars">${'★'.repeat(w ? w.level : 1)}${'☆'.repeat(Math.max(0, maxLv - (w ? w.level : 1)))}</span></h3>
       ${traits(w)}
       <span class="total">종합 위력 <b>${r.total}</b></span>
+      ${levelRows(c)}
     </div>
     <div>
       ${bars(r.stats)}
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary" onclick="openInject()">💉 능력치 주입하기</button>
+        ${cap ? `<span class="tag">이번 달 지팡이 능력 점수 ${monthAbility(c)}/${cap}</span>` : ''}
+      </div>
       <div style="margin-top:18px">
-        <div class="panel-head" style="margin-bottom:8px"><h2 style="font-size:16px">🪄 지금 할 수 있는 지팡이 퀘스트</h2>
-          <a class="btn btn-sm hide-mobile" href="house.html">출석에서 입력 ›</a></div>
-        <div class="quests">${qs.length ? qs.map(q => { const s = D.STATS[q.reward_stat] || {};
-          return `<div class="quest"><div style="flex:1"><div class="tt">${esc(q.title)}</div><div class="dd">${esc(q.description || '')}</div></div><span class="tag gold">${s.icon || ''} +${q.reward_value || 0}</span></div>`; }).join('')
-          : '<div class="empty">등록된 지팡이 퀘스트가 없어요</div>'}</div>
+        <div class="panel-head" style="margin-bottom:8px"><h2 style="font-size:16px">⭐ 지금 받을 수 있는 서브미션</h2></div>
+        <div class="quests">${subs.length ? subs.map(q => { const st = D.STATS[q.reward_stat] || {};
+          return `<div class="quest"><div style="flex:1"><div class="tt">${esc(q.title)}</div><div class="dd">${esc(q.description || '')}</div></div><span class="tag gold">${q.reward_kind === 'stat' ? (st.icon || '🎯') + ' +' + (q.reward_value || 0) : q.reward_kind === 'coupon' ? '🍺 +' + q.reward_value : '🎁'}</span></div>`; }).join('')
+          : '<div class="empty">지금 열린 서브미션이 없어요</div>'}</div>
       </div>
     </div>`;
 }
 function renderList() {
   const c = D.context(), q = document.getElementById('q').value.trim().toLowerCase(), tid = +teamSel.value || null, sort = sortSel.value;
-  let rows = D.db.teams_members.map(tm => ({ tm, m: D.member(tm.member_id), t: D.team(tm.team_id), ...D.wandStats(tm.member_id) }))
+  let rows = D.db.parts.filter(p => p.team_id).map(p => ({ p, m: D.member(p.member_id), t: D.team(p.team_id), ...D.charStats(p.member_id) }))
     .filter(r => !tid || r.t.team_id === tid)
-    .filter(r => !q || [r.m.name, r.wand.name, wood(r.wand).label, core(r.wand).label].join(' ').toLowerCase().includes(q));
-  rows.sort((a, b) => sort === 'team' ? (a.t.team_id - b.t.team_id || a.tm.grade - b.tm.grade) : sort === 'total' ? b.total - a.total : b.stats[sort] - a.stats[sort]);
+    .filter(r => !q || [r.m.name, r.char && r.char.name, wood(r.char).label, core(r.char).label].join(' ').toLowerCase().includes(q));
+  rows.sort((a, b) => sort === 'team' ? (a.t.sort_order - b.t.sort_order || (a.p.team_seq || 99) - (b.p.team_seq || 99)) : sort === 'total' ? b.total - a.total : b.stats[sort] - a.stats[sort]);
   document.getElementById('list').innerHTML = rows.map(r => {
     const mine = r.m.member_id === c.member.member_id;
     return `<div class="card wand-card ${mine ? 'mine' : ''}">
-      <div class="head">${wimg(r.wand, '🪄')}<div class="info">
+      <div class="head">${wimg(r.char, '🪄')}<div class="info">
         <div class="top"><span class="nm">${esc(r.m.name)}${mine ? ' <span class="tag accent">나</span>' : ''}</span>
-          <span class="tag team" style="background:${r.t.color}">${r.t.icon} ${r.tm.grade}학년</span></div>
-        <div class="wn">${wood(r.wand).icon} ${esc(wood(r.wand).label)} × ${core(r.wand).icon} ${esc(core(r.wand).label)} · 위력 <b style="color:var(--ink)">${r.total}</b></div></div></div>
+          <span class="tag team" style="background:${r.t.color}">${r.t.icon} ${r.p.team_seq || '-'}학년</span></div>
+        <div class="wn">${wood(r.char).icon} ${esc(wood(r.char).label)} × ${core(r.char).icon} ${esc(core(r.char).label)} · Lv${r.char ? r.char.level : 1} · 위력 <b style="color:var(--ink)">${r.total}</b></div></div></div>
       <div style="margin-top:12px">${bars(r.stats)}</div>
-      ${r.gains.length ? `<div class="gains">${r.gains.map(gainTag).join('')}</div>` : ''}
     </div>`;
-  }).join('') || '<div class="empty">검색 결과가 없어요</div>';
+  }).join('') || '<div class="empty">아직 지팡이가 없어요</div>';
 }
 function renderLogs() {
-  const logs = D.db.teams_activity_history.filter(h => h.stat_delta).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30);
-  document.getElementById('logs').innerHTML = logs.length ? logs.map(h => {
-    const m = h.member_id ? D.member(h.member_id) : null, i = D.STATS[h.stat] || { icon: '✨', label: h.stat };
-    return `<div class="row"><div class="main"><div class="title">${esc(m ? m.name : '-')} · ${i.icon} ${esc(i.label)}</div><div class="meta">${esc(h.memo || '퀘스트')}</div></div>
-      <div class="right"><span class="amount plus">${signed(h.stat_delta)}</span><div>${HW.fmtTime(h.created_at)}</div></div></div>`;
+  document.getElementById('logs').innerHTML = statLogs.length ? statLogs.map(h => {
+    const m = h.member_id ? D.member(h.member_id) : null, i = D.STATS[h.stat_code] || { icon: '✨', label: h.stat_code };
+    return `<div class="row"><div class="main"><div class="title">${esc(m ? m.name : '-')} · ${i.icon || ''} ${esc(i.label)}</div><div class="meta">${esc(h.memo || D.actInfo(h.activity_code).label)}</div></div>
+      <div class="right"><span class="amount ${h.stat_delta > 0 ? 'plus' : 'minus'}">${signed(h.stat_delta)}</span><div>${HW.fmtTime(h.created_at)}</div></div></div>`;
   }).join('') : '<div class="empty">아직 기록이 없어요</div>';
 }
-function render() { renderMine(); renderList(); renderLogs(); }
-window.addEventListener('storage', render);
-render();
+async function load() {
+  const c = D.context();
+  const [mine, stat, cnt] = await Promise.all([
+    c.part ? D.fetchLogs({ memberId: c.member.member_id, limit: 1000 }) : [],
+    D.fetchLogs({ statOnly: true, limit: 40 }),
+    c.part ? D.sb.from('checkins').select('id', { count: 'exact', head: true }).eq('event_id', D.db.event.event_id).eq('member_id', c.member.member_id) : { count: 0 },
+  ]);
+  myLogs = mine; statLogs = stat; myCheckins = cnt.count || 0;
+  renderMine(); renderList(); renderLogs();
+}
+
+/* ---------- 능력치 주입 ---------- */
+let injTab = 'sub', injPick = null;
+function options(c) {
+  const ch = D.character(c.member.member_id);
+  if (injTab === 'sub') {
+    return D.db.missions.filter(m => m.type === 'sub' && m.is_active && m.scope === 'member').map(m => {
+      const used = myLogs.filter(h => h.mission_id === m.mission_id).length;
+      const st = D.STATS[m.reward_stat];
+      return { key: 'm' + m.mission_id, kind: 'mission', m, title: m.title, desc: m.description,
+        reward: m.reward_kind === 'stat' ? `${st ? st.icon : '🎯'} +${m.reward_value}` : m.reward_kind === 'coupon' ? `🍺 +${m.reward_value}` : '🎁',
+        needStat: m.reward_kind === 'stat' && !m.reward_stat, disabled: m.claim_limit && used >= m.claim_limit, note: m.claim_limit ? `${used}/${m.claim_limit}번` : '' };
+    });
+  }
+  if (!ch) return [];
+  const out = [];
+  const add = (kind, opt, via) => ((opt && opt.config && opt.config.abilities) || []).forEach(a => {
+    if (via && !via.borrow.includes(`${kind}:${opt.code}:${a.code}`)) return;
+    if (a.borrow) {   // 빌리기 능력 → 빌릴 수 있는 능력들을 펼쳐서
+      a.borrow.forEach(ref => { const [k, code] = ref.split(':'); const o = (k === 'trait_a' ? D.WOODS : D.CORES)[code]; if (o) add(k, o, a); });
+      return;
+    }
+    const mon = String(D.eventNow().getMonth() + 1);
+    const pts = a.dice ? null : ((a.points_by_month || {})[mon] ?? a.points ?? 0);
+    if (!pts && !a.coupon && !a.dice) return;   // 운영진 처리 능력
+    out.push({ key: `${kind}:${opt.code}:${a.code}${via ? ':via' : ''}`, kind: 'ability', tk: kind, code: opt.code, ab: a.code,
+      title: `${via ? '🔁 빌리기 · ' : ''}${opt.icon || ''} ${opt.label} ${a.code}. ${a.title}`, desc: a.desc,
+      reward: a.coupon ? `🍺 +${a.coupon}` : a.dice ? '🎲 0~3' : `+${pts}`, needStat: !a.coupon, note: a.monthly_max ? `월 ${a.monthly_max}번` : '' });
+  });
+  add('trait_a', D.WOODS[ch.trait_a]); add('trait_b', D.CORES[ch.trait_b]);
+  return out;
+}
+function renderInject() {
+  const c = D.context(), list = options(c);
+  document.querySelectorAll('#injTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === injTab));
+  if (!list.find(o => o.key === injPick && !o.disabled)) injPick = (list.find(o => !o.disabled) || {}).key || null;
+  document.getElementById('injList').innerHTML = list.length ? list.map(o => `<button class="opt ${o.key === injPick ? 'on' : ''}" data-k="${esc(o.key)}" ${o.disabled ? 'disabled' : ''}>
+    <span class="t">${esc(o.title)}<em>${esc(o.reward)}</em></span><small>${esc(o.desc || '')}${o.note ? ' · ' + esc(o.note) : ''}</small></button>`).join('')
+    : `<div class="empty">${injTab === 'sub' ? '지금 열린 서브미션이 없어요' : '지팡이 목재·심재가 정해지면 능력을 쓸 수 있어요'}</div>`;
+  const o = list.find(x => x.key === injPick);
+  document.getElementById('injStatF').hidden = !(o && o.needStat);
+  document.getElementById('injGo').disabled = !o;
+}
+function openInject() {
+  const c = D.context();
+  if (!c.team) return HW.toast('기숙사 배정 후 쓸 수 있어요', 'err');
+  const cap = (D.db.event.settings.stats || {}).ability_monthly_cap;
+  document.getElementById('injSub').textContent = `서브미션 보상과 지팡이 능력 점수를 내 지팡이에 넣어요${cap ? ` · 지팡이 능력은 한 달 ${cap}점까지 (이번 달 ${monthAbility(c)}점)` : ''}`;
+  document.getElementById('injStat').innerHTML = KEYS.map(k => `<option value="${k}">${D.STATS[k].icon || ''} ${esc(D.STATS[k].label)}</option>`).join('');
+  document.getElementById('injMemo').value = '';
+  renderInject(); HW.openModal('injModal');
+}
+document.getElementById('injTabs').onclick = e => { const b = e.target.closest('button'); if (b) { injTab = b.dataset.t; injPick = null; renderInject(); } };
+document.getElementById('injList').onclick = e => { const b = e.target.closest('.opt'); if (b && !b.disabled) { injPick = b.dataset.k; renderInject(); } };
+document.getElementById('injGo').onclick = async e => {
+  const c = D.context(), o = options(c).find(x => x.key === injPick); if (!o) return;
+  const stat = o.needStat ? document.getElementById('injStat').value : null, memo = document.getElementById('injMemo').value.trim();
+  await HW.run(e.currentTarget, () => o.kind === 'mission' ? D.claimMission(o.m.mission_id, stat, memo) : D.claimAbility(o.tk, o.code, o.ab, stat, memo), '💉 주입 완료!');
+  HW.closeModal('injModal');
+  await D.refresh(); await load();
+};
+
+(async () => {
+  if (!(await D.start())) return;
+  KEYS = Object.keys(D.STATS);
+  KEYS.forEach(k => sortSel.insertAdjacentHTML('beforeend', `<option value="${k}">${D.STATS[k].icon || ''} ${esc(D.STATS[k].label)}순</option>`));
+  D.db.teams.forEach(t => teamSel.insertAdjacentHTML('beforeend', `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`));
+  await load();
+})();
 </script>
 </body>
 </html>

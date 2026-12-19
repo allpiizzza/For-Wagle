@@ -21,6 +21,7 @@
   @media (max-width: 640px) { .slots { grid-template-columns: repeat(4, 1fr); } }
   .slot { min-height: 58px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 700; font-size: 15px; }
   .slot small { font-size: 11.5px; font-weight: 600; color: var(--ink-3); min-height: 15px; }
+  .slot:disabled { opacity: .38; cursor: not-allowed; }
   .slot.has small { color: var(--accent-ink); }
   .slot.pair { background: var(--ok-soft); border-color: rgba(74,222,128,.5); }
   .slot.pair small { color: var(--ok); }
@@ -53,11 +54,11 @@
     <div class="rules">
       <span>👥 같은 시간 · 같은 팀 2명↑ → 🍺 +1</span>
       <span>🔥 불사조 심은 혼자도 인정 (월 3회)</span>
-      <span>⏰ 1시간 단위</span>
+      <span>⏰ 1시간 단위 · 지난 48시간까지 입력</span>
     </div>
   </header>
 
-  <div class="bar"><div class="me" id="me"></div></div>
+  <div class="bar"><div class="me" id="me"></div><span class="spacer"></span><span id="fx"></span></div>
 
   <section class="panel">
     <div class="panel-head"><div><h2>✋ 프리덤 참여하기</h2><div class="sub">시간을 여러 개 눌러서 한 번에 참여할 수 있어요. 다시 누르면 선택이 풀려요</div></div></div>
@@ -83,109 +84,145 @@
       <div class="stats" id="stats"></div>
     </section>
   </div>
-  <p class="mock-note">🧪 목업 데이터로 동작 중 (Supabase 연결 전)</p>
 </div>
 
 <div class="mobile-cta">
   <button class="btn btn-primary joinBtn" onclick="join(false)"></button>
-  <button class="btn btn-phoenix phoenixBtn" onclick="join(true)"></button>
-</div>
-
+  <button class="btn<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, { esc } = HW;
 const pad = n => String(n).padStart(2, '0');
+const TZ = '+09:00';   // 이벤트 시간대 (Asia/Seoul, 서머타임 없음)
 const dayInput = document.getElementById('day');
+const kstNow = () => D.eventNow();
 const toDateStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-dayInput.value = toDateStr(new Date());
-const picked = new Set([new Date().getHours()]);   // 선택한 시간 (여러 개)
-const slotIso = h => { const d = new Date(dayInput.value + 'T00:00'); d.setHours(h, 0, 0, 0); return d.toISOString(); };
-const sameDay = iso => toDateStr(new Date(iso)) === dayInput.value;
-function phoenixUsed(memberId) {
-  const now = new Date();
-  return D.db.members_freedom.filter(f => f.member_id === memberId && f.is_phoenix && new Date(f.slot).getMonth() === now.getMonth() && new Date(f.slot).getFullYear() === now.getFullYear()).length;
+let picked = new Set(), dayRows = [], monthRows = [], monthBeer = 0;
+const slotIso = h => new Date(`${dayInput.value}T${pad(h)}:00:00${TZ}`).toISOString();
+const sameSlot = (a, b) => new Date(a).getTime() === new Date(b).getTime();
+function slotState(h) {   // 입력 가능 여부
+  const t = new Date(slotIso(h)).getTime(), now = Date.now();
+  if (t > now) return 'future';
+  if (t < now - 48 * 3600e3) return 'old';
+  return 'ok';
+}
+async function load() {
+  const c = D.context();
+  const start = new Date(`${dayInput.value}T00:00:00${TZ}`), end = new Date(start.getTime() + 864e5);
+  const n = kstNow(), ms = new Date(`${n.getFullYear()}-${pad(n.getMonth() + 1)}-01T00:00:00${TZ}`), me = new Date(ms); me.setMonth(me.getMonth() + 1);
+  const [day, month, logs] = await Promise.all([
+    D.fetchCheckins(start.toISOString(), end.toISOString()),
+    D.fetchCheckins(ms.toISOString(), me.toISOString()),
+    c.team ? D.fetchLogs({ teamId: c.team.team_id, limit: 1000 }) : [],
+  ]);
+  dayRows = day; monthRows = month;
+  monthBeer = logs.filter(h => h.activity_code === 'checkin' && new Date(h.created_at) >= ms).reduce((s, h) => s + h.coupon_delta, 0);
+  render();
+}
+function soloInfo(c) {
+  const solo = ((D.db.event.settings.checkin || {}).solo) || null;
+  const ch = D.character(c.member.member_id);
+  const has = solo && ch && ((solo.kind === 'trait_b' && ch.trait_b === solo.code) || (solo.kind === 'trait_a' && ch.trait_a === solo.code));
+  const used = monthRows.filter(f => f.member_id === c.member.member_id && f.is_solo).length;
+  return { has: !!has, used, limit: solo ? solo.monthly_limit || 3 : 0 };
 }
 function render() {
   const c = D.context();
-  const wand = c.team ? D.wandStats(c.member.member_id).wand : null;
-  const core = wand ? D.CORES[wand.core] : null;
-  const isPhoenix = wand && wand.core === 'phoenix';
+  const ch = c.team ? D.character(c.member.member_id) : null;
+  const core = ch && ch.trait_b ? D.CORES[ch.trait_b] : null;
   document.getElementById('me').innerHTML = c.team
     ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span><div><div class="who">${esc(c.member.name)}</div>
-       <div class="sub">${esc(c.team.name)} · 지팡이 심: ${core ? core.icon + ' ' + core.label : wand.core}</div></div>`
-    : `<div><div class="who">${esc(c.member.name)}</div><div class="sub">팀 배정 전</div></div>`;
+       <div class="sub">${esc(c.team.name)} · 심재: ${core ? core.icon + ' ' + esc(core.label) : '아직 없음'}</div></div>`
+    : `<div><div class="who">${esc(c.member.name)}</div><div class="sub">기숙사 배정 전</div></div>`;
+  const block = c.team ? [...D.activeEffects({ teamId: c.team.team_id, code: 'checkin_block' }), ...D.activeEffects({ memberId: c.member.member_id, code: 'checkin_block' })] : [];
+  const dbl = c.team ? D.activeEffects({ teamId: c.team.team_id, code: 'checkin_double' }) : [];
+  document.getElementById('fx').innerHTML = (block.length ? `<span class="tag bad">🌑 ${esc(block[0].note || '봉인')} · ${HW.fmtTime(block[0].ends_at)}까지 인증 봉인</span> ` : '')
+    + (dbl.length ? `<span class="tag gold">✨ ${esc(dbl[0].note || '2배')} · 오늘 프리덤 쿠폰 2배</span>` : '');
 
-  const day = D.db.members_freedom.filter(f => sameDay(f.slot));
   document.getElementById('slots').innerHTML = Array.from({ length: 24 }, (_, h) => {
-    const inSlot = day.filter(f => f.slot === slotIso(h));
+    const inSlot = dayRows.filter(f => sameSlot(f.slot, slotIso(h)));
     const ours = c.team ? inSlot.filter(f => f.team_id === c.team.team_id) : [];
     const joined = inSlot.some(f => f.member_id === c.member.member_id);
-    const cls = ['slot', inSlot.length && 'has', ours.length >= 2 && 'pair', joined && 'joined', picked.has(h) && 'active'].filter(Boolean).join(' ');
-    return `<button class="${cls}" data-h="${h}">${pad(h)}시<small>${ours.length ? '우리 ' + ours.length + '명' : inSlot.length ? '전체 ' + inSlot.length + '명' : ''}</small></button>`;
+    const st = slotState(h);
+    const pair = ours.filter(f => !f.is_solo).length >= 2 || ours.some(f => f.is_solo);
+    const cls = ['slot', inSlot.length && 'has', pair && 'pair', joined && 'joined', picked.has(h) && 'active'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-h="${h}" ${st !== 'ok' && !joined ? 'disabled' : ''}>${pad(h)}시<small>${ours.length ? '우리 ' + ours.length + '명' : inSlot.length ? '전체 ' + inSlot.length + '명' : ''}</small></button>`;
   }).join('');
 
   const hours = [...picked].sort((a, b) => a - b);
-  const todo = hours.filter(h => !day.some(f => f.slot === slotIso(h) && f.member_id === c.member.member_id));
+  const todo = hours.filter(h => slotState(h) === 'ok' && !dayRows.some(f => sameSlot(f.slot, slotIso(h)) && f.member_id === c.member.member_id));
   document.getElementById('pickInfo').innerHTML = hours.length
-    ? `<b>${hours.length}개 선택</b>${todo.length < hours.length ? ` <span class="note">(이미 참여 ${hours.length - todo.length}개는 빼고 들어가요)</span>` : ''}<div class="picked-list">` +
+    ? `<b>${todo.length}개 시간에 참여</b>${todo.length < hours.length ? ` <span class="note">(이미 참여했거나 입력할 수 없는 ${hours.length - todo.length}개는 빼요)</span>` : ''}<div class="picked-list">` +
       hours.map(h => {
-        const mates = c.team ? day.filter(f => f.slot === slotIso(h) && f.team_id === c.team.team_id).map(f => D.member(f.member_id).name) : [];
-        return `<div><b>${pad(h)}:00</b> · ${mates.length ? '우리 팀 ' + mates.map(esc).join(', ') : '<span class="note">아직 우리 팀 없음</span>'}</div>`;
+        const mates = c.team ? dayRows.filter(f => sameSlot(f.slot, slotIso(h)) && f.team_id === c.team.team_id).map(f => D.member(f.member_id).name) : [];
+        return `<div><b>${pad(h)}:00</b> · ${mates.length ? '우리 기숙사 ' + mates.map(esc).join(', ') : '<span class="note">아직 우리 기숙사 없음</span>'}</div>`;
       }).join('') + '</div>'
     : '<b>시간을 골라주세요</b><br><span class="note">위 시간 칸을 여러 개 눌러도 돼요</span>';
-  document.querySelectorAll('.joinBtn').forEach(b => { b.disabled = !todo.length; b.textContent = todo.length > 1 ? `📖 ${todo.length}개 시간에 참여` : '📖 참여하기'; });
-  const used = phoenixUsed(c.member.member_id), left = 3 - used;
-  document.querySelectorAll('.phoenixBtn').forEach(b => { b.hidden = !isPhoenix; b.style.display = isPhoenix ? '' : 'none'; b.disabled = !todo.length || todo.length > left; b.textContent = `🔥 혼자 인정 (${used}/3)`; });
+  document.querySelectorAll('.joinBtn').forEach(b => { b.disabled = !todo.length || !c.team || block.length > 0; b.textContent = todo.length > 1 ? `📖 ${todo.length}개 시간에 참여` : '📖 참여하기'; });
+  const si = soloInfo(c), left = si.limit - si.used;
+  document.querySelectorAll('.phoenixBtn').forEach(b => { b.hidden = !si.has; b.style.display = si.has ? '' : 'none'; b.disabled = !todo.length || todo.length > left || block.length > 0; b.textContent = `🔥 혼자 인정 (${si.used}/${si.limit})`; });
 
-  const now = new Date(), inMonth = f => new Date(f.slot).getMonth() === now.getMonth();
-  const my = D.db.members_freedom.filter(f => f.member_id === c.member.member_id && inMonth(f)).length;
-  const team = c.team ? D.db.members_freedom.filter(f => f.team_id === c.team.team_id && inMonth(f)).length : 0;
-  const beer = c.team ? D.db.teams_activity_history.filter(h => h.team_id === c.team.team_id && h.activity === 'freedom' && new Date(h.created_at).getMonth() === now.getMonth()).length : 0;
+  const my = monthRows.filter(f => f.member_id === c.member.member_id).length;
+  const team = c.team ? monthRows.filter(f => f.team_id === c.team.team_id).length : 0;
   document.getElementById('stats').innerHTML = `
-    <div class="stat"><b>${my}</b><span>내 프리덤</span></div>
-    <div class="stat"><b>${team}</b><span>우리 팀 참여</span></div>
-    <div class="stat"><b>🍺 ${beer}</b><span>프리덤으로 받은 쿠폰</span></div>
-    <div class="stat"><b>${isPhoenix ? used + '/3' : '—'}</b><span>불사조 혼자 인정</span></div>`;
+    <div class="stat"><b>${my}</b><span>내 프리덤 (이번 달)</span></div>
+    <div class="stat"><b>${team}</b><span>우리 기숙사 참여</span></div>
+    <div class="stat"><b>🍺 ${monthBeer}</b><span>프리덤으로 받은 쿠폰</span></div>
+    <div class="stat"><b>${si.has ? si.used + '/' + si.limit : '—'}</b><span>불사조 혼자 인정</span></div>`;
 
   const bySlot = {};
-  day.forEach(f => (bySlot[f.slot] = bySlot[f.slot] || []).push(f));
+  dayRows.forEach(f => (bySlot[new Date(f.slot).toISOString()] = bySlot[new Date(f.slot).toISOString()] || []).push(f));
   const keys = Object.keys(bySlot).sort();
   document.getElementById('timeline').innerHTML = keys.length ? keys.map(k => {
     const fs = bySlot[k];
     let rewarded = 0;
     const teams = D.db.teams.map(t => {
       const ms = fs.filter(f => f.team_id === t.team_id); if (!ms.length) return '';
-      const ok = ms.length >= 2 || ms.some(f => f.is_phoenix); if (ok) rewarded++;
-      return `<span class="tag ${ok ? 'ok' : ''}">${t.icon} ${ms.map(f => esc(D.member(f.member_id).name) + (f.is_phoenix ? '🔥' : '')).join(', ')}</span>`;
+      const ok = ms.filter(f => !f.is_solo).length >= 2 || ms.some(f => f.is_solo); if (ok) rewarded++;
+      return `<span class="tag ${ok ? 'ok' : ''}">${t.icon} ${ms.map(f => esc(D.member(f.member_id).name) + (f.is_solo ? '🔥' : '')).join(', ')}</span>`;
     }).join('');
-    return `<div class="row"><span class="time">${pad(new Date(k).getHours())}시</span><div class="main teams">${teams}</div><div class="right">${rewarded ? `<span class="amount plus">🍺 ${rewarded}팀</span>` : ''}</div></div>`;
+    const mine = fs.find(f => f.member_id === c.member.member_id && Date.now() - new Date(f.created_at) < 30 * 60e3);
+    return `<div class="row"><span class="time">${pad(+new Date(k).toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hour12: false }) % 24)}시</span><div class="main teams">${teams}
+      ${mine ? `<button class="btn btn-sm" style="margin-left:6px" onclick="undo(${mine.id}, this)">내 참여 취소</button>` : ''}</div><div class="right">${rewarded ? `<span class="amount plus">🍺 ${rewarded}기숙사</span>` : ''}</div></div>`;
   }).join('') : '<div class="empty">이 날은 아직 아무도 없어요 🌙</div>';
 }
 document.getElementById('slots').addEventListener('click', e => {
-  const b = e.target.closest('.slot'); if (!b) return;
+  const b = e.target.closest('.slot'); if (!b || b.disabled) return;
   const h = +b.dataset.h; picked.has(h) ? picked.delete(h) : picked.add(h); render();
 });
 document.getElementById('clearPick').onclick = () => { picked.clear(); render(); };
-dayInput.addEventListener('change', () => { picked.clear(); render(); });
-function join(isPhoenix) {
+dayInput.addEventListener('change', async () => { picked.clear(); await load(); });
+async function join(solo) {
   const c = D.context();
-  if (!c.team) return HW.toast('팀 배정 후 참여할 수 있어요', 'err');
+  if (!c.team) return HW.toast('기숙사 배정 후 참여할 수 있어요', 'err');
   const hours = [...picked].sort((a, b) => a - b)
-    .filter(h => !D.db.members_freedom.some(f => f.slot === slotIso(h) && f.member_id === c.member.member_id));
+    .filter(h => slotState(h) === 'ok' && !dayRows.some(f => sameSlot(f.slot, slotIso(h)) && f.member_id === c.member.member_id));
   if (!hours.length) return HW.toast('참여할 시간을 골라주세요', 'err');
-  if (isPhoenix && hours.length > 3 - phoenixUsed(c.member.member_id)) return HW.toast(`불사조 혼자 인정은 이번 달 ${3 - phoenixUsed(c.member.member_id)}번 남았어요`, 'err');
-  let ok = 0, beer = 0;
-  for (const h of hours) {
-    try { const r = D.addFreedom({ member_id: c.member.member_id, slot: slotIso(h), is_phoenix: isPhoenix }); ok++; if (r.rewarded) beer++; }
-    catch (e) { HW.toast(`${pad(h)}시: ${e.message}`, 'err'); }
-  }
-  if (ok) HW.toast(`${ok}개 시간 참여 완료` + (beer ? ` · 🍺 +${beer} 적립!` : ' · 같은 시간에 팀원이 오면 +1이에요'), 'ok');
+  const btns = document.querySelectorAll(solo ? '.phoenixBtn' : '.joinBtn');
+  btns.forEach(b => b.disabled = true);
+  try {
+    const res = await D.checkIn(hours.map(slotIso), solo);
+    const ok = res.filter(r => r.ok), beer = ok.reduce((s, r) => s + (r.rewarded || 0), 0), bad = res.filter(r => !r.ok);
+    if (ok.length) HW.toast(`${ok.length}개 시간 참여 완료` + (beer ? ` · 🍺 +${beer} 적립!` : ' · 같은 시간에 기숙사원이 오면 +1이에요'), 'ok');
+    bad.forEach(r => HW.toast(`${pad(+new Date(r.slot).toLocaleString('en-US', { timeZone: 'Asia/Seoul', hour: 'numeric', hour12: false }) % 24)}시: ${r.reason}`, 'err'));
+  } catch (e) { HW.toast(e.message, 'err'); }
   picked.clear();
-  render();
+  await D.refresh(); await load();
 }
-window.addEventListener('storage', render);
-render();
+async function undo(id, btn) {
+  if (!confirm('이 시간 참여를 취소할까요? 짝이 깨지면 받은 쿠폰도 취소돼요')) return;
+  await HW.run(btn, () => D.cancelCheckin(id, '본인 취소'), '취소했어요');
+  await D.refresh(); await load();
+}
+(async () => {
+  if (!(await D.start())) return;
+  const n = kstNow(); dayInput.value = toDateStr(n); dayInput.max = toDateStr(n);
+  const y = new Date(n.getTime() - 2 * 864e5); dayInput.min = toDateStr(y);
+  picked = new Set([n.getHours()]);
+  await load();
+})();
 </script>
 </body>
 </html>

@@ -24,6 +24,11 @@
   @media (max-width: 720px) { .tbl td:last-child { justify-content: flex-end; } }
   .wthumb { width: 56px; height: 56px; border-radius: 12px; background: var(--surface-2) center/cover; border: 1px solid var(--line); display: grid; place-items: center; font-size: 24px; flex: none; }
   .w_img { min-width: 200px; }
+  .tbl .input { min-height: 36px; }
+  .canceled td { opacity: .45; text-decoration: line-through; }
+  .help { font-size: 13px; color: var(--ink-3); margin: 4px 0 12px; line-height: 1.55; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  textarea.mono { font-family: ui-monospace, monospace; font-size: 12.5px; min-height: 70px; }
 </style>
 </head>
 <body>
@@ -33,193 +38,355 @@
     <span class="hero-emoji">🗝️</span>
     <span class="eyebrow">Admin</span>
     <h1>🗝️ 호그와트 관리실</h1>
-    <p class="lead">퀘스트 · 아이템 · 쿠폰 · 팀 배정을 관리해요</p>
+    <p class="lead">입학 승인 · 기숙사 배정 · 미션 · 아이템 · 쿠폰 · 판정을 관리해요</p>
   </header>
 
   <div class="bar"><div class="me" id="who"></div></div>
 
   <section class="panel locked" id="locked" hidden>
     <div class="ic">🔒</div><h2>관리자만 들어올 수 있어요</h2>
-    <p class="note">전체 관리자 · 이벤트 관리자 · 팀 관리자(7학년)만 볼 수 있어요.</p>
+    <p class="note">모임 관리자 · 운영진 · 이 이벤트의 이벤트팀만 볼 수 있어요.</p>
   </section>
 
   <div id="app" hidden>
-    <div class="chips scroll" id="tabs" style="margin-bottom:14px">
-      <button class="chip on" data-tab="quest">📜 퀘스트</button>
-      <button class="chip" data-tab="item">🎁 아이템</button>
-      <button class="chip" data-tab="coupon">🍺 쿠폰 · 감점</button>
-      <button class="chip" data-tab="wand">🪄 지팡이</button>
-      <button class="chip" data-tab="member">👥 팀 배정 · 권한</button>
+    <div class="chips scroll" id="tabs" style="margin-bottom:14px"></div>
+
+    <!-- 멤버 · 입학 승인 -->
+    <div data-pane="member" hidden>
+      <section class="panel">
+        <div class="panel-head"><div><h2>📨 입학 신청</h2><div class="sub">구글 로그인 계정을 와글 멤버와 연결해요</div></div></div>
+        <table class="tbl"><thead><tr><th>신청자</th><th>고른 멤버</th><th>연결할 멤버</th><th>상태</th><th></th></tr></thead><tbody id="rqBody"></tbody></table>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><h2>👥 와글 멤버</h2><div class="sub">이벤트와 상관없는 전체 명단 · 모임 역할은 관리자만 바꿀 수 있어요</div></div>
+          <div class="actions"><button class="btn btn-primary" onclick="addMember()">+ 멤버 추가</button></div></div>
+        <table class="tbl"><thead><tr><th>이름</th><th>닉네임</th><th>로그인</th><th>모임 역할</th><th>상태</th><th></th></tr></thead><tbody id="mBody"></tbody></table>
+      </section>
     </div>
 
-    <section class="panel" data-pane="quest">
-      <div class="panel-head">
-        <div><h2>퀘스트</h2><div class="sub">메인은 한 달 운영, 서브·지팡이는 팀원이 출석에서 골라 입력해요</div></div>
-        <div class="actions">
-          <select class="input" id="qType" onchange="renderQuests()" style="width:auto"><option value="">전체 종류</option><option value="main">메인</option><option value="sub">서브</option><option value="wand">지팡이</option></select>
-          <select class="input" id="qMonth" onchange="renderQuests()" style="width:auto"><option value="">전체 월</option></select>
-          <button class="btn btn-primary" onclick="editQuest()">+ 추가</button>
-        </div>
-      </div>
-      <table class="tbl"><thead><tr><th>종류</th><th>월</th><th>제목</th><th>보상</th><th>상태</th><th></th></tr></thead><tbody id="qBody"></tbody></table>
+    <!-- 기숙사 배정 · 지팡이 -->
+    <section class="panel" data-pane="assign" hidden>
+      <div class="panel-head"><div><h2>🏰 기숙사 배정 · 지팡이</h2><div class="sub">뽑기 결과를 넣어요. 배정하면 빈 지팡이가 자동으로 생겨요. 학년은 기숙사 안에서 겹칠 수 없어요</div></div></div>
+      <table class="tbl"><thead><tr><th>멤버</th><th>기숙사</th><th>학년</th><th>이벤트 역할</th><th>목재</th><th>심재</th><th>지팡이 이름 · 이미지</th><th></th></tr></thead><tbody id="aBody"></tbody></table>
     </section>
 
+    <!-- 미션 -->
+    <section class="panel" data-pane="mission" hidden>
+      <div class="panel-head">
+        <div><h2>📜 미션</h2><div class="sub">메인 = 기숙사 보상(여기서 지급) · 서브 = 참가자가 지팡이 페이지에서 직접 받기 · 보드판 = 체스판 완독 미션</div></div>
+        <div class="actions">
+          <select class="input" id="qType" onchange="renderMissions()" style="width:auto"><option value="">전체 종류</option><option value="main">메인</option><option value="sub">서브</option><option value="board">보드판</option></select>
+          <button class="btn btn-primary" onclick="editMission()">+ 추가</button>
+        </div>
+      </div>
+      <table class="tbl"><thead><tr><th>종류</th><th>코드·월</th><th>제목</th><th>보상</th><th>상태</th><th></th></tr></thead><tbody id="qBody"></tbody></table>
+    </section>
+
+    <!-- 아이템 -->
     <section class="panel" data-pane="item" hidden>
       <div class="panel-head">
-        <div><h2>아이템</h2><div class="sub">장난감은 1회용 · 비밀, 증표는 영구 · 공개. '지급'은 쿠폰 없이 팀 금고에 넣어요</div></div>
+        <div><h2>🎁 아이템</h2><div class="sub">장난감은 1회용 · 비밀, 증표는 영구 · 공개. '지급'은 쿠폰 없이 기숙사 금고에 넣어요</div></div>
         <div class="actions"><button class="btn btn-primary" onclick="editItem()">+ 추가</button></div>
       </div>
       <table class="tbl"><thead><tr><th>종류</th><th>분류</th><th>이름</th><th>가격</th><th>판매</th><th>한정</th><th></th></tr></thead><tbody id="iBody"></tbody></table>
     </section>
 
+    <!-- 쿠폰 · 감점 · 능력치 -->
     <div data-pane="coupon" hidden>
       <section class="panel">
-        <div class="panel-head"><div><h2>팀별 쿠폰</h2><div class="sub">더하기 · 빼기는 '관리자 조정'으로 장부에 남아요</div></div></div>
+        <div class="panel-head"><div><h2>기숙사별 쿠폰</h2><div class="sub">더하기 · 빼기는 '관리자 조정'으로 장부에 남아요</div></div></div>
         <div class="teams4" id="cTeams"></div>
       </section>
+      <div class="grid2">
+        <section class="panel">
+          <div class="panel-head"><h2>감점 · 대리 입력</h2></div>
+          <div class="field"><label for="pMember">참가자</label><select id="pMember"></select></div>
+          <div class="field"><label for="pAct">항목</label><select id="pAct"></select></div>
+          <div class="field"><label for="pMemo">메모</label><input id="pMemo" placeholder="예: 오프 모임 일회용 컵"></div>
+          <div class="modal-actions" style="margin-top:0"><button class="btn btn-primary" id="pGo">기록</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>능력치 직접 지급</h2></div>
+          <p class="help">결투 클럽 순위 보상처럼 사람마다 점수가 다를 때 써요.</p>
+          <div class="field"><label for="sMember">참가자</label><select id="sMember"></select></div>
+          <div class="form-grid"><div class="field"><label for="sStat">능력치</label><select id="sStat"></select></div>
+            <div class="field"><label for="sVal">점수 (빼려면 음수)</label><input id="sVal" type="number" value="1"></div></div>
+          <div class="field"><label for="sMemo">사유</label><input id="sMemo" placeholder="예: 2월 결투 클럽 1등"></div>
+          <div class="modal-actions" style="margin-top:0"><button class="btn btn-primary" id="sGo">지급</button></div>
+        </section>
+      </div>
       <section class="panel">
-        <div class="panel-head"><h2>감점 입력</h2></div>
-        <div class="form-grid">
-          <div class="field"><label for="pMember">팀원</label><select id="pMember"></select></div>
-          <div class="field"><label for="pAct">감점 종류</label><select id="pAct"></select></div>
-          <div class="field full"><label for="pMemo">메모</label><input id="pMemo" placeholder="예: 오프 모임 일회용 컵"></div>
-        </div>
-        <div class="modal-actions" style="margin-top:0"><button class="btn btn-primary" onclick="submitPenalty()">감점 기록</button></div>
+        <div class="panel-head"><div><h2>최근 장부</h2><div class="sub">잘못된 기록은 취소하면 합계에서 빠져요 (안 쓴 구매는 환불 + 금고에서 빠짐)</div></div></div>
+        <table class="tbl"><thead><tr><th>시각</th><th>기숙사 · 사람</th><th>내용</th><th>변화</th><th></th></tr></thead><tbody id="lBody"></tbody></table>
       </section>
     </div>
 
-    <section class="panel" data-pane="wand" hidden>
-      <div class="panel-head"><div><h2>지팡이 이미지</h2><div class="sub">이미지를 <b>hogwart/assets/wand/</b> 폴더에 넣고 경로를 적거나, 이미지 주소(URL)를 붙여넣으세요</div></div></div>
-      <table class="tbl"><thead><tr><th>이미지</th><th>주인</th><th>지팡이 이름</th><th>이미지 경로</th><th></th></tr></thead><tbody id="wBody"></tbody></table>
-    </section>
-
-    <section class="panel" data-pane="member" hidden>
-      <div class="panel-head"><div><h2>팀 배정 · 학년 · 권한</h2><div class="sub">학년은 팀을 정한 뒤 한 번 뽑아 고정해요. 모임 권한은 전체 관리자만 바꿀 수 있어요</div></div></div>
-      <table class="tbl"><thead><tr><th>이름</th><th>팀</th><th>학년</th><th>이벤트 역할</th><th>모임 권한</th><th></th></tr></thead><tbody id="mBody"></tbody></table>
-    </section>
+    <!-- 판정 · 효과 · 운영 -->
+    <div data-pane="judge" hidden>
+      <section class="panel">
+        <div class="panel-head"><div><h2>⚔️ 사용된 아이템 판정</h2><div class="sub">방해 아이템이 성공하면 '성공'으로. 설정된 보너스(슬리데린 공격 성공 → 기본마력 +1)가 자동 지급돼요</div></div></div>
+        <table class="tbl"><thead><tr><th>시각</th><th>쓴 기숙사</th><th>아이템</th><th>대상 · 메모</th><th>판정</th></tr></thead><tbody id="uBody"></tbody></table>
+      </section>
+      <div class="grid2">
+        <section class="panel">
+          <div class="panel-head"><h2>🌀 상태 효과 걸기</h2></div>
+          <p class="help">석화 · 디멘터처럼 운영진이 거는 효과예요. '프리덤 봉인'은 그 동안 프리덤 입력을 막아요.</p>
+          <div class="field"><label for="eCode">효과</label><select id="eCode"><option value="petrified">🗿 석화</option><option value="dementor">👻 디멘터</option><option value="checkin_block">🌑 프리덤 봉인</option><option value="checkin_double">✨ 프리덤 쿠폰 2배</option><option value="immune">🛡️ 면역</option></select></div>
+          <div class="field"><label for="eTarget">대상</label><select id="eTarget"></select></div>
+          <div class="form-grid"><div class="field"><label for="eMin">지속 (분, 비우면 풀 때까지)</label><input id="eMin" type="number" min="1"></div>
+            <div class="field"><label for="eNote">메모</label><input id="eNote"></div></div>
+          <div class="modal-actions" style="margin-top:0"><button class="btn btn-primary" id="eGo">걸기</button></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>지금 걸린 효과</h2></div>
+          <div class="rows" id="fxList"></div>
+        </section>
+      </div>
+      <div class="grid2">
+        <section class="panel">
+          <div class="panel-head"><h2>🎪 가게 운영</h2></div>
+          <label class="check"><input type="checkbox" id="forceOpen"> 오늘 요일과 상관없이 가게 열기 (특별 영업)</label>
+          <p class="help" id="shopHelp"></p>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>♟️ 체스판 점령 취소</h2></div>
+          <div class="rows" id="capList"></div>
+        </section>
+      </div>
+    </div>
   </div>
-  <p class="mock-note">🧪 목업 데이터로 동작 중 (Supabase 연결 전)</p>
 </div>
 
-<div class="hw-modal" id="questModal"><div class="hw-modal-box">
-  <button class="hw-modal-x" data-close="questModal">✕</button>
-  <h3 class="modal-title" id="qmTitle">퀘스트</h3><p class="modal-sub">팀원이 출석할 때 이 목록에서 골라요</p>
+<div class="hw-modal" id="missionModal"><div class="hw-modal-box">
+  <button class="hw-modal-x" data-close="missionModal">✕</button>
+  <h3 class="modal-title" id="qmTitle">미션</h3>
   <div class="form-grid">
-    <div class="field"><label for="f_type">종류</label><select id="f_type"><option value="main">메인</option><option value="sub">서브</option><option value="wand">지팡이</option></select></div>
+    <div class="field"><label for="f_type">종류</label><select id="f_type"><option value="main">메인 (기숙사 보상)</option><option value="sub">서브 (지팡이 능력치)</option><option value="board">보드판 (체스판)</option></select></div>
+    <div class="field"><label for="f_scope">대상</label><select id="f_scope"><option value="member">개인</option><option value="team">기숙사 팀</option></select></div>
+    <div class="field"><label for="f_code">코드 (번호)</label><input id="f_code" placeholder="예: 44"></div>
     <div class="field"><label for="f_month">월</label><input id="f_month" type="number" min="1" max="12"></div>
     <div class="field full"><label for="f_title">제목</label><input id="f_title"></div>
     <div class="field full"><label for="f_desc">설명</label><textarea id="f_desc"></textarea></div>
-    <div class="field"><label for="f_rkind">보상 종류</label><select id="f_rkind" onchange="syncReward()"><option value="none">없음</option><option value="coupon">쿠폰</option><option value="stat">능력치</option><option value="item">아이템</option></select></div>
+    <div class="field"><label for="f_rkind">보상 종류</label><select id="f_rkind" onchange="syncReward()"><option value="none">없음</option><option value="coupon">쿠폰 (기숙사)</option><option value="stat">능력치 (개인)</option><option value="item">아이템 (기숙사 금고)</option></select></div>
     <div class="field" id="w_rstat"><label for="f_rstat">능력치</label><select id="f_rstat"></select></div>
     <div class="field" id="w_rval"><label for="f_rval">보상 값</label><input id="f_rval" type="number"></div>
     <div class="field" id="w_ritem"><label for="f_ritem">보상 아이템</label><select id="f_ritem"></select></div>
-    <label class="check full"><input id="f_active" type="checkbox"> 사용 중</label>
+    <div class="field"><label for="f_limit">받을 수 있는 횟수 (비우면 무제한)</label><input id="f_limit" type="number" min="1"></div>
+    <label class="check full"><input id="f_active" type="checkbox"> 사용 중 (꺼두면 참가자에게 안 보이고 못 받음)</label>
   </div>
-  <div class="modal-actions"><button class="btn" data-close="questModal">취소</button><button class="btn btn-primary" onclick="saveQuest()">저장</button></div>
+  <div class="modal-actions"><button class="btn" data-close="missionModal">취소</button><button class="btn btn-primary" id="qSave">저장</button></div>
+</div></div>
+
+<div class="hw-modal" id="awardModal"><div class="hw-modal-box">
+  <button class="hw-modal-x" data-close="awardModal">✕</button>
+  <h3 class="modal-title" id="awTitle">미션 보상 지급</h3><p class="modal-sub" id="awSub"></p>
+  <div class="field"><label for="awTeam">받을 기숙사</label><select id="awTeam"></select></div>
+  <div class="field" id="awMemF"><label for="awMem">받을 사람 (능력치 보상)</label><select id="awMem"></select></div>
+  <div class="field" id="awStatF"><label for="awStat">능력치</label><select id="awStat"></select></div>
+  <div class="field"><label for="awMemo">메모</label><input id="awMemo"></div>
+  <div class="modal-actions"><button class="btn" data-close="awardModal">취소</button><button class="btn btn-primary" id="awGo">지급</button></div>
 </div></div>
 
 <div class="hw-modal" id="itemModal"><div class="hw-modal-box">
   <button class="hw-modal-x" data-close="itemModal">✕</button>
-  <h3 class="modal-title" id="imTitle">아이템</h3><p class="modal-sub">가격이 없으면 '준비중'으로 보여요</p>
+  <h3 class="modal-title" id="imTitle">아이템</h3><p class="modal-sub">가격이 없거나 판매 기간 밖이면 '준비중'으로 보여요</p>
   <div class="form-grid">
-    <div class="field"><label for="g_kind">종류</label><select id="g_kind"><option value="toy">장난감 (1회용 · 비밀)</option><option value="badge">증표 (영구 · 공개)</option></select></div>
-    <div class="field"><label for="g_cat">분류</label><input id="g_cat" list="catList"><datalist id="catList"></datalist></div>
+    <div class="field"><label for="g_kind">종류</label><select id="g_kind"><option value="consumable">장난감 (1회용 · 비밀)</option><option value="badge">증표 (영구 · 공개)</option></select></div>
+    <div class="field"><label for="g_cat">분류 (가게 구역)</label><input id="g_cat" list="catList"><datalist id="catList"></datalist></div>
     <div class="field"><label for="g_name">이름</label><input id="g_name"></div>
     <div class="field"><label for="g_en">영문 이름</label><input id="g_en"></div>
     <div class="field full"><label for="g_desc">설명</label><textarea id="g_desc"></textarea></div>
     <div class="field"><label for="g_price">가격 (쿠폰)</label><input id="g_price" type="number" min="0"></div>
-    <div class="field"><label for="g_stock">팀별 구매 한도</label><input id="g_stock" type="number" min="1" placeholder="비우면 무제한"></div>
+    <div class="field"><label for="g_stock">전체 한정 수량 (모든 기숙사 합계)</label><input id="g_stock" type="number" min="1" placeholder="비우면 무제한"></div>
+    <div class="field"><label for="g_from">판매 시작</label><input id="g_from" type="datetime-local"></div>
+    <div class="field"><label for="g_to">판매 끝</label><input id="g_to" type="datetime-local"></div>
+    <div class="field"><label for="g_etype">분류</label><select id="g_etype"><option value="">-</option><option value="support">우리 기숙사 도움</option><option value="attack">다른 기숙사 방해</option><option value="defense">방어</option><option value="fun">친목</option><option value="reward">보상 증표</option></select></div>
+    <div class="field"><label for="g_target">사용 대상</label><select id="g_target"><option value="">고르지 않음</option><option value="own_member">우리 기숙사원 1명</option><option value="member">다른 기숙사원 1명</option><option value="team">다른 기숙사 1곳</option><option value="other_teams">다른 기숙사 전체</option><option value="own_team">우리 기숙사 전체</option></select></div>
+    <div class="field full"><label for="g_effect">자동 효과 (JSON, 선택)</label><textarea id="g_effect" class="mono" placeholder='{"effect":"checkin_block","target":"other_teams","minutes":60}'></textarea>
+      <div class="help">effect: checkin_block(프리덤 봉인) · checkin_double(쿠폰 2배, "until":"day_end") · clear(효과 해제, "code":"petrified"). 비우면 사용 기록만 남아요</div></div>
     <div class="field full"><label for="g_img">이미지 경로</label><input id="g_img" placeholder="assets/item/xxx.png"></div>
     <label class="check full"><input id="g_sale" type="checkbox"> 판매 중</label>
   </div>
-  <div class="modal-actions"><button class="btn" data-close="itemModal">취소</button><button class="btn btn-primary" onclick="saveItem()">저장</button></div>
+  <div class="modal-actions"><button class="btn" data-close="itemModal">취소</button><button class="btn btn-primary" id="iSave">저장</button></div>
 </div></div>
 
 <div class="hw-modal" id="grantModal"><div class="hw-modal-box">
   <button class="hw-modal-x" data-close="grantModal">✕</button>
-  <h3 class="modal-title" id="gmTitle">아이템 지급</h3><p class="modal-sub">쿠폰 차감 없이 팀 금고에 넣어요</p>
-  <div class="field"><label for="gTeam">받을 팀</label><select id="gTeam"></select></div>
-  <div class="modal-actions"><button class="btn" data-close="grantModal">취소</button><button class="btn btn-primary" onclick="grant()">지급</button></div>
+  <h3 class="modal-title" id="gmTitle">아이템 지급</h3><p class="modal-sub">쿠폰 차감 없이 기숙사 금고에 넣어요</p>
+  <div class="field"><label for="gTeam">받을 기숙사</label><select id="gTeam"></select></div>
+  <div class="field"><label for="gNote">메모</label><input id="gNote"></div>
+  <div class="modal-actions"><button class="btn" data-close="grantModal">취소</button><button class="btn btn-primary" id="gGo">지급</button></div>
 </div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, esc = HW.esc, $ = id => document.getElementById(id);
-const TYPE = { main: '메인', sub: '서브', wand: '지팡이' };
-const ROLE = { super_admin: '전체 관리자', event_admin: '이벤트 관리자', member: '팀원' };
-const c = D.context();
+const TYPE = { main: '메인', sub: '서브', board: '보드판' };
+let C = null, ROLES = [], allMembers = [];
+const teamOpt = (sel, blank = '') => (blank ? `<option value="">${blank}</option>` : '') + D.db.teams.map(t => `<option value="${t.team_id}" ${t.team_id === sel ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('');
+const partOpt = () => D.db.teams.map(t => `<optgroup label="${t.icon} ${esc(t.name)}">` + D.teamMembers(t.team_id).map(x => `<option value="${x.member_id}">${x.team_seq || '-'}학년 ${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
+const statOpt = sel => Object.entries(D.STATS).map(([k, s]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${s.icon || ''} ${esc(s.label)}</option>`).join('');
+const go = (btn, fn, msg, after) => HW.run(btn, fn, msg).then(async r => { if (after) await after(r); return r; }).catch(() => {});
+const toLocal = iso => iso ? new Date(new Date(iso).getTime() + 9 * 3600e3).toISOString().slice(0, 16) : '';
+const fromLocal = v => v ? new Date(v + ':00+09:00').toISOString() : null;
 
-$('who').innerHTML = `<div><div class="who">${esc(c.member.name)}</div><div class="sub">${ROLE[c.member.role]}${c.tm && c.tm.role === 'admin' ? ' · 팀 관리자' : ''}</div></div>`;
-if (!c.isAdmin) { $('locked').hidden = false; }
-else { $('app').hidden = false; init(); }
-
-function init() {
-  for (let m = 1; m <= 12; m++) $('qMonth').insertAdjacentHTML('beforeend', `<option value="${m}">${m}월</option>`);
-  $('f_rstat').innerHTML = Object.entries(D.STATS).map(([k, s]) => `<option value="${k}">${s.icon} ${s.label}</option>`).join('');
-  $('tabs').onclick = e => {
-    const b = e.target.closest('.chip'); if (!b) return;
-    document.querySelectorAll('#tabs .chip').forEach(x => x.classList.toggle('on', x === b));
-    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
-  };
-  renderAll();
+/* ---------- 탭 ---------- */
+function setupTabs() {
+  const tabs = [];
+  if (C.can('member.manage')) tabs.push(['member', '👥 멤버 · 입학 승인']);
+  if (C.isAdmin) tabs.push(['assign', '🏰 기숙사 배정 · 지팡이'], ['mission', '📜 미션'], ['item', '🎁 아이템'], ['coupon', '🍺 쿠폰 · 감점 · 능력치'], ['judge', '⚔️ 판정 · 효과 · 운영']);
+  $('tabs').innerHTML = tabs.map(([k, l], i) => `<button class="chip ${i ? '' : 'on'}" data-tab="${k}">${l}</button>`).join('');
+  const show = k => { document.querySelectorAll('#tabs .chip').forEach(x => x.classList.toggle('on', x.dataset.tab === k)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== k); };
+  $('tabs').onclick = e => { const b = e.target.closest('.chip'); if (b) show(b.dataset.tab); };
+  if (tabs.length) show(tabs[0][0]);
 }
-function renderAll() { renderQuests(); renderItems(); renderCoupons(); renderWands(); renderMembers(); }
+async function renderAll() {
+  const jobs = [];
+  if (C.can('member.manage')) jobs.push(renderMembersTab());
+  if (C.isAdmin) { renderAssign(); renderMissions(); renderItems(); jobs.push(renderCoupons(), renderJudge()); }
+  await Promise.all(jobs);
+}
+async function reloadAll() { await D.reload(); C = D.context(); await renderAll(); }
 
-/* ---------- 퀘스트 ---------- */
+/* ---------- 멤버 · 입학 승인 ---------- */
+async function renderMembersTab() {
+  const [reqs, mems] = await Promise.all([D.fetchRequests(), D.sb.from('members').select('member_id, name, nickname, role_code, status, auth_user_id').order('name')]);
+  allMembers = mems.data || [];
+  const free = allMembers.filter(m => !m.auth_user_id && m.status === 'active');
+  const ST = { pending: '<span class="tag gold">대기</span>', approved: '<span class="tag ok">승인</span>', rejected: '<span class="tag">반려</span>' };
+  $('rqBody').innerHTML = reqs.map(r => {
+    const asked = allMembers.find(m => m.member_id === r.requested_member_id);
+    return `<tr data-u="${r.auth_user_id}">
+      <td data-label="신청자"><b>${esc(r.display_name || '')}</b><div class="meta">${esc(r.email || '')} · ${HW.fmtTime(r.created_at)}</div></td>
+      <td data-label="고른 멤버">${asked ? esc(asked.name) : '<span class="note">명단에 없음</span>'}</td>
+      <td data-label="연결할 멤버">${r.status === 'pending' ? `<select class="input rq_m"><option value="new">새 멤버로 추가 (${esc(r.display_name || '')})</option>${free.map(m => `<option value="${m.member_id}" ${m.member_id === r.requested_member_id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>` : '-'}</td>
+      <td data-label="상태">${ST[r.status] || r.status}</td>
+      <td>${r.status === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="decide('${r.auth_user_id}', true, this)">승인</button> <button class="btn btn-sm btn-danger" onclick="decide('${r.auth_user_id}', false, this)">반려</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">신청이 없어요</td></tr>';
+  const canRole = C.can('role.manage');
+  $('mBody').innerHTML = allMembers.map(m => `<tr data-m="${m.member_id}">
+    <td data-label="이름"><input class="input m_name" value="${esc(m.name)}"></td>
+    <td data-label="닉네임"><input class="input m_nick" value="${esc(m.nickname || '')}"></td>
+    <td data-label="로그인">${m.auth_user_id ? `<span class="tag ok">연결됨</span>${m.member_id !== C.member.member_id ? ` <button class="btn btn-sm" onclick="unlink(${m.member_id}, this)">해제</button>` : ''}` : '<span class="note">미연결</span>'}</td>
+    <td data-label="모임 역할"><select class="input m_role" ${canRole && m.member_id !== C.member.member_id ? '' : 'disabled'}>${ROLES.map(r => `<option value="${r.role_code}" ${r.role_code === m.role_code ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></td>
+    <td data-label="상태"><select class="input m_status"><option value="active">활동</option><option value="inactive" ${m.status === 'inactive' ? 'selected' : ''}>휴면</option></select></td>
+    <td><button class="btn btn-sm btn-primary" onclick="saveMember(${m.member_id}, this)">저장</button></td></tr>`).join('');
+}
+function decide(uid, ok, btn) {
+  const sel = document.querySelector(`tr[data-u="${uid}"] .rq_m`), v = sel ? sel.value : 'new';
+  if (!ok && !confirm('이 신청을 반려할까요?')) return;
+  go(btn, () => D.decideAccount(uid, ok, ok && v !== 'new' ? +v : null, null), ok ? '승인했어요' : '반려했어요', renderMembersTab);
+}
+function unlink(id, btn) { if (confirm('이 멤버의 로그인 연결을 해제할까요? 다시 신청해야 들어올 수 있어요')) go(btn, () => D.unlinkMember(id), '해제했어요', renderMembersTab); }
+function saveMember(id, btn) {
+  const tr = document.querySelector(`tr[data-m="${id}"]`), m = allMembers.find(x => x.member_id === id);
+  const role = tr.querySelector('.m_role').value;
+  go(btn, async () => {
+    await D.upsertMember(id, tr.querySelector('.m_name').value.trim(), tr.querySelector('.m_nick').value.trim(), tr.querySelector('.m_status').value);
+    if (C.can('role.manage') && role !== m.role_code) await D.setMemberRole(id, role);
+  }, '저장했어요', renderMembersTab);
+}
+function addMember() {
+  const name = prompt('새 멤버 이름'); if (!name || !name.trim()) return;
+  go(null, () => D.upsertMember(null, name.trim(), null, 'active'), '추가했어요', reloadAll);
+}
+
+/* ---------- 기숙사 배정 · 지팡이 ---------- */
+function renderAssign() {
+  const woods = Object.values(D.WOODS), cores = Object.values(D.CORES);
+  const opt = (list, sel) => '<option value="">-</option>' + list.map(o => `<option value="${o.code}" ${o.code === sel ? 'selected' : ''}>${o.icon || ''} ${esc(o.label)}</option>`).join('');
+  const rows = D.db.members.filter(m => m.status === 'active').map(m => ({ m, p: D.part(m.member_id), ch: D.character(m.member_id) }))
+    .sort((a, b) => ((a.p && a.p.team_id) || 999) - ((b.p && b.p.team_id) || 999) || ((a.p && a.p.team_seq) || 99) - ((b.p && b.p.team_seq) || 99) || a.m.name.localeCompare(b.m.name));
+  $('aBody').innerHTML = rows.map(({ m, p, ch }) => `<tr data-a="${m.member_id}">
+    <td data-label="멤버"><b>${esc(m.name)}</b>${p ? '' : '<div class="meta">미참가</div>'}</td>
+    <td data-label="기숙사"><select class="input a_team">${teamOpt(p && p.team_id, '미배정')}</select></td>
+    <td data-label="학년"><input class="input a_seq" type="number" min="1" style="width:70px" value="${p && p.team_seq ? p.team_seq : ''}"></td>
+    <td data-label="이벤트 역할"><select class="input a_role"><option value="player">참가자</option><option value="manager" ${p && p.event_role === 'manager' ? 'selected' : ''}>이벤트팀</option></select></td>
+    <td data-label="목재"><select class="input a_wood" ${ch ? '' : 'disabled'}>${opt(woods, ch && ch.trait_a)}</select></td>
+    <td data-label="심재"><select class="input a_core" ${ch ? '' : 'disabled'}>${opt(cores, ch && ch.trait_b)}</select></td>
+    <td data-label="지팡이"><input class="input a_wname" placeholder="지팡이 이름" value="${esc((ch && ch.name) || '')}" ${ch ? '' : 'disabled'}><input class="input a_wimg w_img" style="margin-top:4px" placeholder="assets/wand/${m.member_id}.png 또는 URL" value="${esc((ch && ch.image_url) || '')}" ${ch ? '' : 'disabled'}></td>
+    <td><button class="btn btn-sm btn-primary" onclick="saveAssign(${m.member_id}, this)">${p ? '저장' : '참가 등록'}</button>${p ? ` <button class="btn btn-sm btn-danger" onclick="removePart(${m.member_id}, this)">빼기</button>` : ''}</td></tr>`).join('');
+}
+function saveAssign(id, btn) {
+  const tr = document.querySelector(`tr[data-a="${id}"]`), team = +tr.querySelector('.a_team').value || null, seq = +tr.querySelector('.a_seq').value || null;
+  const dup = team && seq && D.db.parts.find(p => p.team_id === team && p.team_seq === seq && p.member_id !== id);
+  if (dup) return HW.toast(`${D.team(team).name} ${seq}학년은 이미 ${D.member(dup.member_id).name}님이에요`, 'err');
+  go(btn, async () => {
+    await D.setParticipant(id, team, seq, tr.querySelector('.a_role').value);
+    if (D.character(id)) await D.saveCharacter(id, { trait_a: tr.querySelector('.a_wood').value || null, trait_b: tr.querySelector('.a_core').value || null,
+      name: tr.querySelector('.a_wname').value.trim() || null, image_url: tr.querySelector('.a_wimg').value.trim() || null });
+  }, '저장했어요', reloadAll);
+}
+function removePart(id, btn) { if (confirm('이 멤버를 이벤트에서 뺄까요? 지팡이와 프리덤 기록도 함께 지워져요')) go(btn, () => D.removeParticipant(id), '뺐어요', reloadAll); }
+
+/* ---------- 미션 ---------- */
 function rewardText(q) {
   if (q.reward_kind === 'coupon') return `🍺 +${q.reward_value || 0}`;
-  if (q.reward_kind === 'stat') { const s = D.STATS[q.reward_stat] || { icon: '', label: q.reward_stat }; return `${s.icon} ${s.label} +${q.reward_value || 0}`; }
+  if (q.reward_kind === 'stat') { const s = D.STATS[q.reward_stat]; return `${s ? (s.icon || '') + ' ' + esc(s.label) : '능력치 선택'} +${q.reward_value || 0}`; }
   if (q.reward_kind === 'item') { const it = D.item(q.reward_item_id); return `🎁 ${it ? esc(it.name) : '-'}`; }
   return '-';
 }
-function renderQuests() {
-  const t = $('qType').value, m = +$('qMonth').value;
-  const list = D.db.quests.filter(q => (!t || q.type === t) && (!m || q.month === m)).sort((a, b) => a.month - b.month || a.type.localeCompare(b.type));
+function renderMissions() {
+  const t = $('qType').value;
+  const list = D.db.missions.filter(q => !t || q.type === t);
   $('qBody').innerHTML = list.map(q => `<tr>
-    <td data-label="종류"><span class="tag ${q.type === 'main' ? 'gold' : q.type === 'wand' ? 'accent' : ''}">${TYPE[q.type]}</span></td><td data-label="월">${q.month}월</td>
+    <td data-label="종류"><span class="tag ${q.type === 'main' ? 'gold' : q.type === 'sub' ? 'accent' : ''}">${TYPE[q.type]}</span>${q.scope === 'team' ? ' <span class="tag">팀</span>' : ''}</td>
+    <td data-label="코드·월">${esc(q.code || '')}${q.month ? ` · ${q.month}월` : ''}</td>
     <td data-label="제목"><div><b>${esc(q.title)}</b><div class="meta">${esc(q.description || '')}</div></div></td>
-    <td data-label="보상">${rewardText(q)}</td><td data-label="상태">${q.is_active === false ? '<span class="tag">중지</span>' : '<span class="tag ok">사용</span>'}</td>
-    <td><button class="btn btn-sm" onclick="editQuest(${q.quest_id})">수정</button> <button class="btn btn-sm btn-danger" onclick="delQuest(${q.quest_id})">삭제</button></td></tr>`).join('')
-    || '<tr><td colspan="6" style="text-align:center;color:var(--sub)">퀘스트가 없어요</td></tr>';
+    <td data-label="보상">${rewardText(q)}${q.claim_limit ? `<div class="meta">${q.claim_limit}번</div>` : ''}</td>
+    <td data-label="상태">${q.is_active ? '<span class="tag ok">사용</span>' : '<span class="tag">중지</span>'}</td>
+    <td>${q.type !== 'board' ? `<button class="btn btn-sm" onclick="openAward(${q.mission_id})">지급</button> ` : ''}<button class="btn btn-sm" onclick="editMission(${q.mission_id})">수정</button> <button class="btn btn-sm btn-danger" onclick="delMission(${q.mission_id}, this)">삭제</button></td></tr>`).join('')
+    || '<tr><td colspan="6" style="text-align:center;color:var(--ink-3)">미션이 없어요</td></tr>';
 }
-let editingQuest = null;
-function editQuest(id) {
-  const q = id ? D.db.quests.find(x => x.quest_id === id) : { type: 'sub', month: new Date(D.context().event.starts_on).getMonth() + 1, title: '', description: '', reward_kind: 'none', reward_stat: 'mana', reward_value: 1, reward_item_id: null, is_active: true };
-  editingQuest = id || null;
-  $('qmTitle').textContent = id ? '퀘스트 수정' : '퀘스트 추가';
-  $('f_type').value = q.type; $('f_month').value = q.month; $('f_title').value = q.title; $('f_desc').value = q.description || '';
-  $('f_rkind').value = q.reward_kind || 'none'; $('f_rstat').value = q.reward_stat || 'mana'; $('f_rval').value = q.reward_value ?? '';
-  $('f_ritem').innerHTML = D.db.items.map(i => `<option value="${i.item_id}">${esc(i.name)}</option>`).join('');
-  if (q.reward_item_id) $('f_ritem').value = q.reward_item_id;
-  $('f_active').checked = q.is_active !== false;
-  syncReward(); HW.openModal('questModal');
+let editingMission = null;
+function editMission(id) {
+  const q = id ? D.mission(id) : { type: 'sub', scope: 'member', code: '', month: D.eventNow().getMonth() + 1, title: '', description: '', reward_kind: 'stat', reward_stat: null, reward_value: 1, reward_item_id: null, claim_limit: 1, is_active: true };
+  editingMission = id || null;
+  $('qmTitle').textContent = id ? '미션 수정' : '미션 추가';
+  $('f_type').value = q.type; $('f_scope').value = q.scope; $('f_code').value = q.code || ''; $('f_month').value = q.month || ''; $('f_title').value = q.title; $('f_desc').value = q.description || '';
+  $('f_rkind').value = q.reward_kind || 'none'; $('f_rstat').innerHTML = '<option value="">받는 사람이 고름</option>' + statOpt(q.reward_stat); $('f_rval').value = q.reward_value ?? '';
+  $('f_ritem').innerHTML = D.db.items.map(i => `<option value="${i.item_id}" ${i.item_id === q.reward_item_id ? 'selected' : ''}>${esc(i.name)}</option>`).join('');
+  $('f_limit').value = q.claim_limit ?? ''; $('f_active').checked = !!q.is_active;
+  syncReward(); HW.openModal('missionModal');
 }
-function syncReward() {
-  const k = $('f_rkind').value;
-  $('w_rstat').hidden = k !== 'stat'; $('w_rval').hidden = !(k === 'stat' || k === 'coupon'); $('w_ritem').hidden = k !== 'item';
-}
-function saveQuest() {
+function syncReward() { const k = $('f_rkind').value; $('w_rstat').hidden = k !== 'stat'; $('w_rval').hidden = !(k === 'stat' || k === 'coupon'); $('w_ritem').hidden = k !== 'item'; }
+$('qSave').onclick = e => {
   const title = $('f_title').value.trim(); if (!title) return HW.toast('제목을 넣어주세요', 'err');
   const k = $('f_rkind').value;
-  D.saveQuest({
-    ...(editingQuest ? { quest_id: editingQuest } : {}),
-    type: $('f_type').value, month: +$('f_month').value, title, description: $('f_desc').value.trim(),
-    reward_kind: k, reward_stat: k === 'stat' ? $('f_rstat').value : null,
-    reward_value: (k === 'stat' || k === 'coupon') ? +$('f_rval').value || 0 : null,
-    reward_item_id: k === 'item' ? +$('f_ritem').value : null, is_active: $('f_active').checked,
-  });
-  HW.closeModal('questModal'); HW.toast('저장했어요', 'ok'); renderQuests();
+  const m = { type: $('f_type').value, scope: $('f_scope').value, code: $('f_code').value.trim() || null, month: +$('f_month').value || null, title, description: $('f_desc').value.trim() || null,
+    reward_kind: k, reward_stat: k === 'stat' ? ($('f_rstat').value || null) : null, reward_value: (k === 'stat' || k === 'coupon') ? (+$('f_rval').value || 0) : null,
+    reward_item_id: k === 'item' ? +$('f_ritem').value : null, claim_limit: +$('f_limit').value || null, is_active: $('f_active').checked };
+  if (editingMission) m.mission_id = editingMission;
+  go(e.currentTarget, () => D.saveMission(m), '저장했어요', async () => { HW.closeModal('missionModal'); await reloadAll(); });
+};
+function delMission(id, btn) { if (confirm('이 미션을 삭제할까요? 이미 받은 보상 기록은 남아요')) go(btn, () => D.deleteMission(id), '삭제했어요', reloadAll); }
+let awardId = null;
+function openAward(id) {
+  const q = D.mission(id); awardId = id;
+  $('awTitle').textContent = `🏆 ${q.title} 보상 지급`; $('awSub').textContent = rewardText(q).replace(/<[^>]+>/g, '');
+  $('awTeam').innerHTML = teamOpt(null);
+  const syncMem = () => { $('awMem').innerHTML = D.teamMembers(+$('awTeam').value).map(x => `<option value="${x.member_id}">${esc(x.member.name)}</option>`).join(''); };
+  $('awTeam').onchange = syncMem; syncMem();
+  $('awMemF').hidden = q.reward_kind !== 'stat'; $('awMemo').value = '';
+  $('awStatF').hidden = !(q.reward_kind === 'stat' && !q.reward_stat); $('awStat').innerHTML = statOpt();
+  HW.openModal('awardModal');
 }
-function delQuest(id) { if (!confirm('이 퀘스트를 삭제할까요?')) return; D.deleteQuest(id); renderQuests(); }
+$('awGo').onclick = e => {
+  const q = D.mission(awardId), mem = q.reward_kind === 'stat' ? +$('awMem').value : null;
+  go(e.currentTarget, () => D.awardMission(awardId, +$('awTeam').value, mem, q.reward_kind === 'stat' && !q.reward_stat ? $('awStat').value : null, $('awMemo').value.trim()),
+    '지급했어요', async () => { HW.closeModal('awardModal'); await D.refresh(); await renderCoupons(); });
+};
 
 /* ---------- 아이템 ---------- */
 function renderItems() {
-  const list = [...D.db.items].sort((a, b) => a.sort_order - b.sort_order);
-  $('catList').innerHTML = [...new Set(list.map(i => i.category))].map(x => `<option value="${esc(x)}">`).join('');
+  const list = D.db.items;
+  $('catList').innerHTML = [...new Set(list.map(i => i.category).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
   $('iBody').innerHTML = list.map(i => `<tr>
     <td data-label="종류"><span class="tag ${i.kind === 'badge' ? 'gold' : 'accent'}">${i.kind === 'badge' ? '증표' : '장난감'}</span></td>
-    <td data-label="분류" class="meta">${esc(i.category)}</td><td data-label="이름"><b>${esc(i.name)}</b></td>
+    <td data-label="분류" class="meta">${esc(i.category || '')}</td><td data-label="이름"><b>${esc(i.name)}</b>${i.effect_type === 'attack' ? ' <span class="tag bad">방해</span>' : ''}</td>
     <td data-label="가격">${i.price == null ? '-' : '🍺 ' + i.price}</td>
     <td data-label="판매">${i.on_sale ? '<span class="tag ok">판매</span>' : '<span class="tag">준비중</span>'}</td>
     <td data-label="한정">${i.stock_limit || '-'}</td>
@@ -227,107 +394,103 @@ function renderItems() {
 }
 let editingItem = null;
 function editItem(id) {
-  const i = id ? D.item(id) : { kind: 'toy', category: '', name: '', name_en: '', description: '', price: null, stock_limit: null, image_url: '', on_sale: false };
+  const i = id ? D.item(id) : { kind: 'consumable', category: '', name: '', name_en: '', description: '', price: null, stock_limit: null, image_url: '', on_sale: false, effect_type: null, effect: null };
   editingItem = id || null;
   $('imTitle').textContent = id ? '아이템 수정' : '아이템 추가';
-  $('g_kind').value = i.kind; $('g_cat').value = i.category; $('g_name').value = i.name; $('g_en').value = i.name_en || '';
+  $('g_kind').value = i.kind; $('g_cat').value = i.category || ''; $('g_name').value = i.name; $('g_en').value = i.name_en || '';
   $('g_desc').value = i.description || ''; $('g_price').value = i.price ?? ''; $('g_stock').value = i.stock_limit ?? '';
+  $('g_from').value = toLocal(i.sale_from); $('g_to').value = toLocal(i.sale_to);
+  $('g_etype').value = i.effect_type || ''; $('g_target').value = (i.effect && i.effect.target) || '';
+  const ef = i.effect ? { ...i.effect } : null; if (ef) delete ef.target;
+  $('g_effect').value = ef && Object.keys(ef).length ? JSON.stringify(ef) : '';
   $('g_img').value = i.image_url || ''; $('g_sale').checked = !!i.on_sale;
   HW.openModal('itemModal');
 }
-function saveItem() {
+$('iSave').onclick = e => {
   const name = $('g_name').value.trim(); if (!name) return HW.toast('이름을 넣어주세요', 'err');
   const price = $('g_price').value === '' ? null : +$('g_price').value;
   if ($('g_sale').checked && price == null) return HW.toast('판매하려면 가격이 필요해요', 'err');
-  D.saveItem({
-    ...(editingItem ? { item_id: editingItem } : {}),
-    kind: $('g_kind').value, category: $('g_cat').value.trim(), name, name_en: $('g_en').value.trim(), description: $('g_desc').value.trim(),
-    price, stock_limit: $('g_stock').value === '' ? null : +$('g_stock').value, image_url: $('g_img').value.trim(), on_sale: $('g_sale').checked,
-  });
-  HW.closeModal('itemModal'); HW.toast('저장했어요', 'ok'); renderItems();
-}
+  let effect = null;
+  try { effect = $('g_effect').value.trim() ? JSON.parse($('g_effect').value) : {}; } catch (_) { return HW.toast('자동 효과 JSON 형식이 잘못됐어요', 'err'); }
+  if ($('g_target').value) effect.target = $('g_target').value;
+  const it = { kind: $('g_kind').value, category: $('g_cat').value.trim() || null, name, name_en: $('g_en').value.trim() || null, description: $('g_desc').value.trim() || null,
+    price, stock_limit: $('g_stock').value === '' ? null : +$('g_stock').value, sale_from: fromLocal($('g_from').value), sale_to: fromLocal($('g_to').value),
+    effect_type: $('g_etype').value || null, effect: Object.keys(effect).length ? effect : null, image_url: $('g_img').value.trim() || null, on_sale: $('g_sale').checked };
+  if (editingItem) it.item_id = editingItem;
+  go(e.currentTarget, () => D.saveItem(it), '저장했어요', async () => { HW.closeModal('itemModal'); await reloadAll(); });
+};
 let grantItemId = null;
-function openGrant(id) {
-  grantItemId = id; $('gmTitle').textContent = `🎁 ${D.item(id).name} 지급`;
-  $('gTeam').innerHTML = D.db.teams.map(t => `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`).join('');
-  HW.openModal('grantModal');
-}
-function grant() { const t = +$('gTeam').value; D.grantItem(t, grantItemId); HW.closeModal('grantModal'); HW.toast(`${D.team(t).name} 창고에 넣었어요`, 'ok'); }
+function openGrant(id) { grantItemId = id; $('gmTitle').textContent = `🎁 ${D.item(id).name} 지급`; $('gTeam').innerHTML = teamOpt(null); $('gNote').value = ''; HW.openModal('grantModal'); }
+$('gGo').onclick = e => { const t = +$('gTeam').value; go(e.currentTarget, () => D.grantItem(t, grantItemId, $('gNote').value.trim()), `${D.team(t).name} 금고에 넣었어요`, async () => { HW.closeModal('grantModal'); await D.refresh(); }); };
 
-/* ---------- 쿠폰 · 감점 ---------- */
-function renderCoupons() {
-  $('cTeams').innerHTML = D.db.teams.map(t => `<div class="tcard" style="background:linear-gradient(135deg, ${t.color}, ${t.light})">
+/* ---------- 쿠폰 · 감점 · 능력치 ---------- */
+async function renderCoupons() {
+  $('cTeams').innerHTML = D.db.teams.map(t => `<div class="tcard" style="background:linear-gradient(135deg, ${t.color}, ${t.color_light || t.color})">
     <div class="n">${t.icon} ${esc(t.name)}</div><div class="c">🍺 ${D.coupons(t.team_id)}</div>
-    <div class="row2"><button class="btn btn-sm" onclick="adjust(${t.team_id}, 1)">+1</button><button class="btn btn-sm" onclick="adjust(${t.team_id}, 5)">+5</button>
-    <button class="btn btn-sm" onclick="adjust(${t.team_id}, -1)">−1</button><button class="btn btn-sm" onclick="adjust(${t.team_id})">직접 입력</button></div></div>`).join('');
-  $('pMember').innerHTML = D.db.teams.map(t => `<optgroup label="${t.icon} ${esc(t.name)}">` +
-    D.teamMembers(t.team_id).map(x => `<option value="${x.member_id}">${x.grade}학년 ${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
-  $('pAct').innerHTML = Object.entries(D.ACTIVITIES).filter(([, a]) => a.admin).map(([k, a]) => `<option value="${k}">${a.icon} ${a.label} (${a.coupon})</option>`).join('');
+    <div class="row2"><button class="btn btn-sm" onclick="adjust(${t.team_id}, 1, this)">+1</button><button class="btn btn-sm" onclick="adjust(${t.team_id}, 5, this)">+5</button>
+    <button class="btn btn-sm" onclick="adjust(${t.team_id}, -1, this)">−1</button><button class="btn btn-sm" onclick="adjust(${t.team_id}, null, this)">직접 입력</button></div></div>`).join('');
+  $('pMember').innerHTML = $('sMember').innerHTML = partOpt();
+  $('pAct').innerHTML = D.db.acts.filter(a => !a.is_system).sort((a, b) => a.self_report - b.self_report).map(a => `<option value="${a.code}">${a.icon || ''} ${esc(a.label)} (${HW.signed(a.coupon_delta)})${a.self_report ? '' : ' · 관리자 전용'}</option>`).join('');
+  $('sStat').innerHTML = statOpt();
+  const logs = await D.fetchLogs({ limit: 80, includeCanceled: true });
+  $('lBody').innerHTML = logs.map(h => { const t = D.team(h.team_id), a = D.actInfo(h.activity_code), st = D.STATS[h.stat_code];
+    const amt = [h.coupon_delta ? `🍺 ${HW.signed(h.coupon_delta)}` : '', h.stat_delta ? `${st ? st.icon || '' : ''}${HW.signed(h.stat_delta)}` : ''].filter(Boolean).join(' ');
+    return `<tr class="${h.canceled_at ? 'canceled' : ''}"><td data-label="시각">${HW.fmtTime(h.created_at)}</td>
+      <td data-label="기숙사 · 사람">${t ? t.icon : ''} ${h.member_id ? esc(D.member(h.member_id).name) : '기숙사'}</td>
+      <td data-label="내용">${a.icon} ${esc(a.label)}${h.memo ? `<div class="meta">${esc(h.memo)}</div>` : ''}${h.canceled_at ? `<div class="meta">취소: ${esc(h.cancel_reason || '')}</div>` : ''}</td>
+      <td data-label="변화">${amt || '-'}</td>
+      <td>${h.canceled_at ? '' : `<button class="btn btn-sm btn-danger" onclick="cancelLog(${h.id}, this)">취소</button>`}</td></tr>`; }).join('');
 }
-function adjust(teamId, delta) {
+function adjust(teamId, delta, btn) {
   if (delta == null) { const v = prompt('더하거나 뺄 쿠폰 수 (예: 3, -2)'); if (v == null || isNaN(+v) || !+v) return; delta = +v; }
   const memo = prompt('사유 (선택)', '') ?? '';
-  D.adjustCoupons(teamId, delta, memo); renderCoupons(); HW.toast(`${D.team(teamId).name} ${HW.signed(delta)}`, 'ok');
+  go(btn, () => D.adjustCoupons(teamId, delta, memo), `${D.team(teamId).name} ${HW.signed(delta)}`, async () => { await D.refresh(); await renderCoupons(); });
 }
-function submitPenalty() {
-  const mid = +$('pMember').value, act = $('pAct').value;
-  D.addActivity({ member_id: mid, activity: act, memo: $('pMemo').value.trim() });
-  $('pMemo').value = ''; renderCoupons(); HW.toast(`${D.member(mid).name} 감점 기록 완료`, 'ok');
-}
+$('pGo').onclick = e => { const mid = +$('pMember').value; go(e.currentTarget, () => D.submitActivity($('pAct').value, $('pMemo').value.trim(), mid), `${D.member(mid).name} 기록 완료`, async () => { $('pMemo').value = ''; await D.refresh(); await renderCoupons(); }); };
+$('sGo').onclick = e => { const mid = +$('sMember').value, v = +$('sVal').value; if (!v) return HW.toast('점수를 넣어주세요', 'err');
+  go(e.currentTarget, () => D.grantStat(mid, $('sStat').value, v, $('sMemo').value.trim()), `${D.member(mid).name} 능력치 ${HW.signed(v)}`, async () => { $('sMemo').value = ''; await D.refresh(); await renderCoupons(); }); };
+function cancelLog(id, btn) { const r = prompt('취소 사유'); if (r === null) return; go(btn, () => D.cancelLog(id, r), '취소했어요', async () => { await D.refresh(); await renderCoupons(); }); }
 
-/* ---------- 지팡이 이미지 ---------- */
-function thumb(url) { return url ? `style="background-image:url('${esc(url)}')"` : ''; }
-function renderWands() {
-  $('wBody').innerHTML = D.db.teams_members.slice().sort((a, b) => a.team_id - b.team_id || a.grade - b.grade).map(tm => {
-    const w = D.db.wands.find(x => x.member_id === tm.member_id), m = D.member(tm.member_id), t = D.team(tm.team_id);
-    if (!w) return '';
-    return `<tr data-w="${m.member_id}">
-      <td data-label="이미지"><span class="wthumb" ${thumb(w.image_url)}>${w.image_url ? '' : '🪄'}</span></td>
-      <td data-label="주인"><b>${esc(m.name)}</b><div class="meta">${t.icon} ${esc(t.name)} ${tm.grade}학년</div></td>
-      <td data-label="지팡이 이름"><input class="w_name input" value="${esc(w.name)}"></td>
-      <td data-label="이미지 경로"><input class="w_img input" value="${esc(w.image_url || '')}" placeholder="assets/wand/${m.member_id}.png"></td>
-      <td><button class="btn btn-sm btn-primary" onclick="saveWand(${m.member_id})">저장</button></td></tr>`;
-  }).join('');
+/* ---------- 판정 · 효과 · 운영 ---------- */
+async function renderJudge() {
+  const used = await D.fetchUsedItems(60);
+  $('uBody').innerHTML = used.map(x => { const t = D.team(x.team_id), it = D.item(x.item_id), tt = x.target_team_id ? D.team(x.target_team_id) : null;
+    return `<tr><td data-label="시각">${HW.fmtTime(x.used_at)}</td><td data-label="쓴 기숙사">${t ? t.icon + ' ' + esc(t.name) : ''}<div class="meta">${x.used_by ? esc(D.member(x.used_by).name) : ''}</div></td>
+      <td data-label="아이템">${esc(it ? it.name : '')}${it && it.effect_type === 'attack' ? ' <span class="tag bad">방해</span>' : ''}</td>
+      <td data-label="대상 · 메모">${x.target_member_id ? esc(D.member(x.target_member_id).name) : tt ? tt.icon + ' ' + esc(tt.name) : '-'}${x.use_note ? `<div class="meta">${esc(x.use_note)}</div>` : ''}</td>
+      <td data-label="판정"><select class="input" onchange="judge(${x.id}, this)"><option value="">판정 전</option>${[['success', '성공'], ['failed', '실패'], ['blocked', '막힘']].map(([k, l]) => `<option value="${k}" ${x.result === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`; }).join('')
+    || '<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">아직 사용된 아이템이 없어요</td></tr>';
+  $('eTarget').innerHTML = D.db.teams.map(t => `<optgroup label="${t.icon} ${esc(t.name)}"><option value="t${t.team_id}">${t.icon} ${esc(t.name)} 전체</option>` + D.teamMembers(t.team_id).map(x => `<option value="m${x.member_id}">${esc(x.member.name)}</option>`).join('') + '</optgroup>').join('');
+  const FX = { petrified: '🗿 석화', dementor: '👻 디멘터', checkin_block: '🌑 프리덤 봉인', checkin_double: '✨ 쿠폰 2배', immune: '🛡️ 면역' };
+  $('fxList').innerHTML = D.db.effects.map(f => `<div class="row"><div class="main"><div class="title">${FX[f.effect_code] || esc(f.effect_code)} · ${f.target_member_id ? esc(D.member(f.target_member_id).name) : (D.team(f.target_team_id) || {}).name || ''}</div>
+      <div class="meta">${esc(f.note || '')}${f.ends_at ? ' · ' + HW.fmtTime(f.ends_at) + '까지' : ' · 풀 때까지'}</div></div>
+      <div class="right"><button class="btn btn-sm" onclick="clearFx(${f.id}, this)">풀기</button></div></div>`).join('') || '<div class="empty">걸린 효과가 없어요</div>';
+  const s = D.db.event.settings.shop || {};
+  $('forceOpen').checked = !!s.force_open;
+  $('shopHelp').textContent = `평소 영업일: ${(s.open_days || []).map(d => '일월화수목금토'[d]).join('·') || '매일'} · ${s.low_seq_max ? s.low_seq_max + '학년 이하 한 달 ' + (s.low_seq_monthly_limit || 1) + '번' : ''}`;
+  $('capList').innerHTML = D.db.captures.slice(0, 20).map(x => { const t = D.team(x.team_id), m = D.mission(x.mission_id);
+    return `<div class="row"><div class="main"><div class="title">${t ? t.icon : ''} ${x.coord} · ${esc(m ? m.title : '')}</div><div class="meta">${x.member_id ? esc(D.member(x.member_id).name) : ''} · ${HW.fmtTime(x.created_at)}</div></div>
+      <div class="right"><button class="btn btn-sm btn-danger" onclick="cancelCap(${x.id}, this)">취소</button></div></div>`; }).join('') || '<div class="empty">점령 기록이 없어요</div>';
 }
-$('wBody').addEventListener('input', e => {
-  if (!e.target.classList.contains('w_img')) return;
-  const box = e.target.closest('tr').querySelector('.wthumb'), url = e.target.value.trim();
-  box.style.backgroundImage = url ? `url('${url.replace(/'/g, '%27')}')` : ''; box.textContent = url ? '' : '🪄';
-});
-function saveWand(id) {
-  const tr = document.querySelector(`tr[data-w="${id}"]`), name = tr.querySelector('.w_name').value.trim();
-  if (!name) return HW.toast('지팡이 이름을 넣어주세요', 'err');
-  D.saveWand(id, { name, image_url: tr.querySelector('.w_img').value.trim() });
-  HW.toast(`${D.member(id).name}님의 지팡이를 저장했어요`, 'ok'); renderWands();
-}
+function judge(id, sel) { go(null, () => D.resolveItemUse(id, sel.value || null), r => sel.value === 'success' && r ? `판정 저장 · 보너스 ${r}명` : '판정 저장', async () => { await D.refresh(); }); }
+$('eGo').onclick = e => { const v = $('eTarget').value, team = v[0] === 't' ? +v.slice(1) : null, mem = v[0] === 'm' ? +v.slice(1) : null;
+  go(e.currentTarget, () => D.setEffect($('eCode').value, team, mem, +$('eMin').value || null, $('eNote').value.trim()), '효과를 걸었어요', async () => { await D.refresh(); await renderJudge(); }); };
+function clearFx(id, btn) { go(btn, () => D.clearEffect(id), '풀었어요', async () => { await D.refresh(); await renderJudge(); }); }
+function cancelCap(id, btn) { if (confirm('이 점령을 취소하고 칸을 이전 주인에게 돌려줄까요?')) go(btn, () => D.cancelCapture(id), '취소했어요', async () => { await D.refresh(); await renderJudge(); }); }
+$('forceOpen').onchange = e => { const s = JSON.parse(JSON.stringify(D.db.event.settings)); s.shop = { ...(s.shop || {}), force_open: e.target.checked };
+  go(null, () => D.saveSettings(s), e.target.checked ? '가게를 특별 영업으로 열었어요' : '평소 영업일로 돌렸어요', reloadAll); };
 
-/* ---------- 팀 배정 · 권한 ---------- */
-function renderMembers() {
-  const me = D.context().member, canRole = me.role === 'super_admin';
-  const teamOpts = sel => `<option value="">미배정</option>` + D.db.teams.map(t => `<option value="${t.team_id}" ${t.team_id === sel ? 'selected' : ''}>${t.icon} ${esc(t.name)}</option>`).join('');
-  $('mBody').innerHTML = D.db.members.map(m => {
-    const tm = D.db.teams_members.find(x => x.member_id === m.member_id) || {};
-    return `<tr data-m="${m.member_id}">
-      <td data-label="이름"><b>${esc(m.name)}</b></td>
-      <td data-label="팀"><select class="m_team input">${teamOpts(tm.team_id)}</select></td>
-      <td data-label="학년"><input class="m_grade input" type="number" min="1" style="width:80px" value="${tm.grade ?? ''}"></td>
-      <td data-label="이벤트 역할"><select class="m_trole input"><option value="member">팀원</option><option value="admin" ${tm.role === 'admin' ? 'selected' : ''}>팀 관리자</option></select></td>
-      <td data-label="모임 권한"><select class="m_role input" ${canRole ? '' : 'disabled'}>${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${m.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-      <td><button class="btn btn-sm btn-primary" onclick="saveMember(${m.member_id})">저장</button></td></tr>`;
-  }).join('');
-}
-function saveMember(id) {
-  const tr = document.querySelector(`tr[data-m="${id}"]`);
-  const team = +tr.querySelector('.m_team').value, grade = +tr.querySelector('.m_grade').value, trole = tr.querySelector('.m_trole').value;
-  if (team) {
-    if (!grade) return HW.toast('학년을 넣어주세요', 'err');
-    const dup = D.db.teams_members.find(x => x.team_id === team && x.grade === grade && x.member_id !== id);
-    if (dup) return HW.toast(`${D.team(team).name} ${grade}학년은 이미 ${D.member(dup.member_id).name}님이에요`, 'err');
-    D.setTeamMember(id, team, grade, trole);
-  }
-  if (D.context().member.role === 'super_admin') D.setMemberRole(id, tr.querySelector('.m_role').value);
-  HW.toast('저장했어요', 'ok'); renderMembers(); renderCoupons();
-}
+(async () => {
+  if (!(await D.start())) return;
+  C = D.context();
+  const ROLE_NAME = { admin: '관리자', staff: '운영진', member: '멤버', newbie: '신입' };
+  $('who').innerHTML = `<div><div class="who">${esc(C.member.name)}</div><div class="sub">${ROLE_NAME[C.member.role_code] || C.member.role_code}${C.part && C.part.event_role === 'manager' ? ' · 이벤트팀' : ''}</div></div>`;
+  if (!C.isAdmin && !C.can('member.manage')) { $('locked').hidden = false; return; }
+  $('app').hidden = false;
+  ROLES = await D.fetchRoles();
+  setupTabs();
+  await renderAll();
+})();
 </script>
 </body>
 </html>

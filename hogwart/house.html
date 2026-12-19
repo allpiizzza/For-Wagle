@@ -46,6 +46,8 @@
   .act.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
   .preview { font-weight: 800; color: var(--gold); font-size: 15px; padding: 10px 12px; border-radius: 10px; background: var(--gold-soft); }
   .hint { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+  .hit { border-color: var(--bad) !important; }
+  .x-btn { background: none; border: 0; color: var(--ink-3); cursor: pointer; font-size: 12px; text-decoration: underline; padding: 0; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -54,147 +56,182 @@
     <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
     <span class="eyebrow">Common Room</span>
     <h1>🏰 기숙사 출석부 & 금고</h1>
-    <p class="lead">정규수업 출석으로 버터맥주 쿠폰을 모으고, 우리 팀 금고를 관리해요</p>
+    <p class="lead">활동을 입력하면 버터맥주 쿠폰이 기숙사 공용 금고로 쌓여요</p>
   </header>
 
   <div class="bar">
     <div class="me" id="me"></div>
     <span class="spacer"></span>
-    <button class="btn btn-primary btn-lg hide-mobile" onclick="openActivity()">🪄 출석 · 쿠폰 받기</button>
+    <button class="btn btn-primary btn-lg hide-mobile" onclick="openActivity()">🪄 활동 입력 · 쿠폰 받기</button>
   </div>
 
   <section class="panel">
-    <div class="panel-head"><div><h2>4개 팀 현황</h2><div class="sub">이번 주 활동과 팀원, 공개된 증표</div></div></div>
+    <div class="panel-head"><div><h2>기숙사 현황</h2><div class="sub">최근 7일 활동과 기숙사원, 공개된 증표</div></div></div>
     <div class="houses" id="houses"></div>
   </section>
 
   <div class="cols">
     <section class="panel">
       <div class="panel-head">
-        <div><h2>🗝️ 우리 팀 금고</h2><div class="sub">장난감은 우리 팀만, 증표는 모두가 볼 수 있어요</div></div>
+        <div><h2>🗝️ 우리 기숙사 금고</h2><div class="sub">장난감은 우리 기숙사만, 증표는 모두가 볼 수 있어요</div></div>
         <div class="actions"><a class="btn btn-sm" href="shop.html">🎪 가게 가기</a></div>
       </div>
       <div class="vault" id="vault"></div>
+      <div id="hits"></div>
     </section>
     <section class="panel">
       <div class="panel-head">
         <h2>📜 버터맥주 장부</h2>
-        <div class="seg" id="logTabs"><button data-scope="mine" class="on">우리 팀</button><button data-scope="all">전체</button></div>
+        <div class="seg" id="logTabs"><button data-scope="mine" class="on">우리 기숙사</button><button data-scope="all">전체</button></div>
       </div>
       <div class="rows" id="logs"></div>
+      <p class="hint">다른 기숙사의 가게 구매 내역은 비공개예요. 내가 입력한 기록은 30분 안에 취소할 수 있어요.</p>
     </section>
   </div>
-  <p class="mock-note">🧪 목업 데이터로 동작 중 (Supabase 연결 전)</p>
 </div>
 
-<div class="mobile-cta"><button class="btn btn-primary" onclick="openActivity()">🪄 출석 · 쿠폰 받기</button></div>
+<div class="mobile-cta"><button class="btn btn-primary" onclick="openActivity()">🪄 활동 입력 · 쿠폰 받기</button></div>
 
-<!-- 출석 · 쿠폰 받기 -->
+<!-- 활동 입력 -->
 <div class="hw-modal" id="actModal">
   <div class="hw-modal-box">
     <button class="hw-modal-x" data-close="actModal">✕</button>
-    <h3 class="modal-title">🪄 정규수업 출석 · 쿠폰 받기</h3>
+    <h3 class="modal-title">🪄 활동 입력 · 쿠폰 받기</h3>
     <p class="modal-sub" id="actWho"></p>
     <div class="field"><span class="label">무엇을 했나요?</span></div>
     <div class="acts" id="acts"></div>
-    <div class="field">
-      <label for="actQuest">오늘의 퀘스트 (선택)</label>
-      <select id="actQuest"></select>
-      <div class="hint" id="questHint"></div>
-    </div>
-    <div class="field"><label for="actMemo">메모 (책 제목 등)</label><input id="actMemo" placeholder="예: 《폭풍의 언덕》 후기"></div>
+    <div class="field"><label for="actMemo">메모 (책 제목 등)</label><input id="actMemo" maxlength="200" placeholder="예: 《폭풍의 언덕》 후기"></div>
     <div class="preview" id="preview"></div>
-    <p class="hint" style="margin-top:10px">📖 프리덤은 <a href="freedom.html">프리덤 자습실</a>에서 따로 입력해요.</p>
+    <p class="hint" style="margin-top:10px">📖 프리덤은 <a href="freedom.html">프리덤 자습실</a>, 서브미션 보상(지팡이 능력치)은 <a href="wands.html">올리밴더의 지팡이</a>에서 받아요.</p>
     <div class="modal-actions">
       <button class="btn" data-close="actModal">취소</button>
-      <button class="btn btn-primary" onclick="submitActivity()">기록하기</button>
+      <button class="btn btn-primary" id="actGo">기록하기</button>
     </div>
   </div>
 </div>
 
+<!-- 아이템 사용 -->
+<div class="hw-modal" id="useModal">
+  <div class="hw-modal-box">
+    <button class="hw-modal-x" data-close="useModal">✕</button>
+    <h3 class="modal-title" id="useTitle"></h3>
+    <p class="modal-sub" id="useDesc"></p>
+    <div class="field" id="useTeamF"><label for="useTeam">대상 기숙사</label><select id="useTeam"></select></div>
+    <div class="field" id="useMemberF"><label for="useMember">대상</label><select id="useMember"></select></div>
+    <div class="field"><label for="useNote">메모 (선택)</label><input id="useNote" maxlength="200" placeholder="예: 오프 모임 컵 면책"></div>
+    <p class="hint">한 번 쓰면 금고에서 사라져요. 방해 아이템의 성공 여부는 이벤트팀이 판정해요.</p>
+    <div class="modal-actions"><button class="btn" data-close="useModal">취소</button><button class="btn btn-primary" id="useGo">사용하기</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, { esc, fmtTime, signed } = HW;
-let logScope = 'mine', picked = 'attend';
+let logScope = 'mine', picked = null, weekLogs = [];
 
-function render() {
+async function load() {
+  const c = D.context();
+  const [week, logs] = await Promise.all([
+    D.fetchLogs({ limit: 1000 }).then(r => r.filter(h => new Date(h.created_at) > Date.now() - 7 * 864e5)),
+    D.fetchLogs({ teamId: logScope === 'mine' && c.team ? c.team.team_id : null, limit: 60 }),
+  ]);
+  weekLogs = week;
+  render(logs);
+}
+function render(logs) {
   const c = D.context();
   document.getElementById('me').innerHTML = c.team
     ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span>
-       <div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · ${c.tm.grade}학년</div></div>
+       <div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · ${c.part.team_seq || '-'}학년</div></div>
        <span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span>`
-    : `<div><div class="who">${esc(c.member.name)}</div><div class="sub">팀 배정 전</div></div>`;
-  renderHouses(c); renderVault(c); renderLogs(c);
+    : `<div><div class="who">${esc(c.member.name)}</div><div class="sub">기숙사 배정 전</div></div>`;
+  renderHouses(c); renderVault(c); renderLogs(c, logs);
 }
 const openTeams = new Set();
 function renderHouses(c) {
   const narrow = matchMedia('(max-width: 640px)').matches;
-  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   document.getElementById('houses').innerHTML = D.db.teams.map(t => {
     const mine = c.team && c.team.team_id === t.team_id;
-    const hist = D.db.teams_activity_history.filter(h => h.team_id === t.team_id && h.created_at >= weekAgo);
-    const n = (...a) => hist.filter(h => a.includes(h.activity)).length;
-    const badges = D.teamItems(t.team_id, c.team && c.team.team_id).filter(x => x.item.kind === 'badge');
+    const hist = weekLogs.filter(h => h.team_id === t.team_id);
+    const n = (...a) => hist.filter(h => a.includes(h.activity_code)).length;
+    const badges = D.teamItems(t.team_id).filter(x => x.item && x.item.kind === 'badge');
     const open = mine || !narrow || openTeams.has(t.team_id);
     return `<details class="house ${mine ? 'mine' : ''}" data-t="${t.team_id}" ${open ? 'open' : ''}>
-      <summary class="hd" style="background:linear-gradient(135deg, ${t.color}, ${t.light})">
-        <span class="nm">${t.icon} ${esc(t.name)}${mine ? ' · 우리 팀' : ''}</span><span class="coin">🍺 <b>${D.coupons(t.team_id)}</b></span></summary>
+      <summary class="hd" style="background:linear-gradient(135deg, ${t.color}, ${t.color_light || t.color})">
+        <span class="nm">${t.icon} ${esc(t.name)}${mine ? ' · 우리 기숙사' : ''}</span><span class="coin">🍺 <b>${D.coupons(t.team_id)}</b></span></summary>
       <div class="bd">
-        <div><div class="lbl">이번 주 활동</div><div class="week">
-          <span class="tag">📖 프리덤 ${n('freedom')}</span><span class="tag">🏰 오프 ${n('offline_pro')}</span><span class="tag">💻 온라인 ${n('online_pro')}</span>
+        <div><div class="lbl">최근 7일 활동</div><div class="week">
+          <span class="tag">📖 프리덤 ${n('checkin')}</span><span class="tag">🏰 오프 ${n('offline_pro')}</span><span class="tag">💻 온라인 ${n('online_pro')}</span>
           <span class="tag">📚 후기 ${n('review_short', 'review_long', 'bookbap')}</span><span class="tag">✒️ 필사 ${n('transcribe')}</span></div></div>
-        <div><div class="lbl">팀원 (학년순)</div><div class="roster">${D.teamMembers(t.team_id).map(x =>
-          `<span class="${x.member_id === c.member.member_id ? 'me' : ''}">${x.grade}·${esc(x.member.name)}${x.role === 'admin' ? ' 👑' : ''}</span>`).join('')}</div></div>
+        <div><div class="lbl">기숙사원 (학년순)</div><div class="roster">${D.teamMembers(t.team_id).map(x =>
+          `<span class="${x.member_id === c.member.member_id ? 'me' : ''}">${x.team_seq || '-'}·${esc(x.member.name)}${x.event_role === 'manager' ? ' 👑' : ''}</span>`).join('') || '<span class="note">아직 없어요</span>'}</div></div>
         <div><div class="lbl">🏅 증표</div><div class="badges">${badges.length
-          ? badges.map(b => b.item.image_url ? `<img src="${b.item.image_url}" alt="${esc(b.item.name)}" title="${esc(b.item.name)}">` : `<span class="tag gold">${esc(b.item.name)}</span>`).join('')
+          ? badges.map(b => b.item.image_url ? `<img src="${esc(b.item.image_url)}" alt="${esc(b.item.name)}" title="${esc(b.item.name)}">` : `<span class="tag gold">${esc(b.item.name)}</span>`).join('')
           : '<span class="note">아직 없어요</span>'}</div></div>
       </div></details>`;
   }).join('');
 }
 function renderVault(c) {
   const box = document.getElementById('vault');
-  if (!c.team) { box.innerHTML = '<div class="empty">팀 배정 후 이용할 수 있어요</div>'; return; }
-  const list = D.teamItems(c.team.team_id, c.team.team_id);
+  if (!c.team) { box.innerHTML = '<div class="empty">기숙사 배정 후 이용할 수 있어요</div>'; document.getElementById('hits').innerHTML = ''; return; }
+  const list = D.teamItems(c.team.team_id);
   box.innerHTML = list.length ? list.map(x => `<div class="v-item">
-      <div class="th" style="${x.item.image_url ? `background-image:url('${x.item.image_url}')` : ''}">${x.item.image_url ? '' : (x.item.kind === 'badge' ? '🏅' : '🎁')}</div>
+      <div class="th" style="${x.item.image_url ? `background-image:url('${esc(x.item.image_url)}')` : ''}">${x.item.image_url ? '' : (x.item.kind === 'badge' ? '🏅' : '🎁')}</div>
       <div class="tx"><div class="tt">${esc(x.item.name)}</div>
-        <div class="mt">${x.item.kind === 'badge' ? '<span class="tag gold">증표 · 공개</span>' : '<span class="tag accent">장난감 · 비밀</span>'} ${fmtTime(x.acquired_at)}</div></div>
-      ${x.item.kind === 'toy' ? `<button class="btn btn-sm" onclick="useItem(${x.id})">사용</button>` : ''}</div>`).join('')
+        <div class="mt">${x.item.kind === 'badge' ? '<span class="tag gold">증표 · 공개</span>' : '<span class="tag accent">장난감 · 비밀</span>'} ${fmtTime(x.acquired_at)}${x.source !== 'purchase' ? ' · ' + (x.source === 'reward' ? '보상' : '지급') : ''}</div></div>
+      ${x.item.kind === 'consumable' ? `<button class="btn btn-sm" onclick="openUse(${x.id})">사용</button>` : ''}</div>`).join('')
     : '<div class="empty">금고가 비어 있어요.<br>장난감 가게에서 아이템을 사보세요!</div>';
+  // 우리 기숙사를 겨냥해 쓰인 아이템 (최근 7일)
+  const hits = D.db.inventory.filter(x => x.used_at && x.target_team_id === c.team.team_id && x.team_id !== c.team.team_id && new Date(x.used_at) > Date.now() - 7 * 864e5);
+  document.getElementById('hits').innerHTML = hits.length ? `<div class="panel-head" style="margin-top:16px"><h2 style="font-size:16px">⚠️ 우리 기숙사를 겨냥한 아이템</h2></div>
+    <div class="rows">${hits.map(x => { const t = D.team(x.team_id), it = D.item(x.item_id);
+      return `<div class="row"><div class="main"><div class="title">${t ? t.icon + ' ' + esc(t.name) : ''} · ${esc(it ? it.name : '')}</div>
+        <div class="meta">${x.target_member_id ? '대상 ' + esc(D.member(x.target_member_id).name) + ' · ' : ''}${x.result ? { success: '성공', failed: '실패', blocked: '막아냄' }[x.result] : '판정 전'}</div></div>
+        <div class="right">${fmtTime(x.used_at)}</div></div>`; }).join('')}</div>` : '';
 }
-function renderLogs(c) {
-  const list = D.ledger(logScope === 'mine' && c.team ? c.team.team_id : null, 40);
+function renderLogs(c, list) {
+  const me = c.member.member_id;
   document.getElementById('logs').innerHTML = list.length ? list.map(h => {
-    const t = D.team(h.team_id), a = D.ACTIVITIES[h.activity] || { label: h.activity, icon: '•' };
+    const t = D.team(h.team_id), a = D.actInfo(h.activity_code);
     const who = h.member_id ? D.member(h.member_id).name : '';
+    const st = D.STATS[h.stat_code];
     const amt = h.coupon_delta ? `<span class="amount ${h.coupon_delta > 0 ? 'plus' : 'minus'}">🍺 ${signed(h.coupon_delta)}</span>`
-      : h.stat_delta ? `<span class="amount">${(D.STATS[h.stat] || {}).icon || ''} ${signed(h.stat_delta)}</span>` : '';
+      : h.stat_delta ? `<span class="amount">${st ? st.icon : ''} ${signed(h.stat_delta)}</span>` : '';
+    const canCancel = h.created_by === me && h.member_id === me && Date.now() - new Date(h.created_at) < 30 * 60e3
+      && !['purchase', 'checkin', 'levelup', 'bonus', 'adjust', 'grant_item'].includes(h.activity_code);
     return `<div class="row"><div class="main">
         <div class="title">${a.icon} ${esc(a.label)}</div>
-        <div class="meta">${logScope === 'all' ? t.icon + ' ' + esc(t.name) + ' · ' : ''}${esc(who)}${h.memo ? (who ? ' · ' : '') + esc(h.memo) : ''}</div></div>
+        <div class="meta">${logScope === 'all' ? t.icon + ' ' + esc(t.name) + ' · ' : ''}${esc(who)}${h.memo ? (who ? ' · ' : '') + esc(h.memo) : ''}</div>
+        ${canCancel ? `<button class="x-btn" onclick="cancelLog(${h.id}, this)">취소</button>` : ''}</div>
       <div class="right">${amt}<div>${fmtTime(h.created_at)}</div></div></div>`;
   }).join('') : '<div class="empty">아직 기록이 없어요</div>';
 }
 document.getElementById('houses').addEventListener('toggle', e => { const d = e.target; if (d.open) openTeams.add(+d.dataset.t); else openTeams.delete(+d.dataset.t); }, true);
-document.getElementById('logTabs').addEventListener('click', e => {
+document.getElementById('logTabs').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   logScope = b.dataset.scope;
   document.querySelectorAll('#logTabs button').forEach(x => x.classList.toggle('on', x === b));
-  renderLogs(D.context());
+  const c = D.context();
+  renderLogs(c, await D.fetchLogs({ teamId: logScope === 'mine' && c.team ? c.team.team_id : null, limit: 60 }));
 });
+async function cancelLog(id, btn) {
+  if (!confirm('이 기록을 취소할까요? 받은 쿠폰도 빠져요')) return;
+  await HW.run(btn, () => D.cancelLog(id, '본인 취소'), '취소했어요');
+  await D.refresh(); await load();
+}
 
-/* ---------- 출석 · 쿠폰 받기 ---------- */
+/* ---------- 활동 입력 ---------- */
+const selfActs = () => D.db.acts.filter(a => a.self_report && !a.is_system);
 function openActivity() {
   const c = D.context();
-  if (!c.team) return HW.toast('팀 배정 후 입력할 수 있어요', 'err');
-  picked = 'attend';
+  if (!c.team) return HW.toast('기숙사 배정 후 입력할 수 있어요', 'err');
+  picked = selfActs()[0] ? selfActs()[0].code : null;
   document.getElementById('actWho').innerHTML = `${c.team.icon} ${esc(c.member.name)}님 · 쿠폰은 <b>${esc(c.team.name)}</b> 공용으로 쌓여요`;
-  document.getElementById('acts').innerHTML = Object.entries(D.ACTIVITIES).filter(([, a]) => !a.system && !a.admin).map(([k, a]) =>
-    `<button class="act ${k === picked ? 'on' : ''}" data-act="${k}"><span class="t">${a.icon} ${esc(a.label)}<em>${a.coupon ? '+' + a.coupon : ''}</em></span>${a.hint ? `<small>${esc(a.hint)}</small>` : ''}</button>`).join('');
-  const qs = D.db.quests.filter(q => q.is_active !== false && (q.type === 'wand' || q.type === 'sub'));
-  document.getElementById('actQuest').innerHTML = '<option value="">퀘스트 없음</option>' +
-    qs.map(q => `<option value="${q.quest_id}">${q.type === 'wand' ? '🪄 지팡이' : '⭐ 서브'} · ${esc(q.title)}</option>`).join('');
+  document.getElementById('acts').innerHTML = selfActs().map(a =>
+    `<button class="act ${a.code === picked ? 'on' : ''}" data-act="${esc(a.code)}"><span class="t">${a.icon || ''} ${esc(a.label)}<em>${a.coupon_delta ? signed(a.coupon_delta) : ''}</em></span>${a.hint || a.daily_limit ? `<small>${esc(a.hint || '')}${a.daily_limit ? ` (하루 ${a.daily_limit}번)` : ''}</small>` : ''}</button>`).join('');
   document.getElementById('actMemo').value = '';
   updatePreview(); HW.openModal('actModal');
 }
@@ -204,31 +241,44 @@ document.getElementById('acts').addEventListener('click', e => {
   document.querySelectorAll('.act').forEach(x => x.classList.toggle('on', x === b));
   updatePreview();
 });
-document.getElementById('actQuest').addEventListener('change', updatePreview);
 function updatePreview() {
-  const a = D.ACTIVITIES[picked], q = D.db.quests.find(x => x.quest_id === +document.getElementById('actQuest').value);
-  const parts = [];
-  if (a.coupon) parts.push(`🍺 +${a.coupon}잔`);
-  if (q && q.reward_kind === 'stat') parts.push(`${D.STATS[q.reward_stat].icon} ${D.STATS[q.reward_stat].label} +${q.reward_value}`);
-  if (q && q.reward_kind === 'coupon') parts.push(`🍺 +${q.reward_value}잔 (퀘스트)`);
-  document.getElementById('preview').textContent = parts.length ? '받을 보상: ' + parts.join(' · ') : '출석만 기록돼요 (쿠폰 없음)';
-  document.getElementById('questHint').textContent = q ? (q.description || '') : '지팡이 퀘스트 보상은 쿠폰이 아니라 내 지팡이 능력치로 들어가요.';
+  const a = D.ACTIVITIES[picked];
+  document.getElementById('preview').textContent = a ? `받을 보상: 🍺 ${signed(a.coupon_delta)}잔 (기숙사 공용)` : '';
 }
-function submitActivity() {
-  const c = D.context();
-  D.addActivity({ member_id: c.member.member_id, activity: picked, quest_id: +document.getElementById('actQuest').value || null, memo: document.getElementById('actMemo').value.trim() });
+document.getElementById('actGo').onclick = async e => {
+  const a = D.ACTIVITIES[picked]; if (!a) return;
+  await HW.run(e.currentTarget, () => D.submitActivity(picked, document.getElementById('actMemo').value.trim()), `기록 완료! 🍺 ${signed(a.coupon_delta)}`);
   HW.closeModal('actModal');
-  HW.toast('기록 완료! ' + document.getElementById('preview').textContent.replace('받을 보상: ', ''), 'ok');
-  render();
+  await D.refresh(); await load();
+};
+
+/* ---------- 아이템 사용 ---------- */
+let useId = null;
+function openUse(id) {
+  const c = D.context(), x = D.db.inventory.find(v => v.id === id), it = D.item(x.item_id), tgt = (it.effect || {}).target;
+  useId = id;
+  document.getElementById('useTitle').textContent = `「${it.name}」 사용`;
+  document.getElementById('useDesc').textContent = it.description || '';
+  const others = D.db.teams.filter(t => t.team_id !== c.team.team_id);
+  document.getElementById('useTeamF').hidden = tgt !== 'team';
+  document.getElementById('useTeam').innerHTML = others.map(t => `<option value="${t.team_id}">${t.icon} ${esc(t.name)}</option>`).join('');
+  const pool = tgt === 'own_member' ? D.teamMembers(c.team.team_id) : tgt === 'member' ? others.flatMap(t => D.teamMembers(t.team_id)) : [];
+  document.getElementById('useMemberF').hidden = !pool.length;
+  document.getElementById('useMember').innerHTML = pool.map(p => `<option value="${p.member_id}">${D.team(p.team_id).icon} ${esc(p.member.name)}</option>`).join('');
+  document.getElementById('useNote').value = '';
+  HW.openModal('useModal');
 }
-function useItem(id) {
-  const ti = D.db.teams_items.find(x => x.id === id), name = D.item(ti.item_id).name;
-  const memo = prompt(`「${name}」을(를) 사용할까요?\n사용 대상이나 메모를 남겨주세요 (선택)`, '');
-  if (memo === null) return;
-  D.useTeamItem(id, memo); HW.toast(name + ' 사용 완료', 'ok'); render();
-}
-window.addEventListener('storage', render);
-render();
+document.getElementById('useGo').onclick = async e => {
+  const x = D.db.inventory.find(v => v.id === useId), it = D.item(x.item_id), tgt = (it.effect || {}).target;
+  const team = tgt === 'team' ? +document.getElementById('useTeam').value : null;
+  const mem = (tgt === 'member' || tgt === 'own_member') ? +document.getElementById('useMember').value : null;
+  const r = await HW.run(e.currentTarget, () => D.useItem(useId, team, mem, document.getElementById('useNote').value.trim()),
+    r => `${it.name} 사용 완료${r && r.effects ? ' · 효과 적용' : ''}`);
+  HW.closeModal('useModal');
+  await D.refresh(); await load();
+};
+
+(async () => { if (await D.start()) await load(); })();
 </script>
 </body>
 </html>
