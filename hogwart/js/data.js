@@ -11,7 +11,10 @@
    ===================================================================== */
 (function () {
   const CFG = window.HW_CONFIG;
-  const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
+  // 로그인 정보는 호그와트 전용 키에 저장 → 같은 사이트의 다른 와글 페이지 로그인과 섞이지 않음
+  const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, {
+    auth: { storageKey: 'wagle-hogwart-auth', persistSession: true, detectSessionInUrl: true }
+  });
   const embed = new URLSearchParams(location.search).has('embed');
 
   /* 이벤트 데이터 캐시 (RLS 로 이미 걸러진 값만 들어옴) */

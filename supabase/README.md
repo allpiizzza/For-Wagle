@@ -21,6 +21,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 호그와트 이벤트는 Supabase 프로젝트 `dutjivcufmeofejiwfqo` (서울 리전)에 올라가 있습니다. 마이그레이션과 시드는 이미 적용되어 있고, `hogwart/js/config.js`도 이 프로젝트를 가리킵니다.
 이 프로젝트의 로그인 계정은 다른 와글 페이지(`secretboard.html`, `yearly/`)가 쓰는 프로젝트와 따로 관리됩니다.
+호그와트 페이지의 로그인 정보는 브라우저에 `wagle-hogwart-auth` 키로 따로 저장되고, Google 로그인 후 돌아오는 주소도 호그와트 페이지라서 다른 와글 페이지의 로그인·데이터에는 영향이 없습니다.
 
 남은 일은 아래 2·3·5·6번입니다 (Google 로그인 켜기, 리다이렉트 주소, 첫 관리자, 배정).
 
