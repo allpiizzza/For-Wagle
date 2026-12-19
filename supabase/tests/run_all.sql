@@ -102,6 +102,10 @@ begin
     perform _t_as('g3');
     begin perform submit_activity(ev, 'transcribe', '테스트 필사'); res:=res||_t_ok('C1 필사 입력 +1'); exception when others then res:=res||_t_no('C1 필사 입력 +1',sqlerrm); end;
     res:=res||_t_ck('C2 그리핀도르 잔액 21', (select coupons from team_balances(ev) where team_id = tg) = 21, ((select coupons from team_balances(ev) where team_id = tg))::text);
+    begin perform submit_activity(ev, 'transcribe'); res:=res||_t_no('C2b 필사는 하루 1번 (본인 입력)','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('C2b 필사는 하루 1번 (본인 입력)',sqlerrm,'%하루 1번%'); end;
+    perform _t_as(null);
+    update activity_types set daily_limit = null where event_id = ev and code = 'transcribe';  -- 아래 레벨업 테스트용
+    perform _t_as('g3');
     begin perform submit_activity(ev, 'penalty_cup'); res:=res||_t_no('C3 참가자는 감점 직접 입력 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('C3 참가자는 감점 직접 입력 불가',sqlerrm,'%관리자만%'); end;
     begin perform submit_activity(ev, 'checkin'); res:=res||_t_no('C4 시스템 활동(프리덤) 직접 입력 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('C4 시스템 활동(프리덤) 직접 입력 불가',sqlerrm,'%입력할 수 없는%'); end;
     begin perform submit_activity(ev, 'hack_1000'); res:=res||_t_no('C5 없는 활동 코드','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('C5 없는 활동 코드',sqlerrm,'%입력할 수 없는%'); end;
@@ -289,6 +293,7 @@ begin
     begin delete from items where event_id = ev and item_id = it_dark; if not found then raise exception 'blocked: 0 rows'; end if; res:=res||_t_no('M2 팔린 아이템은 삭제 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M2 팔린 아이템은 삭제 불가',sqlerrm,'blocked%'); end;
     begin update items set image_url = 'javascript:alert(1)' where event_id = ev and item_id = it_dark; res:=res||_t_no('M3 이상한 이미지 주소 거부','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M3 이상한 이미지 주소 거부',sqlerrm,'%items_image_url_safe%'); end;
     begin update items set image_url = 'https://example.com/a.png' where event_id = ev and item_id = it_dark; res:=res||_t_ok('M4 https 이미지 주소는 허용'); exception when others then res:=res||_t_no('M4 https 이미지 주소는 허용',sqlerrm); end;
+    begin perform submit_activity(ev, 'bookbap', '대리 입력', m_g3); res:=res||_t_ok('M6 관리자 대리 입력은 하루 한도 밖'); exception when others then res:=res||_t_no('M6 관리자 대리 입력은 하루 한도 밖',sqlerrm); end;
     perform _t_as('g3');
     begin perform event_tz(ev); res:=res||_t_no('M5 내부 계산 함수 직접 호출 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('M5 내부 계산 함수 직접 호출 불가',sqlerrm,'%permission denied%'); end;
 

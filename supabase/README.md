@@ -15,7 +15,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 |---|---|
 | `migrations/` | 스키마 · RLS · 서버 함수. 파일 이름 순서대로 실행 |
 | `seed/hogwart_2027.sql` | 해리포터 이벤트 초기 데이터 (기숙사, 지팡이 재료, 활동 종류, 아이템 19종, 미션 64개, 멤버 28명, 체스판 64칸). 여러 번 실행해도 중복으로 쌓이지 않음 |
-| `tests/run_all.sql` | 케이스 테스트 150건. 실행 후 전부 롤백되어 DB에 흔적이 남지 않음 |
+| `tests/run_all.sql` | 케이스 테스트 152건. 실행 후 전부 롤백되어 DB에 흔적이 남지 않음 |
 
 ## 지금 쓰는 프로젝트
 
@@ -109,6 +109,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 - 화면에 넣는 이름·제목·아이콘·색상은 모두 `HW.esc`로 이스케이프합니다. 새 화면을 만들 때도 DB 값은 꼭 감싸 주세요.
 - 이미지 주소(`items.image_url`, `characters.image_url`, `members.avatar_url`)는 `https://` 또는 `assets/`로 시작하고 따옴표·공백이 없는 값만 저장됩니다.
 - 기록(장부·창고·출석·점령)이 남은 팀·아이템·보드판 칸은 이벤트 관리자도 지울 수 없습니다.
+- 직접 신고하는 활동은 `activity_types.daily_limit`(하루 최대 횟수)로 막습니다. 관리실 → 쿠폰 탭의 '활동별 하루 한도'에서 바꿀 수 있고, 비우면 제한 없음입니다. 관리자가 다른 사람 기록을 대신 넣을 때는 한도가 적용되지 않습니다(정정용).
 - Supabase 보안 점검 도구의 남은 경고(로그인 사용자가 SECURITY DEFINER 함수를 호출 가능)는 의도된 것입니다. 각 함수가 안에서 권한을 검사하고, 테이블 직접 쓰기는 막혀 있습니다. `rls_auto_enable`은 Supabase가 만든 이벤트 트리거라 API로 호출할 수 없습니다.
 - 운영 전 Supabase 대시보드에서 할 것: Authentication → Providers에서 Google만 켜고 Email 가입은 끄기, URL Configuration의 리다이렉트 주소는 와일드카드 없이 실제 페이지 주소만 등록.
 
@@ -123,7 +124,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 `tests/run_all.sql`을 SQL Editor에 **통째로** 붙여넣고 실행합니다.
 
-- 결과는 일부러 에러로 나옵니다: `TEST_RESULTS {"total":150,"failed":0,...}` → `failed`가 0이면 통과
+- 결과는 일부러 에러로 나옵니다: `TEST_RESULTS {"total":152,"failed":0,...}` → `failed`가 0이면 통과
 - 에러로 끝나기 때문에 테스트 중 만든 계정·기록·도우미 함수가 모두 롤백됩니다
 - 시드가 들어가 있고, 아직 아무도 로그인 연결하지 않은 DB에서 실행하세요 (연결된 계정이 있으면 일부 케이스 결과가 달라질 수 있음)
 - 요일·월에 따라 달라지는 케이스(상점 휴무, 버드나무 A)는 실행 시점에 맞춰 기대값이 바뀝니다

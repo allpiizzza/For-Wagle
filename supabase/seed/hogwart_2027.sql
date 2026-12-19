@@ -158,13 +158,13 @@ insert into public.activity_types (event_id, code, label, icon, hint, coupon_del
 select e.event_id, a.code, a.label, a.icon, a.hint, a.coupon, a.self_report, a.daily_limit, a.is_system, a.ord
   from public.events e
  cross join (values
-    ('online_pro',     '온라인 프로',              '💻', null,                             2, true,  null::int, false, 1),
-    ('offline_pro',    '오프라인 프로 (모든 종류)', '🏰', null,                             3, true,  null,      false, 2),
-    ('review_short',   '책후기 (400쪽 이하)',       '📖', '온라인 프로 책 제외',              2, true,  null,      false, 3),
-    ('review_long',    '책후기 (400쪽 이상)',       '📚', '온라인 프로 책 제외',              3, true,  null,      false, 4),
+    ('online_pro',     '온라인 프로',              '💻', null,                             2, true,  1::int,    false, 1),
+    ('offline_pro',    '오프라인 프로 (모든 종류)', '🏰', null,                             3, true,  1,         false, 2),
+    ('review_short',   '책후기 (400쪽 이하)',       '📖', '온라인 프로 책 제외',              2, true,  2,         false, 3),
+    ('review_long',    '책후기 (400쪽 이상)',       '📚', '온라인 프로 책 제외',              3, true,  2,         false, 4),
     ('bookbap',        '책밥 당일 완독 후기',        '🍚', '1권만 인정',                       2, true,  1,         false, 5),
-    ('photo',          '사진작가 (#예언자일보)',     '📸', null,                             2, true,  null,      false, 6),
-    ('transcribe',     '필사',                     '✒️', null,                             1, true,  null,      false, 7),
+    ('photo',          '사진작가 (#예언자일보)',     '📸', null,                             2, true,  1,         false, 6),
+    ('transcribe',     '필사',                     '✒️', null,                             1, true,  1,         false, 7),
     ('penalty_cup',    '일회용품 사용 감점',         '🥤', null,                            -5, false, null,      false, 20),
     ('penalty_jpbook', '일본책 감점',               '⛔', '비문학 여성 작가 등 예외는 회의록 기준', -8, false, null, false, 21),
     ('checkin',        '프리덤 (같은 시간 같은 기숙사 2명↑)', '📖', '프리덤 자습실에서 자동', 1, false, null, true, 90)

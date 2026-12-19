@@ -206,6 +206,7 @@
       { onConflict: 'event_id,member_id' })),
     removeParticipant: memberId => q(sb.from('event_participants').delete().eq('event_id', E()).eq('member_id', memberId)),
     saveCharacter: (memberId, patch) => q(sb.from('characters').update({ ...patch, updated_at: new Date().toISOString() }).eq('event_id', E()).eq('member_id', memberId)),
+    saveActivity: (code, patch) => q(sb.from('activity_types').update(patch).eq('event_id', E()).eq('code', code)),
     saveSettings: settings => q(sb.from('events').update({ settings }).eq('event_id', E())),
   };
 

@@ -116,6 +116,10 @@
         </section>
       </div>
       <section class="panel">
+        <div class="panel-head"><div><h2>📏 활동별 하루 한도</h2><div class="sub">참가자가 직접 입력할 때만 적용돼요. 비우면 제한 없음 · 관리자 대리 입력은 한도 밖</div></div></div>
+        <table class="tbl"><thead><tr><th>활동</th><th>쿠폰</th><th>하루 한도</th><th></th></tr></thead><tbody id="dlBody"></tbody></table>
+      </section>
+      <section class="panel">
         <div class="panel-head"><div><h2>최근 장부</h2><div class="sub">잘못된 기록은 취소하면 합계에서 빠져요 (안 쓴 구매는 환불 + 금고에서 빠짐)</div></div></div>
         <table class="tbl"><thead><tr><th>시각</th><th>기숙사 · 사람</th><th>내용</th><th>변화</th><th></th></tr></thead><tbody id="lBody"></tbody></table>
       </section>
@@ -432,6 +436,10 @@ async function renderCoupons() {
   $('pMember').innerHTML = $('sMember').innerHTML = partOpt();
   $('pAct').innerHTML = D.db.acts.filter(a => !a.is_system).sort((a, b) => a.self_report - b.self_report).map(a => `<option value="${esc(a.code)}">${esc(a.icon) || ''} ${esc(a.label)} (${HW.signed(a.coupon_delta)})${a.self_report ? '' : ' · 관리자 전용'}</option>`).join('');
   $('sStat').innerHTML = statOpt();
+  $('dlBody').innerHTML = D.db.acts.filter(a => a.self_report && !a.is_system).map(a => `<tr>
+    <td data-label="활동">${esc(a.icon) || ''} ${esc(a.label)}</td><td data-label="쿠폰">${HW.signed(a.coupon_delta)}</td>
+    <td data-label="하루 한도"><input class="input" type="number" min="1" style="width:90px" id="dl_${esc(a.code)}" value="${a.daily_limit ?? ''}" placeholder="제한 없음"></td>
+    <td><button class="btn btn-sm" onclick="saveLimit('${esc(a.code)}', this)">저장</button></td></tr>`).join('');
   const logs = await D.fetchLogs({ limit: 80, includeCanceled: true });
   $('lBody').innerHTML = logs.map(h => { const t = D.team(h.team_id), a = D.actInfo(h.activity_code), st = D.STATS[h.stat_code];
     const amt = [h.coupon_delta ? `🍺 ${HW.signed(h.coupon_delta)}` : '', h.stat_delta ? `${st ? esc(st.icon) || '' : ''}${HW.signed(h.stat_delta)}` : ''].filter(Boolean).join(' ');
@@ -445,6 +453,11 @@ function adjust(teamId, delta, btn) {
   if (delta == null) { const v = prompt('더하거나 뺄 쿠폰 수 (예: 3, -2)'); if (v == null || isNaN(+v) || !+v) return; delta = +v; }
   const memo = prompt('사유 (선택)', '') ?? '';
   go(btn, () => D.adjustCoupons(teamId, delta, memo), `${D.team(teamId).name} ${HW.signed(delta)}`, async () => { await D.refresh(); await renderCoupons(); });
+}
+function saveLimit(code, btn) {
+  const raw = $('dl_' + code).value.trim(), v = raw === '' ? null : Math.floor(+raw);
+  if (v !== null && !(v >= 1)) return HW.toast('1 이상의 숫자를 넣거나 비워 두세요', 'err');
+  go(btn, () => D.saveActivity(code, { daily_limit: v }), v ? `하루 ${v}번으로 저장했어요` : '제한 없음으로 저장했어요', async () => { await D.reload(); await renderCoupons(); });
 }
 $('pGo').onclick = e => { const mid = +$('pMember').value; go(e.currentTarget, () => D.submitActivity($('pAct').value, $('pMemo').value.trim(), mid), `${D.member(mid).name} 기록 완료`, async () => { $('pMemo').value = ''; await D.refresh(); await renderCoupons(); }); };
 $('sGo').onclick = e => { const mid = +$('sMember').value, v = +$('sVal').value; if (!v) return HW.toast('점수를 넣어주세요', 'err');
