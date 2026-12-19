@@ -5,6 +5,7 @@
 --  결과: 에러 메시지의 JSON (total, failed, fails[t=테스트 이름, err])
 --  실행: Supabase SQL Editor 에 통째로 붙여넣기 → 'TEST_RESULTS {...}' 에러가 나오면 정상 (failed 0 이면 통과)
 --  주의: 시드(seed/hogwart_2027.sql)가 들어간 DB, 테스트용 로그인 연결 전 상태에서 실행
+--        (요일·월에 따라 달라지는 케이스는 실행 시점에 맞춰 기대값을 바꿈)
 -- 테스트 도우미 (DO 블록이 끝에 에러를 내므로 이 함수들도 함께 롤백됨)
 create function public._t_as(who text) returns void language plpgsql as $f$
 declare u text := case who when 'admin' then '00000000-0000-4000-8000-00000000000a' when 'stranger' then '00000000-0000-4000-8000-00000000000b' when 'g1' then '00000000-0000-4000-8000-0000000000c1' when 'g2' then '00000000-0000-4000-8000-0000000000c2' when 'g3' then '00000000-0000-4000-8000-0000000000c3' when 's1' then '00000000-0000-4000-8000-0000000000d1' when 's2' then '00000000-0000-4000-8000-0000000000d2' when 'r1' then '00000000-0000-4000-8000-0000000000e1' when 'h7' then '00000000-0000-4000-8000-0000000000f7' when 'outsider' then '00000000-0000-4000-8000-0000000000aa' end;
@@ -113,8 +114,10 @@ begin
     res:=res||_t_ck('C11 감점 반영: 그리핀도르 21+2-5 = 18', (select coupons from team_balances(ev) where team_id = tg) = 18, ((select coupons from team_balances(ev) where team_id = tg))::text);
 
     -- ================= D. 상점 =================
+    perform _t_as(null);
+    update events set settings = jsonb_set(settings, '{shop,open_days}', to_jsonb(array[(extract(dow from now() at time zone 'Asia/Seoul')::int + 1) % 7])) where event_id = ev;
     perform _t_as('g3');
-    begin perform buy_item(ev, it_socks); res:=res||_t_no('D1 토요일은 가게 휴무 (화·일만)','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('D1 토요일은 가게 휴무 (화·일만)',sqlerrm,'%쉬는 날%'); end;
+    begin perform buy_item(ev, it_socks); res:=res||_t_no('D1 여는 요일이 아니면 가게 휴무','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('D1 여는 요일이 아니면 가게 휴무',sqlerrm,'%쉬는 날%'); end;
     perform _t_as(null);
     update events set settings = jsonb_set(settings, '{shop,force_open}', 'true') where event_id = ev;
     perform _t_as('g3');
@@ -241,7 +244,11 @@ begin
     res:=res||_t_ck('H15 주사위 결과 0~3', (select (meta ->> 'dice')::int from activity_logs where event_id = ev and member_id = m_r1 and activity_code = 'ability' order by id desc limit 1) between 0 and 3, ('-')::text);
     perform _t_as('g2');
     begin x := (select coupons from team_balances(ev) where team_id = tg); perform claim_ability(ev, 'trait_b', 'dragon', 'A', null); y := (select coupons from team_balances(ev) where team_id = tg); if y - x <> 2 then raise exception 'coupon diff=%', y - x; end if; res:=res||_t_ok('H16 용 A: 기숙사 쿠폰 +2 (능력치 아님)'); exception when others then res:=res||_t_no('H16 용 A: 기숙사 쿠폰 +2 (능력치 아님)',sqlerrm); end;
-    begin perform claim_ability(ev, 'trait_a', 'willow', 'A', 'mana'); res:=res||_t_no('H17 버드나무 A는 12월 점수 없음 (1~5월만)','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('H17 버드나무 A는 12월 점수 없음 (1~5월만)',sqlerrm,'%직접 받는 능력이 아니%'); end;
+    if extract(month from now() at time zone 'Asia/Seoul') between 1 and 5 then
+        begin perform claim_ability(ev, 'trait_a', 'willow', 'A', 'mana'); res:=res||_t_ok('H17 버드나무 A는 1~5월에 점수 받음'); exception when others then res:=res||_t_no('H17 버드나무 A는 1~5월에 점수 받음',sqlerrm); end;
+    else
+        begin perform claim_ability(ev, 'trait_a', 'willow', 'A', 'mana'); res:=res||_t_no('H17 버드나무 A는 12월 점수 없음 (1~5월만)','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('H17 버드나무 A는 12월 점수 없음 (1~5월만)',sqlerrm,'%직접 받는 능력이 아니%'); end;
+    end if;
 
     -- ================= I. 레벨업 =================
     perform _t_as('g3');
