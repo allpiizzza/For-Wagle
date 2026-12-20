@@ -53,7 +53,6 @@ begin
     select item_id into it_stu from items where event_id = ev and name = '스투페파이';
     select item_id into it_lumos from items where event_id = ev and name = '루모스 맥시마';
     select item_id into it_compass from items where event_id = ev and name = '추적 나침반';
-    select item_id into it_cloak from items where event_id = ev and name = '투명 망토';
     select item_id into it_socks from items where event_id = ev and name = '도비의 자유 양말';
     select item_id into it_patronus from items where event_id = ev and name = '엑스펙토 패트로눔';
     select item_id into it_mandrake from items where event_id = ev and name = '맨드레이크 특효 회복약';
@@ -145,7 +144,7 @@ begin
     res:=res||_t_ck('D14 그래도 잔액은 정확 (그리핀도르 11-3-1 = 7)', (select coupons from team_balances(ev) where team_id = tg) = 7, ((select coupons from team_balances(ev) where team_id = tg))::text);
     perform _t_as('g2');
     res:=res||_t_ck('D15 같은 기숙사원은 우리 창고가 보임 (3개)', (select count(*) from team_inventory where event_id = ev and team_id = tg) = 3, ((select count(*) from team_inventory where event_id = ev and team_id = tg))::text);
-    begin insert into team_inventory (event_id, team_id, item_id) values (ev, tg, it_cloak); res:=res||_t_no('D16 창고 직접 insert 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('D16 창고 직접 insert 불가',sqlerrm,'%permission denied%'); end;
+    begin insert into team_inventory (event_id, team_id, item_id) values (ev, tg, it_socks); res:=res||_t_no('D16 창고 직접 insert 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('D16 창고 직접 insert 불가',sqlerrm,'%permission denied%'); end;
 
     -- ================= E. 아이템 사용 · 효과 =================
     perform _t_as('s1');
@@ -222,10 +221,11 @@ begin
     select mission_id into mid from missions where event_id = ev and type = 'main' and code = 'main-01';
     begin perform claim_mission(ev, mid, null); res:=res||_t_no('G9 메인 미션은 참가자가 직접 못 받음','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('G9 메인 미션은 참가자가 직접 못 받음',sqlerrm,'%관리자가 지급%'); end;
     perform _t_as('h7');
-    begin perform award_mission(ev, mid, tg); res:=res||_t_ok('G10 관리자 메인 미션 지급 → 그리핀도르에 투명 망토'); exception when others then res:=res||_t_no('G10 관리자 메인 미션 지급 → 그리핀도르에 투명 망토',sqlerrm); end;
+    begin x := (select coupons from team_balances(ev) where team_id = tg); perform award_mission(ev, mid, tg); y := (select coupons from team_balances(ev) where team_id = tg); if y - x <> 10 then raise exception 'coupon diff=%', y - x; end if; res:=res||_t_ok('G10 관리자 메인 미션 지급 → 그리핀도르 쿠폰 +10'); exception when others then res:=res||_t_no('G10 관리자 메인 미션 지급 → 그리핀도르 쿠폰 +10',sqlerrm); end;
     begin perform award_mission(ev, mid, tg); res:=res||_t_no('G11 메인 미션 중복 지급 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('G11 메인 미션 중복 지급 불가',sqlerrm,'%이미 지급%'); end;
+    begin insert into items (event_id, kind, name, effect_type) values (ev, 'badge', '테스트 증표', 'reward') returning item_id into it_cloak; perform grant_item(ev, tg, it_cloak, '테스트'); res:=res||_t_ok('G11b 관리자가 증표 지급'); exception when others then res:=res||_t_no('G11b 관리자가 증표 지급',sqlerrm); end;
     perform _t_as('s1');
-    res:=res||_t_ck('G12 투명 망토(증표)는 다른 기숙사도 봄', (select count(*) from team_inventory ti join items i on i.item_id = ti.item_id where ti.event_id = ev and ti.team_id = tg and i.kind = 'badge') = 1, ('-')::text);
+    res:=res||_t_ck('G12 증표는 다른 기숙사도 봄', (select count(*) from team_inventory ti join items i on i.item_id = ti.item_id where ti.event_id = ev and ti.team_id = tg and i.kind = 'badge') = 1, ('-')::text);
 
     -- ================= H. 지팡이 능력 =================
     perform _t_as('g3');

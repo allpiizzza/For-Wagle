@@ -239,12 +239,7 @@ select e.event_id, i.kind, i.category, i.name, i.name_en, i.description, i.price
      null, false, 1, null, 'support', null, 505),                            -- 4월 말 판매, 1개 한정, 가격 아주 비싸게. TODO 가격·판매기간
     ('consumable', '쓰리 브룸스틱스 & 보긴 앤 버크', '맨드레이크 특효 회복약', 'Mandrake Restorative Draught',
      '2월 석화 미션 진행 시, 2인 프리덤 3회 없이 석화된 우리 기숙사원 1명을 즉시 해제해 그 주 점수를 정상 획득',
-     2, true, null, 'assets/item/golden_potion.png', 'support', '{"effect":"clear","code":"petrified","target":"own_member"}', 506),
-
-    ('badge', '보상', '투명 망토', 'Invisibility Cloak',
-     '1월 메인 미션(체스판 영토점령전) 1등 기숙사 보상',
-     null, false, null, 'assets/item/cloak.png', 'reward', null, 901)
- ) as i(kind, category, name, name_en, description, price, on_sale, stock_limit, image_url, effect_type, effect, ord)
+     2, true, null, 'assets/item/golden_potion.png', 'support', '{"effect":"clear","code":"petrified","target":"own_member"}', 506)) as i(kind, category, name, name_en, description, price, on_sale, stock_limit, image_url, effect_type, effect, ord)
  where e.code = 'hogwart-2027'
 on conflict (event_id, name) do nothing;
 
@@ -255,13 +250,13 @@ on conflict (event_id, name) do nothing;
 --   board : 체스판 칸 미션 = 체스판 미션2 완독 미션 (1~43, 48~61)
 --   sub   : 서브 미션 (지팡이 능력치 보상, 참가자가 직접 받기) — 체스판 미션2 44~47 (3월)
 -- ---------------------------------------------------------------------
-insert into public.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_item_id,
+-- 메인 미션 보상은 기숙사 공용 버터맥주 쿠폰 (기획서 2차 피드백, JJ 확인 2026-12-20). 쿠폰 수 10은 임시값 — 관리실 미션 탭에서 수정
+insert into public.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_value,
                              claim_limit, starts_at, ends_at, sort_order)
 select e.event_id, 'main', 'main-01', 1, '마법사의 체스판 영토점령전',
-       '한 달 동안 체스판 칸을 점령하는 기숙사 대항전. 칸마다 완독 미션을 하고 점령. 1등 기숙사에게 투명 망토',
-       'team', 'item', i.item_id, 1, '2027-01-01 00:00+09', '2027-01-31 23:59:59+09', 1
+       '한 달 동안 체스판 칸을 점령하는 기숙사 대항전. 칸마다 완독 미션을 하고 점령. 1등 기숙사에게 버터맥주 쿠폰',
+       'team', 'coupon', 10, 1, '2027-01-01 00:00+09', '2027-01-31 23:59:59+09', 1
   from public.events e
-  join public.items i on i.event_id = e.event_id and i.name = '투명 망토'
  where e.code = 'hogwart-2027'
 on conflict (event_id, type, code) do nothing;
 
