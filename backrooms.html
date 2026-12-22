@@ -109,6 +109,7 @@
         .preview .head input { font-size: 1.05rem; font-weight: 700; }
         .preview input, .preview select { min-height: 42px; padding: 6px 14px; }
         .preview .part-only { grid-column: span 2; }
+        .preview .note { grid-column: 1 / -1; margin: 0; font-size: 0.86rem; color: var(--soft); }
         .preview li:not(.part) .part-only { visibility: hidden; }
         .preview .btn { min-height: 42px; padding: 0; }
 
@@ -372,11 +373,15 @@
 
     const holdText = b => b.holding === '일부' && b.owned_count ? `일부 ${b.owned_count}${b.owned_unit}` : b.holding && `${b.holding} 소장`;
 
-    $('promptText').value = `첨부한 캡처는 내 전자책 목록이야. 캡처에 보이는 책을 빠짐없이 아래 JSON 형식으로 정리해줘.
+    // 고른 계정의 플랫폼에서 찾도록 요청문을 만든다
+    function fillPrompt() {
+        const platform = accounts.find(a => a.id === +$('account').value)?.platform ?? '전자책 플랫폼';
+        $('promptText').value = `첨부한 캡처는 "${platform}"에 있는 내 전자책 목록이야. 캡처에 보이는 책을 빠짐없이 아래 JSON 형식으로 정리해줘.
+작품 정보는 인터넷에서 "${platform}"의 작품 페이지를 검색해서 확인해줘.
 
 [
-  {"분류": "웹소설", "장르": "판타지", "제목": "전지적 독자 시점", "작가": "싱숑", "소장": "전체"},
-  {"분류": "만화", "장르": "스포츠", "제목": "슬램덩크", "작가": "이노우에 다케히코", "소장": "20권"}
+  {"분류": "웹소설", "장르": "판타지", "제목": "전지적 독자 시점", "작가": "싱숑", "소장": "120화", "총수량": "551화"},
+  {"분류": "만화", "장르": "스포츠", "제목": "슬램덩크", "작가": "이노우에 다케히코", "소장": "20권", "총수량": "20권"}
 ]
 
 규칙
@@ -384,9 +389,14 @@
 - 분류는 다음 중 하나로 골라줘: ${KINDS.join(', ')}
 - 장르는 다음 중에서 고르고, 맞는 게 없으면 짧게 적어줘: ${GENRES.join(', ')}
 - 제목은 캡처에 보이는 그대로 적고, 잘려서 안 보이는 부분은 지어내지 마.
-- 작가, 분류, 장르가 캡처에 없으면 제목으로 인터넷에서 찾아서 채워줘. 찾아도 없거나 제목이 같은 다른 작품과 헷갈리면 "" 로 비워줘.
-- 소장은 내가 가진 양이니까 인터넷에서 찾지 말고 캡처만 보고 적어줘. 시리즈를 다 가지고 있으면 "전체", 일부만 있으면 "20권"이나 "150화"처럼, 모르면 "" 로.
+- 작가, 분류, 장르가 캡처에 없으면 "${platform}"에서 먼저 찾고, 없으면 다른 곳에서 찾아서 채워줘. 찾아도 없거나 제목이 같은 다른 작품과 헷갈리면 "" 로 비워줘.
+- 소장은 내가 가진 수량이야. 검색하지 말고 캡처만 보고 "20권"이나 "150화"처럼 적어줘. 캡처에 전부 가지고 있다고 나오면 "전체", 알 수 없으면 "" 로.
+- 총수량은 "${platform}"에서 지금까지 나온 전체 수량이야. 소장과 같은 단위(권 또는 화)로 적어줘.
+- 소장과 총수량 모두 체험판, 무료 샘플, 여러 권을 묶은 세트 상품은 세지 마. 예를 들어 6권으로 나오는데 그중 1권이 체험판이면 총수량은 "5권"이야.
+- 총수량을 "${platform}"에서 확인하지 못했으면 짐작하지 말고 "" 로 비워줘. 전체 소장인지 일부 소장인지는 판단하지 않아도 돼.
 - 여러 권이나 여러 화로 된 시리즈는 권수·화수를 빼고 한 번만 적어줘.`;
+    }
+    $('account').addEventListener('change', fillPrompt);
 
     let books = [], accounts = [], current = null, editing = null, myLike = null;
 
@@ -634,6 +644,7 @@
         $('account').innerHTML = accountOptions();
         const want = book ? book.account_id : +remember.get('account');
         if (accounts.some(a => a.id === want)) $('account').value = want;
+        fillPrompt();
         $('addTitle').textContent = book ? '책 정보 수정' : '책 추가';
         $('saveBtn').textContent = book ? '저장' : '추가';
         $('addTabs').hidden = !!book;
@@ -731,7 +742,8 @@
             <select data-f="category" aria-label="분류">${kindOptions(b.category)}</select>
             <input data-f="genre" aria-label="장르" maxlength="30" placeholder="장르" list="genres" value="${esc(b.genre)}">
             <select data-f="holding" aria-label="소장 구분">${option('', '소장 구분', b.holding)}${option('전체', '전체 소장', b.holding)}${option('일부', '일부 소장', b.holding)}</select>
-            <input data-f="amount" class="part-only" maxlength="20" placeholder="예: 50권, 120화" aria-label="수량" value="${amountText(b)}"></li>`).join('');
+            <input data-f="amount" class="part-only" maxlength="20" placeholder="예: 50권, 120화" aria-label="수량" value="${amountText(b)}">
+            ${b.note ? `<p class="note">${esc(b.note)}</p>` : ''}</li>`).join('');
         picker.enhance($('preview'));
         $('allHold').value = '';
         $('allKind').innerHTML = kindOptions('', '그대로 두기');

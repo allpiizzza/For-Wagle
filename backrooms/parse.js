@@ -4,9 +4,10 @@ const BOOK_KEYS = {
     author: ['작가', '저자', '지은이', '글쓴이', 'author', 'authors', 'writer'],
     category: ['분류', '1차분류', '종류', '카테고리', 'category', 'type'],
     genre: ['장르', '2차분류', 'genre'],
-    hold: ['소장', '소장여부', '소장구분', '소장수량', '보유', '보유수량', 'holding', 'owned']
+    hold: ['소장', '소장여부', '소장구분', '소장수량', '보유', '보유수량', 'holding', 'owned'],
+    total: ['총수량', '전체수량', '총권수', '총화수', 'total']
 };
-const BOOK_MAX = { title: 200, author: 100, category: 30, genre: 30, hold: 60 };
+const BOOK_MAX = { title: 200, author: 100, category: 30, genre: 30, hold: 60, total: 60 };
 
 // 1차 분류는 이 중에서만 고른다
 const KINDS = ['웹소설', '웹툰', '만화', '일반도서', '기타'];
@@ -23,12 +24,18 @@ function toAmount(text, category) {
     return { owned_count: +m[1], owned_unit: m[2] || (['웹소설', '웹툰'].includes(category) ? '화' : '권') };
 }
 
-// AI 답변의 소장 칸. "전체" → 전체 소장, "총 100권 중 50권" → 일부 소장 50권
-function toHolding(text, category) {
+// AI 답변의 소장·총수량 칸. "전체" → 전체 소장, "총 100권 중 50권" → 일부 소장 50권
+// 총수량(플랫폼에 나온 만큼, 체험판 제외)을 알면 AI의 판단 대신 숫자를 비교한다: 다 가졌으면 전체 소장
+function toHolding(text, category, totalText = '') {
     const none = { owned_count: null, owned_unit: '권' };
     if (/^(전체|전권|완결)/.test(text)) return { holding: '전체', ...none };
     const amount = toAmount(text, category);
-    if (amount) return { holding: '일부', ...amount };
+    if (amount) {
+        const total = toAmount(totalText, category);
+        const same = total?.owned_unit === amount.owned_unit;      // 권과 화는 서로 비교할 수 없다
+        const note = `가진 것 ${amount.owned_count}${amount.owned_unit}, ` + (total ? `플랫폼 총 ${total.owned_count}${total.owned_unit}` : '총 수량은 못 찾음');
+        return same && amount.owned_count >= total.owned_count ? { holding: '전체', ...none, note } : { holding: '일부', ...amount, note };
+    }
     return { holding: text.startsWith('일부') ? '일부' : '', ...none };
 }
 
@@ -60,7 +67,7 @@ function parseBooks(text) {
     const all = data.filter(x => x && typeof x === 'object')
         .map(x => {
             const category = toKind(pick(x, 'category'));
-            return { title: pick(x, 'title'), author: pick(x, 'author'), category, genre: pick(x, 'genre'), ...toHolding(pick(x, 'hold'), category) };
+            return { title: pick(x, 'title'), author: pick(x, 'author'), category, genre: pick(x, 'genre'), ...toHolding(pick(x, 'hold'), category, pick(x, 'total')) };
         });
     const books = all.filter(b => b.title);
     if (!books.length) throw new Error('제목이 있는 책을 찾지 못했습니다. 위의 요청문으로 다시 받아 주세요.');
