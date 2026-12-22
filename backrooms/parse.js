@@ -15,12 +15,21 @@ function toKind(text) {
     return KINDS.includes(t) ? t : { '만화책': '만화', '도서': '일반도서', '일반': '일반도서' }[t] ?? '';
 }
 
-// "전체" → 전체 소장, "50권"·"총 100권 중 50권" → 일부 소장 50권
-function toHolding(text) {
-    if (/^(전체|전권|완결)/.test(text)) return { holding: '전체', owned_count: null, owned_unit: '권' };
-    const m = [...text.replace(/,/g, '').matchAll(/(\d{1,5})\s*(권|화)/g)].pop();
-    if (m && +m[1]) return { holding: '일부', owned_count: +m[1], owned_unit: m[2] };
-    return { holding: text.startsWith('일부') ? '일부' : '', owned_count: null, owned_unit: '권' };
+// 가진 수량. "50권" "120화" "1~50권"처럼 적거나 숫자만 적는다.
+// 숫자만 있으면 분류로 단위를 정한다: 웹소설·웹툰은 화, 나머지는 권
+function toAmount(text, category) {
+    const m = [...text.replace(/[,\s]/g, '').matchAll(/(\d+)(권|화)?/g)].pop();
+    if (!m || +m[1] < 1 || +m[1] > 99999) return null;
+    return { owned_count: +m[1], owned_unit: m[2] || (['웹소설', '웹툰'].includes(category) ? '화' : '권') };
+}
+
+// AI 답변의 소장 칸. "전체" → 전체 소장, "총 100권 중 50권" → 일부 소장 50권
+function toHolding(text, category) {
+    const none = { owned_count: null, owned_unit: '권' };
+    if (/^(전체|전권|완결)/.test(text)) return { holding: '전체', ...none };
+    const amount = toAmount(text, category);
+    if (amount) return { holding: '일부', ...amount };
+    return { holding: text.startsWith('일부') ? '일부' : '', ...none };
 }
 
 function parseBooks(text) {
@@ -49,7 +58,10 @@ function parseBooks(text) {
         return '';
     };
     const all = data.filter(x => x && typeof x === 'object')
-        .map(x => ({ title: pick(x, 'title'), author: pick(x, 'author'), category: toKind(pick(x, 'category')), genre: pick(x, 'genre'), ...toHolding(pick(x, 'hold')) }));
+        .map(x => {
+            const category = toKind(pick(x, 'category'));
+            return { title: pick(x, 'title'), author: pick(x, 'author'), category, genre: pick(x, 'genre'), ...toHolding(pick(x, 'hold'), category) };
+        });
     const books = all.filter(b => b.title);
     if (!books.length) throw new Error('제목이 있는 책을 찾지 못했습니다. 위의 요청문으로 다시 받아 주세요.');
     if (books.length > 1000) throw new Error('한 번에 1000작품까지 추가할 수 있습니다. 나눠서 붙여 넣어 주세요.');

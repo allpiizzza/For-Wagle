@@ -88,11 +88,11 @@
         .tabs button[aria-selected="true"], .tabs label:has(:checked) { background: var(--red); color: #fff; }
         .tabs label { display: grid; place-items: center; margin: 0; }
         .tabs label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-        .tabs input { position: absolute; opacity: 0; pointer-events: none; }
+        .tabs input { position: absolute; width: 1px; min-height: 0; height: 1px; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
         fieldset { min-width: 0; margin-left: 0; margin-right: 0; padding: 0; border: 0; }
         legend { margin-bottom: 6px; padding: 0; font-size: 0.92rem; font-weight: 600; }
         fieldset .tabs { position: relative; margin-top: 0; }
-        .amount { display: grid; grid-template-columns: 1fr 96px; gap: 8px; margin-top: 8px; }
+        #ownedAmount { margin-top: 8px; }
         ol.steps { margin: 18px 0 0; padding-left: 1.3em; line-height: 1.7; }
         ol.steps li::marker { font-weight: 700; color: var(--red); }
         #promptText { margin-top: 12px; border: 2px dashed var(--red); background: var(--cream); font-size: 0.9rem; }
@@ -105,6 +105,7 @@
         .preview .head::before { content: counter(book); display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px; background: var(--kind); font: 700 1rem var(--display); }
         .preview .head input { font-size: 1.05rem; font-weight: 700; }
         .preview input, .preview select { min-height: 42px; padding: 6px 14px; }
+        .preview .part-only { grid-column: span 2; }
         .preview li:not(.part) .part-only { visibility: hidden; }
         .preview .btn { min-height: 42px; padding: 0; }
 
@@ -168,7 +169,7 @@
             .import-bar { top: -22px; margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
             .import-bar .btn { flex: 1; padding: 0 10px; }
             .preview li { grid-template-columns: 1fr 1fr; padding: 10px; }
-            .preview li:not(.part) :is(.part-only, .pick:has(.part-only)) { display: none; }
+            .preview li:not(.part) .part-only { display: none; }
             .cover { padding: 22px 18px 24px; }
             .book-body { padding: 4px 18px 22px; }
         }
@@ -316,10 +317,7 @@
                     <label><input type="radio" name="holding" value="전체">전체 소장</label>
                     <label><input type="radio" name="holding" value="일부">일부 소장</label>
                 </div>
-                <div class="amount" id="amount">
-                    <input type="number" id="ownedCount" min="1" max="99999" step="1" inputmode="numeric" placeholder="가지고 있는 수량" aria-label="가지고 있는 수량">
-                    <select id="ownedUnit" aria-label="단위"><option>권</option><option>화</option></select>
-                </div>
+                <input id="ownedAmount" maxlength="20" autocomplete="off" placeholder="가진 만큼만 (예: 50권, 120화)" aria-label="가지고 있는 수량">
             </fieldset>
             <div class="actions"><button type="submit" class="btn primary" id="saveBtn"></button><button type="button" class="btn danger" id="deleteEditing">책 삭제</button></div>
         </form>
@@ -639,24 +637,36 @@
         $('author').value = book?.author ?? '';
         $('category').innerHTML = kindOptions(book?.category);
         $('genre').value = book?.genre ?? '';
-        setHolding(book ? book.holding : '전체', book?.owned_count, book?.owned_unit);
+        setHolding(book ? book.holding : '전체', book);
         showPreview(null);
         $('json').value = '';
         selectTab(book ? 'One' : 'Many');
         $('addDialog').showModal();
     }
-    function setHolding(holding, count, unit) {
+    const amountText = b => b?.owned_count ? b.owned_count + b.owned_unit : '';
+    function setHolding(holding, book) {
         document.getElementsByName('holding').forEach(i => { i.checked = i.value === holding; });
-        $('ownedCount').value = count ?? '';
-        $('ownedUnit').value = unit ?? '권';
-        $('amount').hidden = holding !== '일부';
+        $('ownedAmount').value = amountText(book);
+        $('ownedAmount').hidden = holding !== '일부';
     }
     document.getElementsByName('holding').forEach(i => i.addEventListener('change', () => {
-        $('amount').hidden = i.value !== '일부';
-        if (i.value === '일부') $('ownedCount').focus();
+        $('ownedAmount').hidden = i.value !== '일부';
+        if (i.value === '일부') $('ownedAmount').focus();
     }));
+    // 숫자만 적으면 "50" → "50권"으로 바꿔 보여준다. 틀리면 바로 고쳐 적을 수 있다
+    function showUnit(input, category) {
+        const amount = toAmount(input.value, category);
+        if (amount) input.value = amountText(amount);
+    }
+    $('ownedAmount').addEventListener('change', () => showUnit($('ownedAmount'), $('category').value));
+
     // 수량은 일부 소장일 때만 저장한다
-    const holdingOf = (holding, count, unit) => ({ holding, owned_count: holding === '일부' && +count ? +count : null, owned_unit: unit });
+    function holdingOf(holding, text, category) {
+        if (holding !== '일부' || !text.trim()) return { holding, owned_count: null, owned_unit: '권' };
+        const amount = toAmount(text, category);
+        if (!amount) throw new Error(`"${text}"은(는) 수량으로 읽을 수 없습니다. 50권, 120화처럼 적어 주세요.`);
+        return { holding, ...amount };
+    }
 
     $('addBtn').addEventListener('click', () => openAdd());
     $('account').addEventListener('change', () => remember.set('account', $('account').value));
@@ -675,7 +685,7 @@
         e.preventDefault();
         run($('saveBtn'), $('addMessage'), async () => {
             const b = { title: $('title').value.trim(), author: $('author').value.trim(), category: $('category').value, genre: $('genre').value.trim(),
-                ...holdingOf(document.querySelector('[name=holding]:checked')?.value ?? '', $('ownedCount').value, $('ownedUnit').value) };
+                ...holdingOf(document.querySelector('[name=holding]:checked')?.value ?? '', $('ownedAmount').value, $('category').value) };
             if (!b.title) throw new Error('책 제목을 입력해 주세요.');
             const account = +$('account').value;
             if (editing) {
@@ -686,7 +696,7 @@
             }
             const r = await api('books_add', { p_account_id: account, p_books: [b] });
             if (!r.added) throw new Error('이미 목록에 있는 책입니다.');
-            $('title').value = $('author').value = $('ownedCount').value = '';   // 이어서 입력할 수 있게 열어 둔다
+            $('title').value = $('author').value = $('ownedAmount').value = '';   // 이어서 입력할 수 있게 열어 둔다
             $('title').focus();
             say($('addMessage'), `"${b.title}"을(를) 추가했습니다. 이어서 입력할 수 있습니다.`, true);
             await reload();
@@ -716,8 +726,7 @@
             <select data-f="category" aria-label="분류">${kindOptions(b.category)}</select>
             <input data-f="genre" aria-label="장르" maxlength="30" placeholder="장르" list="genres" value="${esc(b.genre)}">
             <select data-f="holding" aria-label="소장 구분">${option('', '소장 구분', b.holding)}${option('전체', '전체 소장', b.holding)}${option('일부', '일부 소장', b.holding)}</select>
-            <input data-f="count" class="part-only" type="number" min="1" max="99999" inputmode="numeric" placeholder="수량" aria-label="수량" value="${b.owned_count ?? ''}">
-            <select data-f="unit" class="part-only" aria-label="단위">${option('권', '권', b.owned_unit)}${option('화', '화', b.owned_unit)}</select></li>`).join('');
+            <input data-f="amount" class="part-only" maxlength="20" placeholder="예: 50권, 120화" aria-label="수량" value="${amountText(b)}"></li>`).join('');
         picker.enhance($('preview'));
         $('allHold').value = '';
         $('allKind').innerHTML = kindOptions('', '그대로 두기');
@@ -734,6 +743,7 @@
     $('preview').addEventListener('change', e => { 
         if (e.target.dataset.f === 'holding') markPart(e.target);
         if (e.target.dataset.f === 'category') paintKind(e.target);
+        if (e.target.dataset.f === 'amount') showUnit(e.target, e.target.closest('li').querySelector('[data-f=category]').value);
     });
     function countPreview() {
         const n = $('preview').children.length;
@@ -757,10 +767,9 @@
     $('importBtn').addEventListener('click', () => run($('importBtn'), $('previewMessage'), async () => {
         const list = [...$('preview').children].map(li => {
             const v = Object.fromEntries([...li.querySelectorAll('[data-f]')].map(i => [i.dataset.f, i.value.trim()]));
-            return { title: v.title, author: v.author, category: v.category, genre: v.genre, ...holdingOf(v.holding, v.count, v.unit) };
+            return { title: v.title, author: v.author, category: v.category, genre: v.genre, ...holdingOf(v.holding, v.amount, v.category) };
         });
         if (list.some(b => !b.title)) throw new Error('제목이 비어 있는 책이 있습니다. 채우거나 ✕로 빼 주세요.');
-        if (list.some(b => b.owned_count && !(Number.isInteger(b.owned_count) && b.owned_count > 0 && b.owned_count < 100000))) throw new Error('수량은 1부터 99999까지의 숫자로 적어 주세요.');
         const r = await api('books_add', { p_account_id: +$('account').value, p_books: list });
         $('json').value = '';
         showPreview(null);
