@@ -1,7 +1,7 @@
 // backrooms 공용: DB 함수 호출 + 입장 세션
 // 테이블·함수 정의: backrooms/db/backrooms.sql
-const SUPABASE_URL = 'https://skpmxrgewpdmlvckzekh.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_1dV_gRdjg3NTWyBiD56t_A_BH-HESQ6';
+const SUPABASE_URL = 'https://dutjivcufmeofejiwfqo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ufafxd5d6grVb1GSmtXzFQ_5zmPrzwx';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -20,9 +20,9 @@ const remember = {
 async function rpc(name, args) {
     let res;
     try {
-        res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/backrooms_${name}`, {
+        res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
             method: 'POST',
-            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', 'Content-Profile': 'brooms' },
             body: JSON.stringify(args)
         });
     } catch {
