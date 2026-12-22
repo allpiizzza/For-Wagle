@@ -8,14 +8,16 @@
     <link rel="stylesheet" href="backrooms/common.css">
     <style>
         /* ===== 입장 ===== */
-        #gate { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 16px; }
-        #gate form { position: relative; width: 100%; max-width: 420px; padding: 44px 36px 28px; border-radius: 34px; background: var(--card); }
+        #gate { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+        #gate form { position: relative; width: 100%; max-width: 420px; padding: 68px 36px 40px; border-radius: 34px; background: var(--card); }
         #gate form::before {
-            content: ""; position: absolute; top: -46px; right: 26px; width: 104px; height: 104px;
+            content: ""; position: absolute; top: -52px; left: calc(50% - 52px); width: 104px; height: 104px;
             background: var(--butter); -webkit-mask: var(--flower) center / contain no-repeat; mask: var(--flower) center / contain no-repeat;
         }
-        #gate .logo { margin-bottom: 26px; font-size: 3rem; }
+        #gate .logo { margin-bottom: 26px; text-align: center; font-size: 3rem; }
         #gate .btn { width: 100%; margin-top: 10px; }
+        #gate .message { min-height: 0; text-align: center; }
+        #gate .message:empty { margin: 0; }
 
         /* ===== 머리: 안내 + 추천 많은 책 ===== */
         .hero { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); gap: 14px; }

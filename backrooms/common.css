@@ -28,6 +28,7 @@
 body, input, select, textarea, button { font-family: var(--body); }
 body {
     min-height: 100vh;
+    min-height: 100dvh;     /* 휴대폰 주소창을 뺀, 실제로 보이는 높이 */
     margin: 0;
     color: var(--ink);
     background: var(--cream);
