@@ -44,7 +44,8 @@ function parseBooks(text) {
     const start = text.search(/[[{]/);
     const end = Math.max(text.lastIndexOf(']'), text.lastIndexOf('}'));
     if (start < 0 || end < start) throw new Error('책 목록을 찾지 못했습니다. AI의 답변을 처음부터 끝까지 복사했는지 확인해 주세요.');
-    const raw = text.slice(start, end + 1);
+    const raw = text.slice(start, end + 1)
+        .replace(/\]\s*(?:```[^[\]{}]*)?\[(?=\s*\{)/g, ',');         // 여러 답변으로 나눠 준 목록을 이어 붙인 경우
 
     const noTrailing = s => s.replace(/,(\s*[\]}])/g, '$1');
     let data;
