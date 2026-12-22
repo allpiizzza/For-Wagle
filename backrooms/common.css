@@ -65,6 +65,48 @@ select {
     background-position: right 16px center;
     text-overflow: ellipsis;
 }
+
+/* 고르는 칸과 펼침 목록 (picker.js) */
+.pick { display: block; position: relative; min-width: 0; cursor: pointer; }
+.pick select { pointer-events: none; }          /* 누르면 기본 목록 대신 .menu 가 열린다 */
+.pick input {
+    padding-right: 38px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23c63d2b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+}
+.pick:hover > *, .pick.open > * { border-color: var(--red); }
+.pick.open > select { background-color: #ffe9c4; }
+.menu {
+    position: fixed;
+    inset: auto;
+    z-index: 10;
+    max-width: calc(100vw - 16px);
+    margin: 0;
+    padding: 6px;
+    border: 2px solid var(--red);
+    border-radius: 22px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 8px 0 rgba(198, 61, 43, 0.16);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--pink) transparent;
+}
+.menu [role="option"] { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 40px 6px 14px; border-radius: 16px; font-size: 1rem; font-weight: 500; line-height: 1.35; cursor: pointer; }
+.menu .at { background: var(--pink); }
+.menu [aria-selected="true"] {
+    font-weight: 700;
+    color: var(--red-deep);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='%23c63d2b'%3E%3Cpath d='M50 92C22 70 4 53 4 32 4 16 16 6 29 6c9 0 17 5 21 13C54 11 62 6 71 6c13 0 25 10 25 26 0 21-18 38-46 60z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 14px;
+}
+.menu i { flex: none; width: 20px; height: 20px; -webkit-mask: var(--flower) center / contain no-repeat; mask: var(--flower) center / contain no-repeat; }
+@media (pointer: coarse) { .menu [role="option"] { min-height: 46px; } }
 textarea { display: block; border-radius: 20px; resize: vertical; line-height: 1.55; }
 ::placeholder { color: #806a60; opacity: 1; }
 input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0; accent-color: var(--red); }
