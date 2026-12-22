@@ -10,12 +10,9 @@
         .intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-bottom: 20px; padding: 28px; border-radius: 30px; background: var(--butter); }
         .intro h1 { color: var(--ink); }
         .intro p { max-width: 56ch; margin: 6px 0 0; }
-        .owner { display: flex; align-items: center; gap: 12px; font-weight: 700; white-space: nowrap; }
-        .owner i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 0.9rem; font-style: normal; }
-        tr:nth-child(4n+1) .owner i { background: var(--pink); }
-        tr:nth-child(4n+2) .owner i { background: var(--sky); }
-        tr:nth-child(4n+3) .owner i { background: var(--olive); }
-        tr:nth-child(4n) .owner i { background: var(--butter); }
+        .owner { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+        #message:empty { min-height: 0; margin: 0; }
+        .avatar { flex: none; width: 36px; height: 36px; }
         .secret { display: flex; align-items: center; gap: 6px; }
         .secret code { min-width: 4em; font-family: inherit; font-size: 1rem; font-weight: 500; text-align: left; }
         .secret [data-act="show"] { gap: 10px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -28,7 +25,11 @@
         .btn[data-act="show"]:hover, .btn[data-act="copy"]:hover { background: var(--pink); }
         td.end { text-align: right; }
         @media (max-width: 700px) {
-            .intro { padding: 22px 20px; border-radius: 26px; }
+            .intro { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-bottom: 12px; padding: 12px 12px 14px 18px; border-radius: 22px; }
+            .intro div { display: contents; }
+            .intro h1 { font-size: 1.3rem; }
+            .intro p { grid-column: 1 / -1; order: 1; margin: 0; font-size: 0.86rem; line-height: 1.45; }
+            .intro .btn { min-height: 40px; padding: 0 16px; font-size: 0.95rem; }
             tbody tr { position: relative; display: block; padding: 12px 16px; }
             tbody td { display: grid; grid-template-columns: 84px 1fr; align-items: center; min-height: 32px; padding: 1px 0 !important; }
             tbody td::before { content: attr(data-label); font-size: 0.92rem; color: var(--soft); }
@@ -104,6 +105,7 @@
 
 <script src="common.js"></script>
 <script src="picker.js"></script>
+<script src="avatar.js"></script>
 <script>
     const PLATFORMS = ['리디', '카카오페이지', '네이버 시리즈', '네이버웹툰', '문피아', '조아라', '레진코믹스', '봄툰', '밀리의서재', '교보문고', '예스24', '알라딘'];
     let accounts = [], editing = null;
@@ -114,8 +116,9 @@
     async function reload() {
         try { accounts = await api('accounts_list'); }
         catch (err) { $('empty').textContent = err.message; return; }
+        const faces = avatars([...accounts].sort((a, b) => a.id - b.id).map(a => a.owner));   // 먼저 등록한 순서라 새 사람이 와도 안 바뀐다
         $('rows').innerHTML = accounts.map(a => `<tr data-id="${a.id}">
-            <td data-label="소유자"><div class="owner"><i aria-hidden="true">${esc([...a.owner][0])}</i>${esc(a.owner)}</div></td>
+            <td data-label="소유자"><div class="owner">${faces.get(a.owner)}${esc(a.owner)}</div></td>
             <td data-label="플랫폼">${esc(a.platform)}</td>
             <td data-label="ID">${a.login_id ? esc(a.login_id) : '-'}</td>
             <td data-label="PW">${a.has_secret ? `<div class="secret">
