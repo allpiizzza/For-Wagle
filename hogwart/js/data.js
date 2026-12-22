@@ -218,14 +218,17 @@
 
   /* ---------- 로그인 · 가입 신청 화면 ---------- */
   const GATE_CSS = `
-  .hw-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 30% 20%,#2a1d4e,#0f0b1e 70%);color:#f5f0e6;font-family:inherit}
-  .hw-gate .box{width:min(420px,100%);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:28px 24px;text-align:center}
-  .hw-gate h2{margin:6px 0 8px;font-size:21px}.hw-gate p{margin:0 0 16px;line-height:1.55;font-size:14.5px;opacity:.9}
-  .hw-gate .ic{font-size:44px}.hw-gate button,.hw-gate a.b{display:inline-flex;gap:8px;align-items:center;justify-content:center;width:100%;padding:12px 16px;border-radius:12px;border:0;font-weight:700;font-size:15px;cursor:pointer;background:#f5c542;color:#2a1d0a;text-decoration:none;margin-top:8px;font-family:inherit}
-  .hw-gate button.ghost{background:transparent;color:#f5f0e6;border:1px solid rgba(255,255,255,.3);font-weight:600}
-  .hw-gate select,.hw-gate input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff;font-size:15px;margin-top:6px;font-family:inherit}
-  .hw-gate select option{color:#000}.hw-gate label{display:block;text-align:left;font-size:13px;margin-top:12px;opacity:.85}
-  .hw-gate .err{color:#fca5a5;font-size:13px;margin-top:10px;min-height:1em}`;
+  .hw-gate{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#5a3a1c,#2a1a0c 70%);color:#2d1f12;font-family:inherit}
+  .hw-gate .box{position:relative;width:min(430px,100%);background:linear-gradient(180deg,#fdf8ec,#f3e6c6);border:1px solid #c9ad78;border-radius:6px 6px 18px 18px;padding:34px 26px 26px;text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.7),inset 0 0 0 6px rgba(255,255,255,.35),inset 0 0 0 7px rgba(201,173,120,.55)}
+  .hw-gate .ic{display:inline-grid;place-items:center;width:64px;height:64px;margin-top:-66px;margin-bottom:6px;border-radius:50%;font-size:30px;background:radial-gradient(circle at 35% 30%,#c2463b,#8e2a22 60%,#5e1712);box-shadow:0 3px 0 #4a120e,0 10px 20px -8px rgba(94,23,18,.9)}
+  .hw-gate h2{margin:6px 0 8px;font-size:22px;font-family:'Noto Serif KR',serif;font-weight:900}.hw-gate p{margin:0 0 16px;line-height:1.6;font-size:14.5px;color:#4e3a25}
+  .hw-gate button,.hw-gate a.b{display:inline-flex;gap:8px;align-items:center;justify-content:center;width:100%;min-height:48px;padding:12px 16px;border-radius:12px;border:1.5px solid #8a5d06;font-weight:800;font-size:15px;cursor:pointer;background:linear-gradient(180deg,#f4cd6c,#d9a232);color:#2d1c03;text-decoration:none;margin-top:10px;font-family:inherit;box-shadow:0 3px 0 #8a5d06}
+  .hw-gate button:active,.hw-gate a.b:active{transform:translateY(2px);box-shadow:0 1px 0 #8a5d06}
+  .hw-gate button.ghost{background:#fbf5e6;color:#4e3a25;border-color:#c9ad78;box-shadow:0 3px 0 #c9ad78;font-weight:700}
+  .hw-gate select,.hw-gate input{width:100%;min-height:46px;padding:11px 12px;border-radius:12px;border:1.5px solid #c9ad78;background:#fffcf4;color:#2d1f12;font-size:15px;margin-top:6px;font-family:inherit;box-shadow:inset 0 1px 2px rgba(80,52,18,.12)}
+  .hw-gate input:focus{outline:3px solid rgba(201,150,40,.3);border-color:#a8740f}
+  .hw-gate label{display:block;text-align:left;font-size:13px;font-weight:800;margin-top:12px;color:#4e3a25}
+  .hw-gate .err{color:#b3261e;font-size:13px;margin-top:10px;min-height:1em}`;
   function gateBox(html) {
     let g = document.getElementById('hw-gate');
     if (!g) {
