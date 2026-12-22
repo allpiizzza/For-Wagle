@@ -64,6 +64,8 @@
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23c63d2b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13.5 13.5L18 18'/%3E%3C/svg%3E");
             background-repeat: no-repeat; background-position: 14px center;
         }
+        .filter-set { display: contents; }
+        #filterBtn, #clearBtn { display: none; }     /* 모바일에서만 접었다 편다 */
         .count { margin: 14px 4px 8px; font-size: 0.95rem; font-weight: 700; }
 
         /* ===== 목록 ===== */
@@ -121,16 +123,30 @@
 
         @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } .welcome div { max-width: none; } }
         @media (max-width: 700px) {
-            .welcome { padding: 14px; border-radius: 26px; }
-            .welcome div { padding: 22px 20px; }
-            .picks { padding: 18px 0 18px 18px; border-radius: 26px; }
-            .tiles { display: flex; overflow-x: auto; padding-right: 18px; scroll-snap-type: x proximity; scroll-padding-left: 0; scrollbar-width: none; }
+            .hero { gap: 10px; }
+            .welcome { padding: 10px; border-radius: 24px; }
+            .welcome div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 17px; }
+            .welcome h2 { font-size: 1.15rem; }
+            .welcome .btn { flex: none; min-height: 44px; margin: 0; padding: 0 18px; }
+            .wave { margin: 14px 0; }
+            .picks { padding: 14px 0 14px 14px; border-radius: 24px; }
+            .picks h2 { font-size: 1.15rem; }
+            .tiles { display: flex; overflow-x: auto; margin-top: 10px; padding-right: 14px; scroll-snap-type: x proximity; scroll-padding-left: 0; scrollbar-width: none; }
             .tiles::-webkit-scrollbar { display: none; }
-            .tile { flex: 0 0 200px; scroll-snap-align: start; }
-            .stats { gap: 6px; }
-            .stats div { flex-basis: 76px; padding: 8px 12px 10px; border-radius: 18px; }
-            .stats .total { flex-basis: 100%; display: flex; align-items: baseline; justify-content: space-between; }
-            .filters { grid-template-columns: 1fr 1fr; }
+            .tile { flex: 0 0 172px; min-height: 124px; padding: 12px 14px; border-radius: 18px; scroll-snap-align: start; }
+            .tile b { margin-top: 8px; font-size: 1.05rem; -webkit-line-clamp: 2; }
+            .tile::after { width: 84px; height: 84px; right: -16px; bottom: -16px; }
+            .stats { flex-wrap: nowrap; gap: 6px; margin: 10px -14px 0 0; padding-right: 14px; overflow-x: auto; scrollbar-width: none; }
+            .stats::-webkit-scrollbar { display: none; }
+            .stats div, .stats .total { flex: none; display: flex; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 18px; }
+            .stats dd { font-size: 1.1rem; }
+            .filters { grid-template-columns: 1fr auto; }
+            .filters .search { grid-column: auto; }
+            #filterBtn { display: inline-flex; min-height: 42px; padding: 0 18px; }
+            #filterBtn[aria-expanded="true"], #filterBtn.on { background: var(--red); color: #fff; }
+            .filter-set { display: none; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 6px; }
+            #filterBtn[aria-expanded="true"] + .filter-set { display: grid; }
+            #clearBtn { display: inline-flex; grid-column: 1 / -1; }
             #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 3px 10px; min-height: 84px; padding: 10px 88px 11px 16px; }
             #bookRows td { padding: 0; }
             #bookRows td:empty { display: none; }
@@ -191,6 +207,8 @@
 
     <div class="filters">
         <input type="search" id="search" class="search" placeholder="책 제목, 작가 검색" aria-label="책 제목, 작가 검색">
+        <button type="button" class="btn" id="filterBtn" aria-expanded="false" aria-controls="filterSet">필터</button>
+        <div class="filter-set" id="filterSet">
         <select id="fCategory" aria-label="분류"></select>
         <select id="fGenre" aria-label="장르"></select>
         <select id="fHolding" aria-label="소장 구분">
@@ -205,6 +223,8 @@
             <option value="likes">추천 많은순</option>
             <option value="title">제목순</option>
         </select>
+        <button type="button" class="btn small" id="clearBtn" hidden>필터 모두 지우기</button>
+        </div>
     </div>
     <p class="count" id="count" role="status"></p>
 
@@ -437,6 +457,7 @@
         fillFilter($('fGenre'), '모든 장르', books.filter(b => !kind || b.category === kind).map(b => b.genre));
     }
 
+    const FILTERS = ['fCategory', 'fGenre', 'fHolding', 'fPlatform', 'fOwner'];
     function render() {
         const squash = s => s.toLowerCase().replace(/\s/g, '');   // 띄어쓰기 달라도 검색되게
         const q = squash($('search').value);
@@ -468,13 +489,25 @@
         $('picks').hidden = !top.length;
         $('hero').classList.toggle('alone', !top.length);
         $('count').textContent = books.length === list.length ? `전체 ${books.length}작품` : `전체 ${books.length}작품 중 ${list.length}작품`;
+        const active = FILTERS.filter(id => $(id).value).length;   // 접혀 있어도 필터가 걸린 걸 알 수 있게
+        $('filterBtn').textContent = active ? `필터 ${active}` : '필터';
+        $('filterBtn').classList.toggle('on', !!active);
+        $('clearBtn').hidden = !active;
         $('bookTable').hidden = !list.length;
         $('empty').hidden = !!list.length;
         $('empty').textContent = books.length ? '조건에 맞는 책이 없습니다.' : '아직 책이 없습니다. "책 추가"로 첫 책을 올려 보세요.';
     }
     $('search').addEventListener('input', render);
     $('fCategory').addEventListener('change', fillGenres);
-    ['fCategory', 'fGenre', 'fHolding', 'fPlatform', 'fOwner', 'sort'].forEach(id => $(id).addEventListener('change', render));
+    [...FILTERS, 'sort'].forEach(id => $(id).addEventListener('change', render));
+    $('filterBtn').addEventListener('click', () =>
+        $('filterBtn').setAttribute('aria-expanded', $('filterBtn').getAttribute('aria-expanded') !== 'true'));
+    $('clearBtn').addEventListener('click', () => {
+        FILTERS.forEach(id => { $(id).value = ''; });
+        fillGenres();
+        render();
+        $('filterBtn').focus();
+    });
     for (const id of ['bookRows', 'tiles']) $(id).addEventListener('click', e => {
         const edit = e.target.closest('[data-edit]');
         if (edit) return openAdd(books.find(b => b.id === +edit.dataset.edit));
