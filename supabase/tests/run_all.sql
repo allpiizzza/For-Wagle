@@ -8,7 +8,7 @@
 --        (요일·월에 따라 달라지는 케이스는 실행 시점에 맞춰 기대값을 바꿈)
 -- 테스트 도우미 (DO 블록이 끝에 에러를 내므로 이 함수들도 함께 롤백됨)
 create function public._t_as(who text) returns void language plpgsql as $f$
-declare u text := case who when 'admin' then '00000000-0000-4000-8000-00000000000a' when 'stranger' then '00000000-0000-4000-8000-00000000000b' when 'g1' then '00000000-0000-4000-8000-0000000000c1' when 'g2' then '00000000-0000-4000-8000-0000000000c2' when 'g3' then '00000000-0000-4000-8000-0000000000c3' when 's1' then '00000000-0000-4000-8000-0000000000d1' when 's2' then '00000000-0000-4000-8000-0000000000d2' when 'r1' then '00000000-0000-4000-8000-0000000000e1' when 'h7' then '00000000-0000-4000-8000-0000000000f7' when 'outsider' then '00000000-0000-4000-8000-0000000000aa' end;
+declare u text := case who when 'admin' then '00000000-0000-4000-8000-00000000000a' when 'stranger' then '00000000-0000-4000-8000-00000000000b' when 'g1' then '00000000-0000-4000-8000-0000000000c1' when 'g2' then '00000000-0000-4000-8000-0000000000c2' when 'g3' then '00000000-0000-4000-8000-0000000000c3' when 's1' then '00000000-0000-4000-8000-0000000000d1' when 's2' then '00000000-0000-4000-8000-0000000000d2' when 'r1' then '00000000-0000-4000-8000-0000000000e1' when 'h7' then '00000000-0000-4000-8000-0000000000f7' when 'outsider' then '00000000-0000-4000-8000-0000000000aa' when 'newbie' then '00000000-0000-4000-8000-0000000000bb' end;
 begin
   perform set_config('role', 'postgres', true);
   if who is null then perform set_config('request.jwt.claims', '', true); return; end if;
@@ -33,7 +33,7 @@ begin
     insert into auth.users (id, email, aud, role, instance_id)
     select u::uuid, n || '@test.local', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'
       from (values ('00000000-0000-4000-8000-00000000000a','admin'),('00000000-0000-4000-8000-00000000000b','stranger'),('00000000-0000-4000-8000-0000000000c1','g1'),('00000000-0000-4000-8000-0000000000c2','g2'),('00000000-0000-4000-8000-0000000000c3','g3'),
-                   ('00000000-0000-4000-8000-0000000000d1','s1'),('00000000-0000-4000-8000-0000000000d2','s2'),('00000000-0000-4000-8000-0000000000e1','r1'),('00000000-0000-4000-8000-0000000000f7','h7'),('00000000-0000-4000-8000-0000000000aa','outsider')) v(u, n);
+                   ('00000000-0000-4000-8000-0000000000d1','s1'),('00000000-0000-4000-8000-0000000000d2','s2'),('00000000-0000-4000-8000-0000000000e1','r1'),('00000000-0000-4000-8000-0000000000f7','h7'),('00000000-0000-4000-8000-0000000000aa','outsider'),('00000000-0000-4000-8000-0000000000bb','newbie')) v(u, n);
     update members set auth_user_id = '00000000-0000-4000-8000-00000000000a', role_code = 'admin' where name = '유재' returning member_id into m_admin;
     update members set auth_user_id = '00000000-0000-4000-8000-0000000000c1' where name = '최미노' returning member_id into m_g1;
     update members set auth_user_id = '00000000-0000-4000-8000-0000000000c2' where name = '밍보' returning member_id into m_g2;
@@ -61,11 +61,16 @@ begin
     -- ================= A. 로그인 · 계정 연결 · 역할 =================
     perform _t_as('stranger');
     res:=res||_t_ck('A1 미연결 로그인은 멤버 명단을 못 본다', (select count(*) from members) = 0, ((select count(*) from members))::text);
-    res:=res||_t_ck('A2 미연결 로그인도 연결 가능한 이름 목록은 본다', (select count(*) from list_claimable_members()) = 19, ((select count(*) from list_claimable_members()))::text);
+    res:=res||_t_ck('A2 가입 화면용 멤버 명단 함수는 없다', to_regprocedure('public.list_claimable_members()') is null, 'list_claimable_members 가 남아 있음');
     begin perform submit_activity(ev, 'transcribe'); res:=res||_t_no('A3 미연결 로그인은 활동 입력 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A3 미연결 로그인은 활동 입력 불가',sqlerrm,'%승인된 멤버만%'); end;
-    begin perform request_account('최미노', m_g1); res:=res||_t_no('A4 이미 연결된 멤버(최미노)로는 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A4 이미 연결된 멤버(최미노)로는 신청 불가',sqlerrm,'%신청할 수 없어요%'); end;
-    begin perform request_account('모모', m_momo, '테스트'); res:=res||_t_ok('A5 모모로 연결 신청'); exception when others then res:=res||_t_no('A5 모모로 연결 신청',sqlerrm); end;
+    begin perform request_account('최미노'); res:=res||_t_no('A4 이미 연결된 멤버의 닉네임(최미노)으로는 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A4 이미 연결된 멤버의 닉네임(최미노)으로는 신청 불가',sqlerrm,'%이미 다른 멤버가 쓰는 닉네임%'); end;
+    begin perform request_account('   '); res:=res||_t_no('N1 빈 닉네임 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N1 빈 닉네임 신청 불가',sqlerrm,'%닉네임을 적어주세요%'); end;
+    begin perform request_account(repeat('가', 21)); res:=res||_t_no('N2 21자 닉네임 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N2 21자 닉네임 신청 불가',sqlerrm,'%20자까지%'); end;
+    begin perform request_account('<b>모모</b>'); res:=res||_t_no('N3 꺾쇠가 든 닉네임 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N3 꺾쇠가 든 닉네임 신청 불가',sqlerrm,'%쓸 수 없는 문자%'); end;
+    begin perform request_account(' 모모 ', null, '테스트'); res:=res||_t_ok('A5 닉네임 모모로 신청'); exception when others then res:=res||_t_no('A5 닉네임 모모로 신청',sqlerrm); end;
     res:=res||_t_ck('A6 내 계정 상태 = 대기', (my_account() -> 'request' ->> 'status') = 'pending' and my_account() -> 'member' = 'null'::jsonb, (my_account())::text);
+    res:=res||_t_ck('N4 명단에 같은 이름이 있으면 관리자 화면용 힌트로 연결', (my_account() -> 'request' ->> 'requested_member_id')::bigint = m_momo and (my_account() -> 'request' ->> 'display_name') = '모모', (my_account())::text);
+    begin perform update_my_name('모모2'); res:=res||_t_no('N5 승인 전에는 닉네임 수정 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N5 승인 전에는 닉네임 수정 불가',sqlerrm,'%승인된 멤버만%'); end;
     perform _t_as('g1');
     begin perform decide_account('00000000-0000-4000-8000-00000000000b', true); res:=res||_t_no('A7 일반 멤버는 승인 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A7 일반 멤버는 승인 불가',sqlerrm,'%member.manage%'); end;
     res:=res||_t_ck('A8 일반 멤버는 남의 신청을 못 본다', (select count(*) from account_requests) = 0, ((select count(*) from account_requests))::text);
@@ -80,6 +85,26 @@ begin
     res:=res||_t_ck('A14 승인 후 내 계정에 멤버 연결', (my_account() -> 'member' ->> 'name') = '모모', (my_account())::text);
     res:=res||_t_ck('A15 승인 후 멤버 명단 보임', (select count(*) from members) = 28, ((select count(*) from members))::text);
     begin perform request_account('누구'); res:=res||_t_no('A16 이미 연결된 계정은 다시 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A16 이미 연결된 계정은 다시 신청 불가',sqlerrm,'%이미 멤버와 연결%'); end;
+    -- 닉네임 직접 입력 · 수정
+    perform _t_as('newbie');
+    begin perform request_account('  새   친구  '); res:=res||_t_ok('N6 명단에 없는 닉네임으로 신청'); exception when others then res:=res||_t_no('N6 명단에 없는 닉네임으로 신청',sqlerrm); end;
+    res:=res||_t_ck('N7 닉네임 공백 정리 · 힌트 없음', (my_account() -> 'request' ->> 'display_name') = '새 친구' and (my_account() -> 'request' -> 'requested_member_id') = 'null'::jsonb, (my_account())::text);
+    perform _t_as('admin');
+    begin perform decide_account('00000000-0000-4000-8000-0000000000bb', true); res:=res||_t_ok('N8 관리자 승인 → 새 멤버 생성'); exception when others then res:=res||_t_no('N8 관리자 승인 → 새 멤버 생성',sqlerrm); end;
+    res:=res||_t_ck('N9 새 멤버 이름 = 신청 닉네임', exists (select 1 from members where auth_user_id = '00000000-0000-4000-8000-0000000000bb' and name = '새 친구' and role_code = 'member'), 'members 에 새 친구 없음');
+    begin perform upsert_member(m_g2, '최미노'); res:=res||_t_no('N10 관리자도 겹치는 닉네임으로 수정 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N10 관리자도 겹치는 닉네임으로 수정 불가',sqlerrm,'%이미 다른 멤버가 쓰는 닉네임%'); end;
+    perform _t_as('newbie');
+    begin perform update_my_name('모모'); res:=res||_t_no('N11 남이 쓰는 닉네임으로 수정 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N11 남이 쓰는 닉네임으로 수정 불가',sqlerrm,'%이미 다른 멤버가 쓰는 닉네임%'); end;
+    begin perform update_my_name('<script>'); res:=res||_t_no('N12 꺾쇠가 든 닉네임으로 수정 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N12 꺾쇠가 든 닉네임으로 수정 불가',sqlerrm,'%쓸 수 없는 문자%'); end;
+    begin perform update_my_name(' 새친구2 '); res:=res||_t_ok('N13 내 닉네임 수정'); exception when others then res:=res||_t_no('N13 내 닉네임 수정',sqlerrm); end;
+    res:=res||_t_ck('N13b 바뀐 닉네임이 내 계정에 보임', (my_account() -> 'member' ->> 'name') = '새친구2', (my_account())::text);
+    perform _t_as('stranger');
+    begin perform update_my_name('모모'); res:=res||_t_ok('N14 지금 쓰는 내 닉네임 그대로 저장 가능'); exception when others then res:=res||_t_no('N14 지금 쓰는 내 닉네임 그대로 저장 가능',sqlerrm); end;
+    begin perform clean_member_name('x'); res:=res||_t_no('N15 닉네임 정리 함수는 직접 호출 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N15 닉네임 정리 함수는 직접 호출 불가',sqlerrm,'%permission denied%'); end;
+    perform _t_as(null);
+    perform set_config('role', 'anon', true);
+    begin perform update_my_name('누구'); res:=res||_t_no('N16 로그인 안 하면 닉네임 수정 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N16 로그인 안 하면 닉네임 수정 불가',sqlerrm,'%permission denied%'); end;
+    perform _t_as(null);
 
     -- ================= B. 참가자 · 캐릭터 설정 (관리자 직접 쓰기) =================
     perform _t_as('g1');
