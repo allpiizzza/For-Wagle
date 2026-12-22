@@ -56,7 +56,12 @@
   async function rpc(name, args) { const { data, error } = await sb.rpc(name, args); if (error) throw err(error); return data; }
 
   /* ---------- 로그인 ---------- */
-  async function loadAccount() { S.account = await rpc('my_account'); return S.account; }
+  async function loadAccount() {
+    // 로그인 전(anon)에는 DB 함수를 부를 수 없게 막아 뒀으므로, 세션부터 확인
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { S.account = { signed_in: false }; return S.account; }
+    S.account = await rpc('my_account'); return S.account;
+  }
   async function signIn() {
     const redirectTo = location.href.replace(/[?&]embed=1/, '').split('#')[0];
     const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
