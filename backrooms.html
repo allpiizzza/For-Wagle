@@ -71,7 +71,8 @@
         .title-btn { padding: 3px 0; border: 0; background: none; color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
         .title-btn:hover { color: var(--red); }
         td.nowrap { white-space: nowrap; }
-        .c-like { width: 1%; }
+        .c-like, .c-edit { width: 1%; }
+        .edit-btn { background: none; color: var(--red-deep); }
         .like-btn { min-width: 62px; font-variant-numeric: tabular-nums; }
         .like-btn.none { background: var(--cream); color: var(--soft); }
         .like-btn.none:hover { background: var(--pink); }
@@ -130,13 +131,15 @@
             .stats div { flex-basis: 76px; padding: 8px 12px 10px; border-radius: 18px; }
             .stats .total { flex-basis: 100%; display: flex; align-items: baseline; justify-content: space-between; }
             .filters { grid-template-columns: 1fr 1fr; }
-            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 10px 88px 11px 16px; }
+            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 3px 10px; min-height: 84px; padding: 10px 88px 11px 16px; }
             #bookRows td { padding: 0; }
             #bookRows td:empty { display: none; }
             #bookRows .c-title { order: -2; flex: 0 0 100%; }
             #bookRows .c-author { order: -1; }
             #bookRows .c-meta { font-size: 0.88rem; color: var(--soft); }
-            #bookRows .c-like { position: absolute; top: 50%; right: 12px; width: auto; transform: translateY(-50%); }
+            #bookRows .c-like { position: absolute; top: 8px; right: 12px; width: auto; }
+            #bookRows .c-edit { position: absolute; top: 44px; right: 12px; width: auto; }
+            #bookRows .btn { width: 62px; min-height: 34px; padding: 0; }
             .tag { color: var(--ink); padding: 1px 9px; font-size: 0.82rem; }
             .preview li { grid-template-columns: 1fr 1fr 48px; }
             .preview li input:nth-child(2) { grid-column: 1 / 3; }
@@ -207,7 +210,7 @@
 
     <div>
         <table id="bookTable">
-            <thead><tr><th>분류</th><th>장르</th><th>책 제목</th><th>작가</th><th>소장</th><th>플랫폼</th><th>소유자</th><th>추천</th></tr></thead>
+            <thead><tr><th>분류</th><th>장르</th><th>책 제목</th><th>작가</th><th>소장</th><th>플랫폼</th><th>소유자</th><th>추천</th><th></th></tr></thead>
             <tbody id="bookRows"></tbody>
         </table>
         <p class="empty" id="empty" hidden></p>
@@ -305,6 +308,10 @@
     </div>
     <div class="book-body">
     <dl class="facts" id="bookFacts"></dl>
+    <div class="actions">
+        <button type="button" class="btn small" id="editBook">책 정보 수정</button>
+        <button type="button" class="btn small danger" id="deleteBook">책 삭제</button>
+    </div>
 
     <form id="likeForm">
         <div class="field"><label for="likeName" class="req">내 이름</label><input id="likeName" maxlength="20" required autocomplete="off"></div>
@@ -314,10 +321,6 @@
     </form>
 
     <ul class="likes" id="likes"></ul>
-    <div class="actions">
-        <button type="button" class="btn small" id="editBook">책 정보 수정</button>
-        <button type="button" class="btn small danger" id="deleteBook">책 삭제</button>
-    </div>
     </div>
 </dialog>
 
@@ -457,6 +460,7 @@
             <td class="c-meta nowrap">${esc(b.platform)}</td>
             <td class="c-meta nowrap">${esc(b.owner)}</td>
             <td class="c-like"><button type="button" class="btn small like-btn${b.likes ? '' : ' none'}" data-book="${b.id}" aria-label="${esc(b.title)} 추천 ${b.likes}개, 추천하기">👍 ${b.likes}</button></td>
+            <td class="c-edit"><button type="button" class="btn small edit-btn" data-edit="${b.id}" aria-label="${esc(b.title)} 수정">수정</button></td>
         </tr>`).join('');
         const top = books.filter(b => b.likes).sort((a, b) => b.likes - a.likes).slice(0, 3);
         $('tiles').innerHTML = top.map(b => `<button type="button" class="tile" data-book="${b.id}">
@@ -472,6 +476,8 @@
     $('fCategory').addEventListener('change', fillGenres);
     ['fCategory', 'fGenre', 'fHolding', 'fPlatform', 'fOwner', 'sort'].forEach(id => $(id).addEventListener('change', render));
     for (const id of ['bookRows', 'tiles']) $(id).addEventListener('click', e => {
+        const edit = e.target.closest('[data-edit]');
+        if (edit) return openAdd(books.find(b => b.id === +edit.dataset.edit));
         const btn = e.target.closest('[data-book]');
         if (btn) openBook(books.find(b => b.id === +btn.dataset.book));
     });
