@@ -1,5 +1,5 @@
 -- =====================================================================
---  /backrooms 입장 비밀번호
+--  /backrooms.html 입장 비밀번호
 --  실행 위치: 기존 와글 DB(skpmxrgewpdmlvckzekh) → SQL Editor
 --  (호그와트 공용 DB 아님)
 --
@@ -19,7 +19,7 @@ create table if not exists public.backrooms_passwords (
     created_at     timestamptz not null default now()
 );
 
-comment on table  public.backrooms_passwords is '/backrooms 입장 비밀번호 (해시). 활성 행 중 하나와 맞으면 입장';
+comment on table  public.backrooms_passwords is '/backrooms.html 입장 비밀번호 (해시). 활성 행 중 하나와 맞으면 입장';
 comment on column public.backrooms_passwords.password_hash is 'bcrypt 해시. extensions.crypt(비밀번호, extensions.gen_salt(''bf'', 10))';
 comment on column public.backrooms_passwords.memo          is '구분용 메모 (비밀번호를 적지 말 것)';
 comment on column public.backrooms_passwords.is_active     is 'false = 이 비밀번호로 입장 불가';
