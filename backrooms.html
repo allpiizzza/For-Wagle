@@ -48,11 +48,14 @@
 
         /* ===== 요약 ===== */
         .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
-        .stats div { flex: 1 1 96px; padding: 10px 16px 12px; border-radius: 20px; background: var(--card); }
-        .stats dt { font-size: 0.86rem; font-weight: 500; white-space: nowrap; }
-        .stats dd { margin: 0; font: 700 1.5rem/1.25 var(--display); letter-spacing: -0.03em; white-space: nowrap; }
+        .stats > * { flex: 1 1 96px; display: flex; flex-direction: column; padding: 10px 16px 12px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); text-align: left; white-space: nowrap; }
+        .stats span { font-size: 0.86rem; font-weight: 500; }
+        .stats b { font: 700 1.5rem/1.25 var(--display); letter-spacing: -0.03em; }
         .stats small { margin-left: 2px; font-size: 0.86rem; font-weight: 500; }
         .stats .total { flex-grow: 1.6; background: var(--red); color: #fff; }
+        .stats button { cursor: pointer; }
+        .stats button:hover { filter: brightness(0.96); }
+        .stats [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--red); }
 
         /* ===== 찾기 ===== */
         .filters { display: grid; grid-template-columns: 1.7fr repeat(6, 1fr); gap: 6px; }
@@ -138,8 +141,8 @@
             .tile::after { width: 84px; height: 84px; right: -16px; bottom: -16px; }
             .stats { flex-wrap: nowrap; gap: 6px; margin: 10px -14px 0 0; padding-right: 14px; overflow-x: auto; scrollbar-width: none; }
             .stats::-webkit-scrollbar { display: none; }
-            .stats div, .stats .total { flex: none; display: flex; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 18px; }
-            .stats dd { font-size: 1.1rem; }
+            .stats > *, .stats .total { flex: none; flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 18px; }
+            .stats b { font-size: 1.1rem; }
             .filters { grid-template-columns: 1fr auto; }
             .filters .search { grid-column: auto; }
             #filterBtn { display: inline-flex; min-height: 42px; padding: 0 18px; }
@@ -202,7 +205,7 @@
             <div class="tiles" id="tiles"></div>
         </section>
     </div>
-    <dl class="stats" id="stats" hidden></dl>
+    <div class="stats" id="stats" hidden></div>
     <div class="wave" aria-hidden="true"></div>
 
     <div class="filters">
@@ -425,7 +428,7 @@
             $('count').textContent = err.message;
             return;
         }
-        fillFilter($('fCategory'), '모든 분류', books.map(b => b.category));
+        fillFilter($('fCategory'), '모든 분류', books.map(kindOf));
         fillFilter($('fPlatform'), '모든 플랫폼', books.map(b => b.platform));
         fillFilter($('fOwner'), '모든 소유자', books.map(b => b.owner));
         fillGenres();
@@ -435,14 +438,25 @@
         render();
     }
 
+    const kindOf = b => b.category || '분류 없음';
+
+    // 분류 칸을 누르면 그 분류만 보고, 다시 누르거나 "모두 합쳐"를 누르면 풀린다
     function showStats() {
-        const kinds = [...new Set([...KINDS, ...books.map(b => b.category)])];
-        const cells = kinds.map(k => [k || '분류 없음', books.filter(b => b.category === k).length, '', cloth(k)]).filter(c => c[1]);
-        cells.push(['소유자', new Set(books.map(b => b.owner)).size, '명'], ['플랫폼', new Set(books.map(b => b.platform)).size, '곳']);
-        $('stats').innerHTML = `<div class="total"><dt>모두 합쳐</dt><dd>${books.length}<small>작품</small></dd></div>` +
-            cells.map(([name, n, unit, color]) => `<div${color ? ` style="background:${color}"` : ''}><dt>${esc(name)}</dt><dd>${n}<small>${unit}</small></dd></div>`).join('');
+        const cell = (kind, name, n, unit, attrs) => `<button type="button" data-kind="${esc(kind)}" ${attrs}><span>${esc(name)}</span><b>${n}<small>${unit}</small></b></button>`;
+        const kinds = [...new Set([...KINDS, ...books.map(kindOf)])];
+        $('stats').innerHTML = cell('', '모두 합쳐', books.length, '작품', 'class="total"') +
+            kinds.map(k => [k, books.filter(b => kindOf(b) === k).length]).filter(([, n]) => n)
+                .map(([k, n]) => cell(k, k, n, '', `style="background:${cloth(k)}"`)).join('') +
+            `<div><span>플랫폼</span><b>${new Set(books.map(b => b.platform)).size}<small>곳</small></b></div>`;
         $('stats').hidden = !books.length;
     }
+    $('stats').addEventListener('click', e => {
+        const kind = e.target.closest('[data-kind]')?.dataset.kind;
+        if (kind === undefined) return;
+        $('fCategory').value = kind === $('fCategory').value ? '' : kind;
+        fillGenres();
+        render();
+    });
 
     function fillFilter(select, all, values) {
         const keep = select.value;
@@ -454,7 +468,7 @@
     // 1차 분류를 고르면 그 안에 있는 장르만 보여준다
     function fillGenres() {
         const kind = $('fCategory').value;
-        fillFilter($('fGenre'), '모든 장르', books.filter(b => !kind || b.category === kind).map(b => b.genre));
+        fillFilter($('fGenre'), '모든 장르', books.filter(b => !kind || kindOf(b) === kind).map(b => b.genre));
     }
 
     const FILTERS = ['fCategory', 'fGenre', 'fHolding', 'fPlatform', 'fOwner'];
@@ -463,7 +477,7 @@
         const q = squash($('search').value);
         const list = books.filter(b =>
             (!q || squash(b.title).includes(q) || squash(b.author).includes(q)) &&
-            (!$('fCategory').value || b.category === $('fCategory').value) &&
+            (!$('fCategory').value || kindOf(b) === $('fCategory').value) &&
             (!$('fGenre').value || b.genre === $('fGenre').value) &&
             (!$('fHolding').value || b.holding === $('fHolding').value) &&
             (!$('fPlatform').value || b.platform === $('fPlatform').value) &&
@@ -489,6 +503,7 @@
         $('picks').hidden = !top.length;
         $('hero').classList.toggle('alone', !top.length);
         $('count').textContent = books.length === list.length ? `전체 ${books.length}작품` : `전체 ${books.length}작품 중 ${list.length}작품`;
+        $('stats').querySelectorAll('[data-kind]:not(.total)').forEach(c => c.setAttribute('aria-pressed', c.dataset.kind === $('fCategory').value));
         const active = FILTERS.filter(id => $(id).value).length;   // 접혀 있어도 필터가 걸린 걸 알 수 있게
         $('filterBtn').textContent = active ? `필터 ${active}` : '필터';
         $('filterBtn').classList.toggle('on', !!active);
