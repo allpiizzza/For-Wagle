@@ -2,9 +2,17 @@
 const BOOK_KEYS = {
     title: ['제목', '책제목', '도서명', '책이름', 'title', 'name'],
     author: ['작가', '저자', '지은이', '글쓴이', 'author', 'authors', 'writer'],
-    category: ['분류', '카테고리', '장르', 'category', 'genre']
+    category: ['분류', '1차분류', '종류', '카테고리', 'category', 'type'],
+    genre: ['장르', '2차분류', 'genre']
 };
-const BOOK_MAX = { title: 200, author: 100, category: 30 };
+const BOOK_MAX = { title: 200, author: 100, category: 30, genre: 30 };
+
+// 1차 분류는 이 중에서만 고른다
+const KINDS = ['웹소설', '웹툰', '만화', '일반도서', '기타'];
+function toKind(text) {
+    const t = text.replace(/\s/g, '');
+    return KINDS.includes(t) ? t : { '만화책': '만화', '도서': '일반도서', '일반': '일반도서' }[t] ?? '';
+}
 
 function parseBooks(text) {
     if (!text.trim()) throw new Error('AI의 답변을 붙여 넣어 주세요.');
@@ -32,7 +40,7 @@ function parseBooks(text) {
         return '';
     };
     const all = data.filter(x => x && typeof x === 'object')
-        .map(x => ({ title: pick(x, 'title'), author: pick(x, 'author'), category: pick(x, 'category') }));
+        .map(x => ({ title: pick(x, 'title'), author: pick(x, 'author'), category: toKind(pick(x, 'category')), genre: pick(x, 'genre') }));
     const books = all.filter(b => b.title);
     if (!books.length) throw new Error('제목이 있는 책을 찾지 못했습니다. 위의 요청문으로 다시 받아 주세요.');
     if (books.length > 1000) throw new Error('한 번에 1000권까지 추가할 수 있습니다. 나눠서 붙여 넣어 주세요.');
