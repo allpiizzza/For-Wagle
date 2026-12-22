@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Backrooms 계정 관리</title>
+    <link rel="stylesheet" href="common.css">
+    <style>
+        .secret { display: flex; align-items: center; gap: 6px; }
+        .secret code, .login { font-family: ui-monospace, Consolas, 'Pretendard', monospace; font-size: 0.95rem; }
+        .secret code { min-width: 5em; }
+        .notice { margin: 0 0 14px; font-size: 0.9rem; font-weight: 500; }
+        td.end { text-align: right; }
+        @media (max-width: 700px) {
+            tbody tr { display: block; padding: 14px; }
+            tbody td { display: grid; grid-template-columns: 76px 1fr; align-items: center; min-height: 32px; padding: 2px 0; }
+            tbody td::before { content: attr(data-label); font-size: 0.85rem; color: var(--soft); }
+            td.end { display: block; margin-top: 8px; text-align: left; }
+        }
+    </style>
+</head>
+<body>
+
+<main class="page">
+    <header class="topbar">
+        <h1>계정 관리</h1>
+        <nav>
+            <button class="btn primary" id="addBtn">계정 추가</button>
+            <a class="btn" href="../backrooms.html">책 목록</a>
+        </nav>
+    </header>
+    <p class="notice">입장 비밀번호를 아는 사람은 모두 여기 있는 ID와 PW를 볼 수 있습니다. 다른 곳에서도 쓰는 PW는 올리지 마세요.</p>
+    <p class="message" id="message" role="status"></p>
+    <div class="sheet">
+        <table id="table" hidden>
+            <thead><tr><th>소유자</th><th>플랫폼</th><th>ID</th><th>PW</th><th>2차인증</th><th>인증 방법</th><th></th></tr></thead>
+            <tbody id="rows"></tbody>
+        </table>
+        <p class="empty" id="empty">불러오는 중…</p>
+    </div>
+</main>
+
+<dialog id="dialog" aria-labelledby="dialogTitle">
+    <div class="dialog-head">
+        <h2 id="dialogTitle"></h2>
+        <button type="button" class="btn small" data-close>닫기</button>
+    </div>
+    <form id="form" autocomplete="off">
+        <div class="row">
+            <div class="field"><label for="owner">소유자</label><input id="owner" maxlength="30" required list="owners"></div>
+            <div class="field"><label for="platform">플랫폼명</label><input id="platform" maxlength="30" required list="platforms"></div>
+        </div>
+        <datalist id="owners"></datalist>
+        <datalist id="platforms"></datalist>
+        <div class="row">
+            <div class="field"><label for="loginId">ID (선택)</label><input id="loginId" maxlength="100" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+            <div class="field"><label for="secret">PW (선택)</label><input id="secret" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div id="secretEdit">
+            <p class="hint">PW 칸을 비워 두면 지금 저장된 PW가 유지됩니다.</p>
+            <label class="check"><input type="checkbox" id="clearSecret"> 저장된 PW 지우기</label>
+        </div>
+        <label class="check" style="margin-top: 8px;"><input type="checkbox" id="has2fa"> 2차인증 사용</label>
+        <div class="field" id="methodField" style="margin-top: 4px;">
+            <label for="method">2차인증 방법</label>
+            <input id="method" maxlength="200" placeholder="예: 문자 인증, 소유자에게 카톡으로 번호 받기">
+        </div>
+        <div class="actions">
+            <button type="submit" class="btn primary" id="saveBtn">저장</button>
+            <button type="button" class="btn danger" id="deleteBtn">계정 삭제</button>
+        </div>
+        <p class="message" id="formMessage" role="status"></p>
+    </form>
+</dialog>
+
+<script src="common.js"></script>
+<script>
+    const PLATFORMS = ['리디', '밀리의서재', '교보문고', '예스24', '알라딘', '윌라', '구글 플레이북', '애플 북스', '아마존 킨들'];
+    let accounts = [], editing = null;
+
+    // 입장은 backrooms.html 에서만 한다
+    onSessionExpired = () => location.replace('../backrooms.html');
+
+    async function reload() {
+        try { accounts = await api('accounts_list'); }
+        catch (err) { $('empty').textContent = err.message; return; }
+        $('rows').innerHTML = accounts.map(a => `<tr data-id="${a.id}">
+            <td data-label="소유자"><strong>${esc(a.owner)}</strong></td>
+            <td data-label="플랫폼">${esc(a.platform)}</td>
+            <td data-label="ID" class="login">${a.login_id ? esc(a.login_id) : '-'}</td>
+            <td data-label="PW">${a.has_secret ? `<div class="secret"><code>••••••</code>
+                <button type="button" class="btn small" data-act="show">보기</button>
+                <button type="button" class="btn small" data-act="copy">복사</button></div>` : '-'}</td>
+            <td data-label="2차인증">${a.has_2fa ? '있음' : '없음'}</td>
+            <td data-label="인증 방법">${a.twofa_method ? esc(a.twofa_method) : '-'}</td>
+            <td class="end"><button type="button" class="btn small" data-act="edit">수정</button></td>
+        </tr>`).join('');
+        $('table').hidden = !accounts.length;
+        $('empty').hidden = !!accounts.length;
+        $('empty').textContent = '아직 등록된 계정이 없습니다.';
+        const options = list => [...new Set(list)].map(v => `<option value="${esc(v)}">`).join('');
+        $('owners').innerHTML = options(accounts.map(a => a.owner));
+        $('platforms').innerHTML = options([...PLATFORMS, ...accounts.map(a => a.platform)]);
+    }
+
+    $('rows').addEventListener('click', e => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        const tr = btn.closest('tr'), id = +tr.dataset.id;
+        if (btn.dataset.act === 'edit') return openForm(accounts.find(a => a.id === id));
+        run(btn, $('message'), async () => {
+            const code = tr.querySelector('code');
+            if (btn.dataset.act === 'show') {
+                const hide = btn.textContent === '숨기기';
+                code.textContent = hide ? '••••••' : await api('account_secret', { p_id: id });
+                btn.textContent = hide ? '보기' : '숨기기';
+            } else if (await copyText(await api('account_secret', { p_id: id }))) {
+                say($('message'), 'PW를 복사했습니다.', true);
+            } else {
+                throw new Error('자동 복사가 안 됩니다. "보기"를 눌러 직접 복사해 주세요.');
+            }
+        });
+    });
+
+    function openForm(a = null) {
+        editing = a;
+        $('dialogTitle').textContent = a ? '계정 수정' : '계정 추가';
+        $('owner').value = a?.owner ?? '';
+        $('platform').value = a?.platform ?? '';
+        $('loginId').value = a?.login_id ?? '';
+        $('secret').value = '';
+        $('clearSecret').checked = false;
+        $('secretEdit').hidden = !a?.has_secret;
+        $('has2fa').checked = !!a?.has_2fa;
+        $('method').value = a?.twofa_method ?? '';
+        $('methodField').hidden = !a?.has_2fa;
+        $('deleteBtn').hidden = !a;
+        say($('formMessage'), '');
+        $('dialog').showModal();
+    }
+    $('addBtn').addEventListener('click', () => openForm());
+    $('has2fa').addEventListener('change', () => { $('methodField').hidden = !$('has2fa').checked; });
+
+    $('form').addEventListener('submit', e => {
+        e.preventDefault();
+        run($('saveBtn'), $('formMessage'), async () => {
+            if (!$('owner').value.trim() || !$('platform').value.trim()) throw new Error('소유자와 플랫폼명을 입력해 주세요.');
+            await api('account_save', {
+                p_id: editing?.id ?? null,
+                p_owner: $('owner').value, p_platform: $('platform').value, p_login_id: $('loginId').value,
+                p_secret: $('secret').value || ($('clearSecret').checked ? '' : null),   // null = 그대로
+                p_has_2fa: $('has2fa').checked,
+                p_twofa_method: $('has2fa').checked ? $('method').value : ''
+            });
+            $('dialog').close();
+            say($('message'), '저장했습니다.', true);
+            await reload();
+        });
+    });
+
+    $('deleteBtn').addEventListener('click', () => {
+        const a = editing;
+        if (!confirm(`${a.owner}님의 ${a.platform} 계정을 삭제할까요?` +
+            (a.books ? `\n이 계정에 연결된 책 ${a.books}권과 추천도 모두 지워집니다.` : ''))) return;
+        run($('deleteBtn'), $('formMessage'), async () => {
+            await api('account_delete', { p_id: a.id });
+            $('dialog').close();
+            say($('message'), '삭제했습니다.', true);
+            await reload();
+        });
+    });
+
+    session.token ? reload() : onSessionExpired();
+</script>
+</body>
+</html>

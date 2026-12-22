@@ -5,92 +5,469 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Backrooms</title>
-    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="backrooms/common.css">
     <style>
-        * { box-sizing: border-box; font-family: 'Pretendard', 'Noto Sans KR', sans-serif; }
-        [hidden] { display: none !important; }
-        body {
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            color: #3b3413;
-            background-color: #c9b458;
-            /* 형광등 빛 + 낡은 벽지 줄무늬 */
-            background-image:
-                radial-gradient(ellipse 70% 45% at 50% 0, rgba(255, 252, 214, 0.85), transparent),
-                repeating-linear-gradient(90deg, rgba(92, 78, 20, 0.10) 0 2px, transparent 2px 26px);
+        #gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        #gate form { width: 100%; max-width: 350px; }
+        #gate h1 { margin-bottom: 24px; }
+        #gate .btn { width: 100%; margin-top: 10px; }
+
+        .filters { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+        .count { margin: 0 0 8px; font-size: 0.9rem; font-weight: 600; }
+        .title-btn { min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer; }
+        .title-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+        td.nowrap { white-space: nowrap; }
+        .like-btn { min-width: 64px; font-variant-numeric: tabular-nums; }
+
+        .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
+        .tabs button { min-height: 44px; border: 0; background: transparent; color: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+        .tabs button[aria-selected="true"] { background: var(--ink); color: #fff6c4; }
+        .tabs button:focus-visible { outline-offset: -4px; outline-color: var(--wall); }
+        ol.steps { margin: 14px 0 0; padding-left: 1.3em; line-height: 1.6; font-size: 0.95rem; }
+        #promptText { margin-top: 10px; font-size: 0.85rem; background: var(--paper-2); }
+
+        .preview { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+        .preview li { display: grid; grid-template-columns: 2fr 1.2fr 1fr 44px; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+        .preview input { padding: 8px; }
+        .preview .btn { padding: 0; }
+
+        .book-meta { margin: 4px 0 0; color: var(--soft); font-size: 0.95rem; }
+        .likes { margin: 18px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+        .likes li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+        .likes .who { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: 0.9rem; font-weight: 700; }
+        .likes .who span { color: var(--soft); font-weight: 400; margin-left: 6px; }
+        .likes p { margin: 2px 0 0; white-space: pre-wrap; }
+
+        @media (max-width: 700px) {
+            .filters { grid-template-columns: 1fr 1fr; }
+            .filters .search { grid-column: 1 / -1; }
+            #bookRows tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 12px 14px; }
+            #bookRows td { padding: 0; }
+            #bookRows .c-title, #bookRows .c-author, #bookRows .c-meta { grid-column: 1; }
+            #bookRows .c-like { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+            #bookRows .c-title, #bookRows .c-author { order: -1; }
+            #bookRows .c-meta { font-size: 0.85rem; color: var(--soft); white-space: normal; }
+            #bookRows .c-meta::before { content: attr(data-label) " "; }
+            #bookRows td:empty { display: none; }
+            .preview li { grid-template-columns: 1fr 1fr 44px; }
+            .preview li input:first-child { grid-column: 1 / -1; }
         }
-        main { width: 100%; max-width: 360px; }
-        h1 { margin: 0 0 24px; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; }
-        label { display: block; margin-bottom: 8px; font-size: 0.9rem; font-weight: 600; }
-        input, button { width: 100%; height: 48px; border-radius: 4px; font-size: 1rem; }
-        input { padding: 0 14px; border: 1px solid #6d5f22; background: #fffbe3; color: inherit; }
-        button { margin-top: 10px; border: 0; background: #3b3413; color: #fff6c4; font-weight: 700; cursor: pointer; }
-        button:disabled { opacity: 0.6; cursor: default; }
-        input:focus-visible, button:focus-visible { outline: 3px solid #3b3413; outline-offset: 2px; }
-        .message { min-height: 1.5em; margin: 12px 0 0; font-size: 0.9rem; font-weight: 600; color: #7a1a10; }
     </style>
 </head>
 <body>
 
-<main id="gate">
-    <h1>Backrooms</h1>
+<main id="gate" hidden>
     <form id="gateForm">
+        <h1>Backrooms</h1>
         <label for="password">비밀번호</label>
-        <input type="password" id="password" autocomplete="current-password" required autofocus>
-        <button type="submit" id="enterBtn">입장</button>
-        <p class="message" id="message" role="alert"></p>
+        <input type="password" id="password" autocomplete="current-password" required>
+        <button type="submit" class="btn primary" id="enterBtn">입장</button>
+        <p class="message" id="gateMessage" role="alert"></p>
     </form>
 </main>
 
-<!-- 입장 후 화면. 이 파일은 누구나 소스를 볼 수 있으니, 숨겨야 하는 내용은 여기 적지 말고 DB에서 받아올 것 -->
-<main id="room" hidden>
-    <h1 id="roomTitle" tabindex="-1">입장했습니다</h1>
-    <p>아직 준비 중인 공간입니다.</p>
+<main id="room" class="page" hidden>
+    <header class="topbar">
+        <h1>Backrooms</h1>
+        <nav>
+            <button class="btn primary" id="addBtn">책 추가</button>
+            <a class="btn" href="backrooms/accounts.html">계정 관리</a>
+            <button class="btn" id="leaveBtn">나가기</button>
+        </nav>
+    </header>
+
+    <div class="filters">
+        <input type="search" id="search" class="search" placeholder="책 제목, 작가 검색" aria-label="책 제목, 작가 검색">
+        <select id="fCategory" aria-label="분류"></select>
+        <select id="fPlatform" aria-label="플랫폼"></select>
+        <select id="fOwner" aria-label="소유자"></select>
+        <select id="sort" aria-label="정렬">
+            <option value="new">최근 추가순</option>
+            <option value="likes">추천 많은순</option>
+            <option value="title">제목순</option>
+        </select>
+    </div>
+    <p class="count" id="count" role="status"></p>
+
+    <div class="sheet">
+        <table id="bookTable">
+            <thead><tr><th>분류</th><th>책 제목</th><th>작가</th><th>플랫폼</th><th>소유자</th><th>추천</th></tr></thead>
+            <tbody id="bookRows"></tbody>
+        </table>
+        <p class="empty" id="empty" hidden></p>
+    </div>
 </main>
 
+<!-- 책 추가 / 수정 -->
+<dialog id="addDialog" aria-labelledby="addTitle">
+    <div class="dialog-head">
+        <h2 id="addTitle">책 추가</h2>
+        <button type="button" class="btn small" data-close>닫기</button>
+    </div>
+
+    <div id="noAccount" hidden>
+        <p>어느 플랫폼에 있는 누구의 책인지 먼저 등록해야 합니다. ID와 PW는 비워 두어도 됩니다.</p>
+        <a class="btn primary" href="backrooms/accounts.html">소유자·플랫폼 등록하기</a>
+    </div>
+
+    <div id="addBody">
+        <div class="tabs" role="tablist" id="addTabs">
+            <button type="button" role="tab" id="tabMany" aria-controls="manyPanel">여러 권 한번에</button>
+            <button type="button" role="tab" id="tabOne" aria-controls="onePanel">한 권 직접 입력</button>
+        </div>
+
+        <div class="field">
+            <label for="account">소유자 · 플랫폼</label>
+            <select id="account"></select>
+        </div>
+
+        <div id="manyPanel" role="tabpanel" aria-labelledby="tabMany">
+            <div id="pasteStep">
+                <ol class="steps">
+                    <li>전자책 앱의 책 목록을 캡처하세요.</li>
+                    <li>아래 요청문을 복사해서 캡처와 함께 ChatGPT, Claude, Gemini 등에 보내세요.</li>
+                    <li>AI의 답변을 통째로 복사해 붙여 넣으세요.</li>
+                </ol>
+                <textarea id="promptText" rows="5" readonly aria-label="AI에게 보낼 요청문"></textarea>
+                <div class="actions" style="margin-top: 8px;">
+                    <button type="button" class="btn small" id="copyPrompt">요청문 복사</button>
+                </div>
+                <div class="field">
+                    <label for="json">AI 답변 붙여넣기</label>
+                    <textarea id="json" rows="6" spellcheck="false" placeholder='[{"분류": "소설", "제목": "소년이 온다", "작가": "한강"}]'></textarea>
+                </div>
+                <div class="actions"><button type="button" class="btn primary" id="parseBtn">책 목록 확인하기</button></div>
+            </div>
+            <div id="previewStep" hidden>
+                <p class="hint" style="margin-top: 14px;">잘못 읽은 글자는 바로 고칠 수 있습니다. 칸은 제목, 작가, 분류 순서입니다.</p>
+                <ul class="preview" id="preview"></ul>
+                <div class="actions">
+                    <button type="button" class="btn primary" id="importBtn"></button>
+                    <button type="button" class="btn" id="backBtn">다시 붙여넣기</button>
+                </div>
+            </div>
+        </div>
+
+        <form id="onePanel" role="tabpanel" aria-labelledby="tabOne">
+            <div class="field"><label for="title">책 제목</label><input id="title" maxlength="200" required autocomplete="off"></div>
+            <div class="row">
+                <div class="field"><label for="author">작가</label><input id="author" maxlength="100" autocomplete="off"></div>
+                <div class="field"><label for="category">분류</label><input id="category" maxlength="30" list="categories" autocomplete="off"></div>
+            </div>
+            <datalist id="categories"></datalist>
+            <div class="actions"><button type="submit" class="btn primary" id="saveBtn"></button></div>
+        </form>
+        <p class="message" id="addMessage" role="status"></p>
+    </div>
+</dialog>
+
+<!-- 책 상세 + 추천 -->
+<dialog id="bookDialog" aria-labelledby="bookTitle">
+    <div class="dialog-head">
+        <h2 id="bookTitle"></h2>
+        <button type="button" class="btn small" data-close>닫기</button>
+    </div>
+    <p class="book-meta" id="bookMeta"></p>
+
+    <form id="likeForm">
+        <div class="field"><label for="likeName">내 이름</label><input id="likeName" maxlength="20" required autocomplete="off"></div>
+        <div class="field"><label for="likeComment">한마디 (선택)</label><textarea id="likeComment" rows="2" maxlength="300"></textarea></div>
+        <div class="actions"><button type="submit" class="btn primary" id="likeBtn">👍 추천하기</button></div>
+        <p class="message" id="bookMessage" role="status"></p>
+    </form>
+
+    <ul class="likes" id="likes"></ul>
+    <div class="actions">
+        <button type="button" class="btn small" id="editBook">책 정보 수정</button>
+        <button type="button" class="btn small danger" id="deleteBook">책 삭제</button>
+    </div>
+</dialog>
+
+<script src="backrooms/common.js"></script>
+<script src="backrooms/parse.js"></script>
 <script>
-    // 테이블·함수 정의: backrooms/db/backrooms.sql
-    const SUPABASE_URL = 'https://skpmxrgewpdmlvckzekh.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_1dV_gRdjg3NTWyBiD56t_A_BH-HESQ6';
+    const CATEGORIES = ['소설', '시/에세이', '인문', '사회', '역사', '경제/경영', '자기계발', '과학', 'IT', '예술', '만화', '기타'];
+    $('promptText').value = `첨부한 캡처는 내 전자책 목록이야. 캡처에 보이는 책을 빠짐없이 아래 JSON 형식으로 정리해줘.
 
-    const $ = id => document.getElementById(id);
+[
+  {"분류": "소설", "제목": "소년이 온다", "작가": "한강"}
+]
 
-    // 비밀번호 비교는 DB 함수 안에서만 한다. 돌아오는 값은 true/false 뿐.
-    async function checkPassword(password) {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/backrooms_check_password`, {
-            method: 'POST',
-            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ p_password: password })
-        });
-        if (!res.ok) throw new Error(`비밀번호 확인 실패 (HTTP ${res.status})`);
-        return (await res.json()) === true;
+규칙
+- 설명 없이 JSON만 답해줘.
+- 분류는 다음 중 하나로 골라줘: ${CATEGORIES.join(', ')}
+- 제목은 캡처에 보이는 그대로 적고, 잘려서 안 보이는 부분은 지어내지 마.
+- 작가를 모르면 "" 로 비워줘.
+- 같은 책은 한 번만 적어줘.`;
+
+    let books = [], accounts = [], current = null, editing = null;
+
+    // ===== 입장 =====
+    function showGate(text = '') {
+        document.querySelectorAll('dialog[open]').forEach(d => d.close());
+        books = []; accounts = [];
+        $('bookRows').innerHTML = '';
+        $('room').hidden = true;
+        $('gate').hidden = false;
+        say($('gateMessage'), text);
+        $('password').focus();
+    }
+    onSessionExpired = () => showGate('입장 시간이 끝났습니다. 비밀번호를 다시 입력해 주세요.');
+
+    async function showRoom() {
+        $('gate').hidden = true;
+        $('room').hidden = false;
+        await reload();
     }
 
-    $('gateForm').addEventListener('submit', async e => {
+    $('gateForm').addEventListener('submit', e => {
         e.preventDefault();
-        $('message').textContent = '';
-        $('enterBtn').disabled = true;
-        try {
-            if (await checkPassword($('password').value)) {
-                $('password').value = '';
-                $('gate').hidden = true;
-                $('room').hidden = false;
-                $('roomTitle').focus();
-            } else {
-                $('message').textContent = '비밀번호가 맞지 않습니다.';
+        run($('enterBtn'), $('gateMessage'), async () => {
+            const r = await rpc('login', { p_password: $('password').value });
+            if (!r.ok) {
                 $('password').select();
+                throw new Error(r.reason === 'locked'
+                    ? '여러 번 틀려서 잠시 막혔습니다. 10분 뒤에 다시 시도해 주세요.'
+                    : '비밀번호가 맞지 않습니다.');
             }
-        } catch (err) {
-            console.error(err);
-            $('message').textContent = '비밀번호를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
-        } finally {
-            $('enterBtn').disabled = false;
-        }
+            session.token = r.token;
+            $('password').value = '';
+            await showRoom();
+        });
     });
+
+    $('leaveBtn').addEventListener('click', async () => {
+        await api('logout').catch(() => {});
+        session.token = null;
+        showGate();
+    });
+
+    // ===== 목록 =====
+    async function reload() {
+        if (!books.length) $('count').textContent = '불러오는 중…';
+        try {
+            [books, accounts] = await Promise.all([api('books_list'), api('accounts_list')]);
+        } catch (err) {
+            $('count').textContent = err.message;
+            return;
+        }
+        fillFilter($('fCategory'), '모든 분류', books.map(b => b.category));
+        fillFilter($('fPlatform'), '모든 플랫폼', books.map(b => b.platform));
+        fillFilter($('fOwner'), '모든 소유자', books.map(b => b.owner));
+        $('categories').innerHTML = [...new Set([...CATEGORIES, ...books.map(b => b.category)])]
+            .filter(Boolean).map(c => `<option value="${esc(c)}">`).join('');
+        render();
+    }
+
+    function fillFilter(select, all, values) {
+        const keep = select.value;
+        const list = [...new Set(values)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+        select.innerHTML = `<option value="">${all}</option>` + list.map(v => `<option>${esc(v)}</option>`).join('');
+        select.value = list.includes(keep) ? keep : '';
+    }
+
+    function render() {
+        const squash = s => s.toLowerCase().replace(/\s/g, '');   // 띄어쓰기 달라도 검색되게
+        const q = squash($('search').value);
+        const list = books.filter(b =>
+            (!q || squash(b.title).includes(q) || squash(b.author).includes(q)) &&
+            (!$('fCategory').value || b.category === $('fCategory').value) &&
+            (!$('fPlatform').value || b.platform === $('fPlatform').value) &&
+            (!$('fOwner').value || b.owner === $('fOwner').value));
+        const sort = $('sort').value;   // 서버가 최근순으로 준다
+        if (sort === 'likes') list.sort((a, b) => b.likes - a.likes);
+        if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+
+        $('bookRows').innerHTML = list.map(b => `<tr>
+            <td class="c-meta nowrap" data-label="분류">${esc(b.category)}</td>
+            <td class="c-title"><button type="button" class="title-btn" data-book="${b.id}">${esc(b.title)}</button></td>
+            <td class="c-author">${esc(b.author)}</td>
+            <td class="c-meta nowrap" data-label="플랫폼">${esc(b.platform)}</td>
+            <td class="c-meta nowrap" data-label="소유자">${esc(b.owner)}</td>
+            <td class="c-like"><button type="button" class="btn small like-btn" data-book="${b.id}" aria-label="${esc(b.title)} 추천 ${b.likes}개, 추천하기">👍 ${b.likes}</button></td>
+        </tr>`).join('');
+        $('count').textContent = books.length === list.length ? `전체 ${books.length}권` : `전체 ${books.length}권 중 ${list.length}권`;
+        $('bookTable').hidden = !list.length;
+        $('empty').hidden = !!list.length;
+        $('empty').textContent = books.length ? '조건에 맞는 책이 없습니다.' : '아직 책이 없습니다. "책 추가"로 첫 책을 올려 보세요.';
+    }
+    $('search').addEventListener('input', render);
+    ['fCategory', 'fPlatform', 'fOwner', 'sort'].forEach(id => $(id).addEventListener('change', render));
+    $('bookRows').addEventListener('click', e => {
+        const btn = e.target.closest('[data-book]');
+        if (btn) openBook(books.find(b => b.id === +btn.dataset.book));
+    });
+
+    // ===== 추천 =====
+    async function openBook(book) {
+        current = book;
+        $('bookTitle').textContent = book.title;
+        $('bookMeta').textContent = [book.author, book.category, `${book.platform} (${book.owner})`].filter(Boolean).join(' · ');
+        $('likeName').value = remember.get('name');
+        $('likeComment').value = '';
+        $('likes').innerHTML = '';
+        say($('bookMessage'), '');
+        $('bookDialog').showModal();
+        await loadLikes(true).catch(err => say($('bookMessage'), err.message));
+    }
+
+    async function loadLikes(prefill = false) {
+        const book = current;
+        const likes = await api('likes_list', { p_book_id: book.id });
+        if (current !== book) return;   // 그 사이 다른 책을 열었음
+        const me = remember.get('name');
+        $('likes').innerHTML = likes.map(l => `<li>
+            <div class="who"><div>${esc(l.name)}<span>${new Date(l.created_at).toLocaleDateString('ko-KR')}</span></div>
+            ${l.name === me ? `<button type="button" class="btn small" data-unlike="${l.id}">추천 취소</button>` : ''}</div>
+            ${l.comment ? `<p>${esc(l.comment)}</p>` : ''}</li>`).join('');
+        const mine = likes.find(l => l.name === me);
+        if (prefill && mine && !$('likeComment').value) $('likeComment').value = mine.comment;
+        $('likeBtn').textContent = mine ? '한마디 수정하기' : '👍 추천하기';
+        book.likes = likes.length;
+        render();
+    }
+
+    $('likeForm').addEventListener('submit', e => {
+        e.preventDefault();
+        run($('likeBtn'), $('bookMessage'), async () => {
+            const name = $('likeName').value.trim();
+            if (!name) throw new Error('이름을 입력해 주세요.');
+            await api('like_save', { p_book_id: current.id, p_name: name, p_comment: $('likeComment').value });
+            remember.set('name', name);
+            await loadLikes();
+            say($('bookMessage'), '추천했습니다.', true);
+        });
+    });
+    $('likes').addEventListener('click', e => {
+        const btn = e.target.closest('[data-unlike]');
+        if (btn) run(btn, $('bookMessage'), async () => {
+            await api('like_delete', { p_id: +btn.dataset.unlike });
+            $('likeComment').value = '';
+            await loadLikes();
+        });
+    });
+
+    $('deleteBook').addEventListener('click', () => {
+        if (!confirm(`"${current.title}"을(를) 목록에서 삭제할까요?\n추천 ${current.likes}개도 함께 지워집니다.`)) return;
+        run($('deleteBook'), $('bookMessage'), async () => {
+            await api('book_delete', { p_id: current.id });
+            $('bookDialog').close();
+            await reload();
+        });
+    });
+    $('editBook').addEventListener('click', () => { $('bookDialog').close(); openAdd(current); });
+
+    // ===== 책 추가·수정 =====
+    function accountOptions() {
+        const same = a => accounts.filter(x => x.owner === a.owner && x.platform === a.platform).length > 1;
+        return accounts.map(a => `<option value="${a.id}">${esc(a.owner)} · ${esc(a.platform)}${same(a) && a.login_id ? ` (${esc(a.login_id)})` : ''}</option>`).join('');
+    }
+
+    function openAdd(book = null) {
+        editing = book;
+        $('noAccount').hidden = accounts.length > 0;
+        $('addBody').hidden = !accounts.length;
+        $('account').innerHTML = accountOptions();
+        const want = book ? book.account_id : +remember.get('account');
+        if (accounts.some(a => a.id === want)) $('account').value = want;
+        $('addTitle').textContent = book ? '책 정보 수정' : '책 추가';
+        $('saveBtn').textContent = book ? '저장' : '추가';
+        $('addTabs').hidden = !!book;
+        $('title').value = book?.title ?? '';
+        $('author').value = book?.author ?? '';
+        $('category').value = book?.category ?? '';
+        showPreview(null);
+        $('json').value = '';
+        selectTab(book ? 'One' : 'Many');
+        $('addDialog').showModal();
+    }
+    $('addBtn').addEventListener('click', () => openAdd());
+    $('account').addEventListener('change', () => remember.set('account', $('account').value));
+
+    function selectTab(name) {
+        for (const t of ['Many', 'One']) {
+            $('tab' + t).setAttribute('aria-selected', t === name);
+            $(t.toLowerCase() + 'Panel').hidden = t !== name;
+        }
+        say($('addMessage'), '');
+    }
+    $('tabMany').addEventListener('click', () => selectTab('Many'));
+    $('tabOne').addEventListener('click', () => selectTab('One'));
+
+    $('onePanel').addEventListener('submit', e => {
+        e.preventDefault();
+        run($('saveBtn'), $('addMessage'), async () => {
+            const b = { title: $('title').value.trim(), author: $('author').value.trim(), category: $('category').value.trim() };
+            if (!b.title) throw new Error('책 제목을 입력해 주세요.');
+            const account = +$('account').value;
+            if (editing) {
+                await api('book_update', { p_id: editing.id, p_account_id: account, p_category: b.category, p_title: b.title, p_author: b.author });
+                $('addDialog').close();
+                return reload();
+            }
+            const r = await api('books_add', { p_account_id: account, p_books: [b] });
+            if (!r.added) throw new Error('이미 목록에 있는 책입니다.');
+            $('title').value = $('author').value = '';   // 이어서 입력할 수 있게 열어 둔다
+            $('title').focus();
+            say($('addMessage'), `"${b.title}"을(를) 추가했습니다. 이어서 입력할 수 있습니다.`, true);
+            await reload();
+        });
+    });
+
+    // ===== 여러 권 =====
+    $('copyPrompt').addEventListener('click', async () => {
+        if (await copyText($('promptText').value)) {   // 안내가 화면 밖으로 밀리지 않게 버튼에 표시
+            $('copyPrompt').textContent = '복사했습니다';
+            setTimeout(() => { $('copyPrompt').textContent = '요청문 복사'; }, 2000);
+            return;
+        }
+        $('promptText').focus();
+        $('promptText').select();
+        say($('addMessage'), '자동 복사가 안 됩니다. 선택된 글을 길게 눌러 복사해 주세요.');
+    });
+
+    function showPreview(list) {
+        $('pasteStep').hidden = !!list;
+        $('previewStep').hidden = !list;
+        $('preview').innerHTML = (list || []).map(b => `<li>
+            <input aria-label="제목" maxlength="200" value="${esc(b.title)}">
+            <input aria-label="작가" maxlength="100" placeholder="작가" value="${esc(b.author)}">
+            <input aria-label="분류" maxlength="30" placeholder="분류" list="categories" value="${esc(b.category)}">
+            <button type="button" class="btn" data-drop aria-label="${esc(b.title)} 빼기">✕</button></li>`).join('');
+        countPreview();
+    }
+    function countPreview() {
+        const n = $('preview').children.length;
+        $('importBtn').textContent = `${n}권 추가하기`;
+        $('importBtn').disabled = !n;
+    }
+    $('preview').addEventListener('click', e => {
+        if (e.target.closest('[data-drop]')) { e.target.closest('li').remove(); countPreview(); }
+    });
+    $('parseBtn').addEventListener('click', () => {
+        try {
+            const { books: list, dropped } = parseBooks($('json').value);
+            showPreview(list);
+            say($('addMessage'), dropped ? `제목이 없는 ${dropped}개는 뺐습니다.` : '');
+        } catch (err) { say($('addMessage'), err.message); }
+    });
+    $('backBtn').addEventListener('click', () => { showPreview(null); say($('addMessage'), ''); });
+
+    $('importBtn').addEventListener('click', () => run($('importBtn'), $('addMessage'), async () => {
+        const list = [...$('preview').children].map(li => {
+            const [title, author, category] = [...li.querySelectorAll('input')].map(i => i.value.trim());
+            return { title, author, category };
+        });
+        if (list.some(b => !b.title)) throw new Error('제목이 비어 있는 책이 있습니다. 채우거나 ✕로 빼 주세요.');
+        const r = await api('books_add', { p_account_id: +$('account').value, p_books: list });
+        $('json').value = '';
+        showPreview(null);
+        say($('addMessage'), `${r.added}권을 추가했습니다.` + (r.skipped ? ` 이미 있던 ${r.skipped}권은 건너뛰었습니다.` : ''), true);
+        await reload();
+    }));
+
+    // ===== 시작 =====
+    session.token ? showRoom() : showGate();
 </script>
 </body>
 </html>
