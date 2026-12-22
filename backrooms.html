@@ -76,7 +76,8 @@
         /* ===== 목록 ===== */
         .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
         .title-btn { padding: 3px 0; border: 0; background: none; color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
-        .title-btn:hover { color: var(--red); }
+        #bookRows tr { cursor: pointer; }
+        @media (hover: hover) { #bookRows tr:hover .title-btn { color: var(--red); } }
         td.nowrap { white-space: nowrap; }
         .c-like, .c-edit { width: 1%; }
         .edit-btn { background: none; color: var(--red-deep); }
@@ -497,7 +498,7 @@
         if (sort === 'likes') list.sort((a, b) => b.likes - a.likes);
         if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 
-        $('bookRows').innerHTML = list.map(b => `<tr>
+        $('bookRows').innerHTML = list.map(b => `<tr data-book="${b.id}">
             <td class="c-kind nowrap">${b.category ? `<span class="tag" style="background:${cloth(b.category)}">${esc(b.category)}</span>` : ''}</td>
             <td class="c-meta">${esc(b.genre)}</td>
             <td class="c-title"><button type="button" class="title-btn" data-book="${b.id}">${esc(b.title)}</button></td>
@@ -537,8 +538,8 @@
     for (const id of ['bookRows', 'tiles']) $(id).addEventListener('click', e => {
         const edit = e.target.closest('[data-edit]');
         if (edit) return openAdd(books.find(b => b.id === +edit.dataset.edit));
-        const btn = e.target.closest('[data-book]');
-        if (btn) openBook(books.find(b => b.id === +btn.dataset.book));
+        const hit = e.target.closest('[data-book]');       // 제목, 추천 버튼, 또는 행의 아무 곳
+        if (hit && getSelection().isCollapsed) openBook(books.find(b => b.id === +hit.dataset.book));   // 글자를 긁는 중이면 열지 않는다
     });
 
     // ===== 추천 =====
