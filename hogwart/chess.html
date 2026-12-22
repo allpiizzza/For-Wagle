@@ -56,7 +56,7 @@
     <span class="hero-emoji">♟️</span>
     <span class="eyebrow">Main Mission · January</span>
     <h1>♟️ 마법사의 체스판</h1>
-    <p class="lead">맞닿은 칸으로 전진하며 미션을 인증해 영토를 넓혀요. 1등 팀에게 투명 망토!</p>
+    <p class="lead">맞닿은 칸으로 전진하며 완독 미션을 인증해 영토를 넓혀요. 1등 기숙사에게 버터맥주 쿠폰!</p>
   </header>
 
   <div class="bar">
@@ -75,7 +75,7 @@
     </section>
     <div>
       <section class="panel">
-        <div class="panel-head"><h2>🏆 팀 순위</h2></div>
+        <div class="panel-head"><h2>🏆 기숙사 순위</h2></div>
         <div class="rank" id="rank"></div>
       </section>
       <section class="panel">
@@ -88,7 +88,6 @@
       </section>
     </div>
   </div>
-  <p class="mock-note">🧪 목업 데이터로 동작 중 · 12시간 공방전 타이머는 DB 연결 때 붙여요</p>
 </div>
 
 <div class="hw-modal" id="cellModal"><div class="hw-modal-box"><button class="hw-modal-x" data-close="cellModal">✕</button><div id="cellBody"></div></div></div>
@@ -98,137 +97,121 @@
     <button class="hw-modal-x" data-close="rulesModal">✕</button>
     <h3 class="modal-title">📜 체스 영토점령전 룰북</h3>
     <h4>1. 본진 & 이동</h4>
-    <ul><li>각 팀은 구석 2×2 본진에서 출발해요.</li><li>우리 팀 칸과 8방향으로 맞닿은 칸으로만 전진할 수 있어요.</li></ul>
-    <h4>2. 개척 미션 (빈칸)</h4>
-    <p>맞닿은 빈칸을 눌러 🎲 미션을 뽑고, 단톡방에 인증한 뒤 점령 완료를 눌러요.</p>
-    <h4>3. 공방전 (상대 칸)</h4>
-    <ul><li>상대 칸을 누르면 공격 미션과 상대의 방어 미션이 함께 나와요.</li><li>12시간 안에 방어 인증이 없으면 공격 팀이 칸을 가져가요. 본진은 공격할 수 없어요.</li></ul>
-    <h4>4. 중앙 결전지 ★</h4>
-    <p>D4 · E4 · D5 · E5 — 먼저 차지하는 팀이 주도권을 잡아요.</p>
+    <ul><li>각 기숙사는 구석 2×2 본진에서 출발해요.</li><li>우리 기숙사 칸과 8방향으로 맞닿은 칸으로만 전진할 수 있어요. 본진은 점령할 수 없어요.</li></ul>
+    <h4>2. 완독 미션으로 점령</h4>
+    <ul><li>맞닿은 칸을 누르고, 끝낸 완독 미션(체스판 미션 목록)을 골라 단톡방 인증 후 점령해요.</li>
+      <li>같은 미션은 우리 기숙사가 <b>한 번만</b> 쓸 수 있어요. 다른 기숙사 칸도 같은 방법으로 빼앗을 수 있어요.</li>
+      <li>'기숙사 팀' 미션은 기숙사원 여럿이 함께 채우는 미션이에요.</li></ul>
+    <h4>3. 중앙 결전지 ★</h4>
+    <p>D4 · E4 · D5 · E5 — 먼저 차지하는 기숙사가 주도권을 잡아요.</p>
+    <h4>4. 잘못 점령했다면</h4>
+    <p>이벤트팀이 관리실에서 그 칸의 마지막 점령을 취소할 수 있어요.</p>
     <div class="modal-actions"><button class="btn btn-primary" data-close="rulesModal">알겠어요</button></div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, esc = HW.esc;
-const FILES = 'ABCDEFGH';
-const CENTER = ['D4', 'E4', 'D5', 'E5'];
-/* 미션 풀 (forWitches/chess.html 초안) */
-const EXPLORE = [
-  ['도파민 단어 사냥', "지금 읽는 책에서 '사랑/배신/비밀/욕망' 중 아무 단어나 먼저 찾는 페이지 찰칵 찍어 올리기!"],
-  ['첫인상 악플러', '지금 읽는 책 주인공에게 단톡방에서 딱 한 줄로 찰진 잔소리 날리기'],
-  ['호그와트 ASMR', '책 속에서 가장 찰진 의성어·의태어가 적힌 문장 사진 올리기'],
-  ['스포일러 금지령', '다음 챕터에서 일어날 일을 완전 엉뚱하고 막장 드라마처럼 1줄 예언하기'],
-  ['운명의 페이지', '내 생일 날짜 쪽수를 펼쳐서 첫 문장 사진 올리고 오늘 내 운세라고 우기기'],
-  ['도서관 도둑 발각', "오늘 프리덤 1타임 완주하고 '완벽한 알리바이'라고 단톡방에 외치기"],
-  ['책 속 비주얼 쇼크', '책 표지나 본문 삽화에서 가장 웃기거나 기묘한 부분 손가락으로 콕 짚어 찍기'],
-  ['명대사 낭독회', '책 속 대사 하나를 영화 예고편 성우 톤으로 읽는 5초짜리 음성메시지 보내기'],
-  ['작가의 멘탈 점검', "읽다가 '이 작가 진짜 천재거나 미쳤다' 싶었던 문장 1줄 발췌하기"],
-  ['책갈피 자랑대회', "가장 어이없는 '내 책갈피' 실물 사진 올리기"],
-  ['다른 팀 낚시', "다른 팀 팀원 1명 멘션해서 '이 책 완전 네 취향일 듯' 추천 멘트 던지기"],
-  ['글자 수 숨바꼭질', "딱 3글자로만 된 문장이나 대사 찾아 찍기"],
-  ['독서 메이트 강제 소집', "단톡방에 '지금 침대에 누워있는 사람 누구냐!' 외치고 같은 팀 잠수러 1명 태그하기"],
-  ['내 책의 킬포', '지금 읽는 책에서 가장 오글거리는 문장 박제하기'],
-  ['마법의 부적', "책상 위 간식 사진 올리며 '도파민 충전 완료' 선언"],
-  ['페이지 카운트다운', "책 끝까지 몇 페이지 남았는지 적고 '오늘 안에 끝낸다' 선언하기"],
-];
-const ATTACK = [
-  ['아바다 케다브라급 팩폭', '책 속에서 뼈를 때리는 독설 문장 사진 찍어 상대 팀에 날리기'],
-  ['악역 빙의 낭독', '책 속 악당의 대사를 5초 음성메시지로 소름 돋게 연기해서 올리기'],
-  ['공격형 밸런스 질문', '책 속 상황으로 상대 팀이 멘붕 올 만한 밸런스 게임 1개 출제하기'],
-  ['파국의 한 줄', "'모든 것이 끝났다' 같은 파멸의 기운이 흐르는 책 속 문장 발췌하기"],
-  ['죽음을 먹는 자의 도발', "책을 덮고 책 모서리로 책상을 '탕!' 치는 짧은 영상이나 도발 글 올리기"],
-  ['마법 지팡이 겨누기', '읽고 있는 책을 지팡이 삼아 카메라를 겨눈 사진 인증'],
-];
-const DEFENSE = [
-  ['반사 마법 (프로텍고!)', '책 속에서 가장 다정한 문장을 올려 상대의 공격을 무력화하기'],
-  ['팀 단체 쉴드', "공격당한 칸 글에 우리 팀원 3명이 릴레이로 '어림없다!' 댓글 달기"],
-  ['물리적 철벽 요새', "두꺼운 책 3권 쌓아 올려 '뚫을 수 없는 요새' 사진 찍기"],
-  ['쿨한 한마디', "책 속에서 '상관없어' 뉘앙스의 초연한 대사 찾아 올리기"],
-  ['수호신 영물', "반려동물이나 인형 사진 올리며 '수호 완료!' 외치기"],
-  ['영혼 체인지 쉴드', '공격한 팀의 말투를 흉내 내며 방어 완료 답장 달기'],
-];
-const pick = a => a[Math.floor(Math.random() * a.length)];
-
-const cellOf = coord => D.db.chesspan.find(c => c.coord === coord);
+let FILES = 'ABCDEFGH', ROWS = 8, CENTER = ['D4', 'E4', 'D5', 'E5'], usedMissions = new Set(), pickMission = null;
+const cellOf = coord => D.db.cells.find(c => c.coord === coord);
 function neighbors(coord) {
   const f = FILES.indexOf(coord[0]), r = +coord.slice(1), out = [];
   for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) {
     if (!df && !dr) continue;
     const nf = f + df, nr = r + dr;
-    if (nf >= 0 && nf < 8 && nr >= 1 && nr <= 8) out.push(FILES[nf] + nr);
+    if (nf >= 0 && nf < FILES.length && nr >= 1 && nr <= ROWS) out.push(FILES[nf] + nr);
   }
   return out;
 }
-const reachable = (coord, teamId) => !!teamId && neighbors(coord).some(n => cellOf(n).owner_team_id === teamId);
-
-
+const reachable = (coord, teamId) => !!teamId && neighbors(coord).some(n => (cellOf(n) || {}).owner_team_id === teamId);
+async function loadUsed() {
+  const c = D.context(); usedMissions = new Set();
+  if (!c.team) return;
+  const { data } = await D.sb.from('board_captures').select('mission_id').eq('event_id', D.db.event.event_id).eq('team_id', c.team.team_id).is('canceled_at', null);
+  (data || []).forEach(r => r.mission_id && usedMissions.add(r.mission_id));
+}
 function render() {
   const c = D.context(), myTeam = c.team ? c.team.team_id : null;
   document.getElementById('me').innerHTML = c.team
-    ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span><div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · ${c.tm.grade}학년</div></div>`
-    : `<div class="who">${esc(c.member.name)} · 팀 배정 전</div>`;
-  const counts = D.db.teams.map(t => ({ t, n: D.db.chesspan.filter(x => x.owner_team_id === t.team_id).length })).sort((a, b) => b.n - a.n);
+    ? `<span class="avatar" style="background:${esc(c.team.color)}">${esc(c.team.icon)}</span><div><div class="who">${esc(c.member.name)}</div><div class="sub">${esc(c.team.name)} · 쓴 미션 ${usedMissions.size}개</div></div>`
+    : `<div class="who">${esc(c.member.name)} · 기숙사 배정 전</div>`;
+  const counts = D.db.teams.map(t => ({ t, n: D.db.cells.filter(x => x.owner_team_id === t.team_id).length })).sort((a, b) => b.n - a.n);
   document.getElementById('rank').innerHTML = counts.map((x, i) =>
-    `<div class="r ${i === 0 ? 'first' : ''}"><span class="avatar" style="background:${x.t.color}">${x.t.icon}</span>${i === 0 ? '👑 ' : ''}${esc(x.t.name)} <b>${x.n}</b>칸</div>`).join('');
-  document.getElementById('ranks').innerHTML = [8, 7, 6, 5, 4, 3, 2, 1].map(r => `<div>${r}</div>`).join('');
+    `<div class="r ${i === 0 && x.n ? 'first' : ''}"><span class="avatar" style="background:${esc(x.t.color)}">${esc(x.t.icon)}</span>${i === 0 && x.n ? '👑 ' : ''}${esc(x.t.name)} <b>${x.n}</b>칸</div>`).join('');
+  document.getElementById('ranks').innerHTML = Array.from({ length: ROWS }, (_, i) => `<div>${ROWS - i}</div>`).join('');
   document.getElementById('files').innerHTML = [...FILES].map(f => `<div>${f}</div>`).join('');
   let html = '';
-  for (let r = 8; r >= 1; r--) for (let f = 0; f < 8; f++) {
-    const coord = FILES[f] + r, cell = cellOf(coord), t = cell.owner_team_id ? D.team(cell.owner_team_id) : null;
+  for (let r = ROWS; r >= 1; r--) for (let f = 0; f < FILES.length; f++) {
+    const coord = FILES[f] + r, cell = cellOf(coord) || {}, t = cell.owner_team_id ? D.team(cell.owner_team_id) : null;
     const cls = ['cell', (f + r) % 2 ? 'light' : 'dark'];
     if (t) cls.push('owned');
     if (CENTER.includes(coord)) cls.push('center');
     if (myTeam && cell.owner_team_id !== myTeam && !cell.is_base && reachable(coord, myTeam)) cls.push('reach');
-    html += `<button class="${cls.join(' ')}" style="${t ? `background:${t.color}` : ''}" onclick="openCell('${coord}')" aria-label="${coord}">${t ? t.icon : ''}${cell.is_base ? '<span class="base">BASE</span>' : ''}<span class="lbl">${coord}</span></button>`;
+    html += `<button class="${cls.join(' ')}" style="${t ? `background:${esc(t.color)}` : ''}" onclick="openCell('${coord}')" aria-label="${coord}">${t ? esc(t.icon) : ''}${cell.is_base ? '<span class="base">BASE</span>' : ''}<span class="lbl">${coord}</span></button>`;
   }
   document.getElementById('board').innerHTML = html;
-  document.getElementById('legend').innerHTML = D.db.teams.map(t => `<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join('')
+  document.getElementById('legend').innerHTML = D.db.teams.map(t => `<span><i style="background:${esc(t.color)}"></i>${esc(t.name)}</span>`).join('')
     + '<span><i style="outline:2px dashed #ca8a04;outline-offset:-2px"></i>전진 가능</span><span>★ 중앙 결전지</span>';
-  const q = D.db.quests.find(x => x.type === 'main' && x.month === 1);
+  const q = D.db.missions.find(x => x.type === 'main' && x.code === 'main-01') || D.db.missions.find(x => x.type === 'main');
   document.getElementById('quest').innerHTML = q ? `<b style="color:var(--ink);font-size:15px">${esc(q.title)}</b><br>${esc(q.description || '')}` : '등록된 메인 미션이 없어요';
   const reward = q && q.reward_item_id ? D.item(q.reward_item_id) : null;
-  document.getElementById('reward').textContent = reward ? `🏆 보상: ${reward.name}` : '';
-  const logs = D.db.chesspan.filter(x => x.captured_at).sort((a, b) => b.captured_at.localeCompare(a.captured_at)).slice(0, 12);
-  document.getElementById('log').innerHTML = logs.length ? logs.map(x => { const t = D.team(x.owner_team_id);
-    return `<div class="row"><div class="main"><div class="title">${t ? t.icon + ' ' + esc(t.name) : '—'} · ${x.coord}${CENTER.includes(x.coord) ? ' ★' : ''}</div></div><div class="right">${HW.fmtTime(x.captured_at)}</div></div>`; }).join('')
+  document.getElementById('reward').textContent = reward ? `🏆 보상: ${reward.name}` : (q && q.reward_kind === 'coupon' ? `🏆 보상: 버터맥주 ${q.reward_value}잔` : '');
+  const logs = D.db.captures.slice(0, 15);
+  document.getElementById('log').innerHTML = logs.length ? logs.map(x => { const t = D.team(x.team_id), m = D.mission(x.mission_id), prev = x.prev_team_id ? D.team(x.prev_team_id) : null;
+    return `<div class="row"><div class="main"><div class="title">${t ? esc(t.icon) + ' ' + esc(t.name) : '—'} · ${esc(x.coord)}${CENTER.includes(esc(x.coord)) ? ' ★' : ''}${prev ? ` <span class="tag bad">${esc(prev.icon)} 탈환</span>` : ''}</div>
+      <div class="meta">${x.member_id ? esc(D.member(x.member_id).name) + ' · ' : ''}${m ? esc(m.code + '. ' + m.title) : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div><div class="right">${HW.fmtTime(x.created_at)}</div></div>`; }).join('')
     : '<div class="empty">아직 점령 기록이 없어요</div>';
+}
+function missionOptions(cell) {
+  const fixed = cell.mission_id ? D.mission(cell.mission_id) : null;
+  const pool = fixed ? [fixed] : D.db.missions.filter(m => m.type === 'board' && m.is_active);
+  return pool.map(m => `<option value="${m.mission_id}" ${usedMissions.has(m.mission_id) ? 'disabled' : ''}>${esc(m.code)}. ${esc(m.title)}${m.scope === 'team' ? ' (기숙사 팀)' : ''}${usedMissions.has(m.mission_id) ? ' · 사용함' : ''}</option>`).join('');
 }
 function openCell(coord) {
   const c = D.context(), myTeam = c.team ? c.team.team_id : null;
   const cell = cellOf(coord), owner = cell.owner_team_id ? D.team(cell.owner_team_id) : null;
   const canReach = myTeam && reachable(coord, myTeam);
-  const fixed = cell.quest_id ? D.db.quests.find(q => q.quest_id === cell.quest_id) : null;
-  const box = (k, m, extra = '') => `<div class="mission"><div class="k">${k}</div><div class="t">${esc(m[0])}</div><div class="d">${esc(m[1])}${extra}</div></div>`;
   let state, body = '', actions = '';
-  if (owner && owner.team_id === myTeam) { state = cell.is_base ? '우리 팀 본진' : '우리 팀 영토'; body = '<p class="note">이미 우리 팀이 지키는 칸이에요. 맞닿은 칸으로 전진해 보세요.</p>'; }
-  else if (cell.is_base) { state = `${owner.name} 본진`; body = '<p class="note">본진은 공격할 수 없어요.</p>'; }
-  else if (!canReach) { state = owner ? `${owner.name} 영토` : '빈칸'; body = '<p class="note">우리 팀 영토와 맞닿은 칸이 아니라 아직 갈 수 없어요.</p>'; }
-  else if (!owner) {
-    state = '개척할 수 있는 빈칸';
-    body = box('🎲 개척 미션' + (fixed ? ' (지정)' : ''), fixed ? [fixed.title, fixed.description || ''] : pick(EXPLORE));
-    actions = (fixed ? '' : `<button class="btn" onclick="openCell('${coord}')">🎲 다시 뽑기</button>`) + `<button class="btn btn-primary" onclick="capture('${coord}')">🚩 인증 완료 · 점령</button>`;
-  } else {
-    state = `${owner.name} 영토 · 공방전`;
-    body = box('⚔️ 공격 미션 (우리 팀)', pick(ATTACK)) + box(`🛡️ 방어 미션 (${esc(owner.name)})`, pick(DEFENSE), ' · 12시간 안에 인증하면 방어 성공');
-    actions = `<button class="btn" onclick="openCell('${coord}')">🎲 다시 뽑기</button><button class="btn btn-primary" style="background:var(--bad);border-color:var(--bad)" onclick="capture('${coord}')">💥 방어 실패 · 탈환</button>`;
+  if (owner && owner.team_id === myTeam) { state = cell.is_base ? '우리 기숙사 본진' : '우리 기숙사 영토'; body = '<p class="note">이미 우리 기숙사가 지키는 칸이에요. 맞닿은 칸으로 전진해 보세요.</p>'; }
+  else if (cell.is_base) { state = `${owner.name} 본진`; body = '<p class="note">본진은 점령할 수 없어요.</p>'; }
+  else if (!canReach) { state = owner ? `${owner.name} 영토` : '빈칸'; body = '<p class="note">우리 기숙사 영토와 맞닿은 칸이 아니라 아직 갈 수 없어요.</p>'; }
+  else {
+    state = owner ? `${owner.name} 영토 · 탈환 가능` : '개척할 수 있는 빈칸';
+    body = `<div class="field"><label for="cMission">끝낸 완독 미션</label><select id="cMission">${missionOptions(cell)}</select><div class="note" id="cDesc" style="margin-top:6px"></div></div>
+      <div class="field"><label for="cNote">책 제목 · 인증 메모</label><input id="cNote" maxlength="200" placeholder="예: 《백년의 고독》"></div>`;
+    actions = `<button class="btn btn-primary" ${owner ? 'style="background:var(--bad);border-color:var(--bad)"' : ''} onclick="capture('${coord}', this)">${owner ? '💥 탈환' : '🚩 인증 완료 · 점령'}</button>`;
   }
   document.getElementById('cellBody').innerHTML = `
-    <div class="m-head"><div class="m-coord" style="background:${owner ? owner.color : '#78716c'}">${coord}</div>
-      <div><h3 class="modal-title" style="margin:0">${owner ? owner.icon + ' ' : ''}${esc(state)}</h3>
+    <div class="m-head"><div class="m-coord" style="background:${owner ? esc(owner.color) : '#78716c'}">${coord}</div>
+      <div><h3 class="modal-title" style="margin:0">${owner ? esc(owner.icon) + ' ' : ''}${esc(state)}</h3>
       <div class="note">${CENTER.includes(coord) ? '★ 중앙 결전지 · ' : ''}${cell.captured_at ? '점령 ' + HW.fmtTime(cell.captured_at) : '기록 없음'}</div></div></div>
     ${body}<div class="modal-actions"><button class="btn" data-close="cellModal">닫기</button>${actions}</div>`;
+  const sel = document.getElementById('cMission');
+  if (sel) {
+    const first = [...sel.options].find(o => !o.disabled); if (first) sel.value = first.value;
+    const sync = () => { const m = D.mission(+sel.value); document.getElementById('cDesc').textContent = m ? m.description || '' : ''; };
+    sel.onchange = sync; sync();
+  }
   HW.openModal('cellModal');
 }
-function capture(coord) {
-  const c = D.context();
-  D.captureCell(coord, c.team.team_id);
-  HW.closeModal('cellModal'); HW.toast(`${c.team.icon} ${coord} 점령 완료!`, 'ok'); render();
+async function capture(coord, btn) {
+  const c = D.context(), mid = +document.getElementById('cMission').value, note = document.getElementById('cNote').value.trim();
+  if (!mid) return HW.toast('미션을 골라주세요', 'err');
+  try { await HW.run(btn, () => D.captureCell(coord, mid, note), `${c.team.icon} ${coord} 점령 완료!`); HW.closeModal('cellModal'); } catch (_) {}
+  await D.refresh(); await loadUsed(); render();
 }
-window.addEventListener('storage', render);
-render();
+(async () => {
+  if (!(await D.start())) return;
+  const b = D.db.event.settings.board || {};
+  if (b.cols) FILES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.slice(0, b.cols);
+  if (b.rows) ROWS = b.rows;
+  if (b.center) CENTER = b.center;
+  await loadUsed(); render();
+})();
 </script>
 </body>
 </html>

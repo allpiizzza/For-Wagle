@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap">
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/theme.css">
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.js" integrity="sha384-qmDHVszK26iWDlfhGzXz71t2qRopa/FvIuOkCTJJT4QRkIZf9h+OiJZzco9XtgPX" crossorigin="anonymous"></script>
 <style>
   :root { --accent: #be185d; }
   .hero[data-img] { background-position: center 25%; }
@@ -45,22 +45,21 @@
     <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
     <span class="eyebrow">Weasleys & Honeydukes</span>
     <h1>🎪 위즐리 장난감 가게</h1>
-    <p class="lead">팀 버터맥주 쿠폰으로 교환하고, 산 물건은 우리 팀 금고로 바로 들어가요</p>
+    <p class="lead">기숙사 버터맥주 쿠폰으로 교환하고, 산 물건은 우리 기숙사 금고로 바로 들어가요</p>
   </header>
 
   <div class="bar">
     <div class="me" id="me"></div>
     <span class="tag open" id="open"></span>
     <span class="spacer"></span>
-    <a class="btn btn-sm" href="house.html">🗝️ 우리 팀 금고 <span id="bag"></span></a>
+    <a class="btn btn-sm" href="house.html">🗝️ 우리 기숙사 금고 <span id="bag"></span></a>
   </div>
 
   <section class="panel">
     <div class="chips scroll" id="cats" style="margin-bottom:16px"></div>
     <div id="grid"></div>
-    <div class="notice">🍯 가게는 <b>화·일요일</b>에만 열려요. 장난감은 다른 팀이 모르게 금고에 보관되고, 한 번 쓰면 사라져요.</div>
+    <div class="notice" id="notice"></div>
   </section>
-  <p class="mock-note">🧪 목업 데이터로 동작 중 · <label><input type="checkbox" id="devOpen"> 영업일 무시하고 열기</label></p>
 </div>
 
 <div class="hw-modal" id="buyModal">
@@ -69,51 +68,57 @@
     <h3 class="modal-title" id="buyTitle"></h3>
     <p class="modal-sub" id="buyDesc"></p>
     <div class="sum"><span>가격</span><b id="buyPrice"></b></div>
-    <div class="sum"><span>우리 팀 쿠폰</span><b id="buyHave"></b></div>
+    <div class="sum"><span>우리 기숙사 쿠폰</span><b id="buyHave"></b></div>
     <div class="sum" style="border:0"><span>교환 후</span><b id="buyAfter"></b></div>
     <div class="modal-actions"><button class="btn" data-close="buyModal">취소</button><button class="btn btn-primary" id="buyGo">🛍️ 교환하기</button></div>
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script src="js/config.js"></script>
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
 <script>
 const D = HWData, { esc } = HW;
 const DAY = ['일', '월', '화', '수', '목', '금', '토'];
 let cat = 'all', pickId = null;
-const isOpen = () => document.getElementById('devOpen').checked || D.SHOP_OPEN_DAYS.includes(new Date().getDay());
-function nextOpen() { for (let i = 1; i <= 7; i++) { const d = new Date(Date.now() + i * 864e5); if (D.SHOP_OPEN_DAYS.includes(d.getDay())) return `${d.getMonth() + 1}/${d.getDate()}(${DAY[d.getDay()]})`; } }
-const sold = id => D.db.teams_items.filter(x => x.item_id === id && x.source === 'purchase').length;
-
+const shopCfg = () => D.db.event.settings.shop || {};
+function nextOpen() {
+  const days = shopCfg().open_days || [], n = D.eventNow();
+  for (let i = 1; i <= 7; i++) { const d = new Date(n.getTime() + i * 864e5); if (days.includes(d.getDay())) return `${d.getMonth() + 1}/${d.getDate()}(${DAY[d.getDay()]})`; }
+  return '';
+}
 function render() {
-  const c = D.context();
+  const c = D.context(), open = D.shopOpenToday(), s = shopCfg();
   document.getElementById('me').innerHTML = c.team
-    ? `<span class="avatar" style="background:${c.team.color}">${c.team.icon}</span><div><div class="who">${esc(c.team.name)}</div><div class="sub">팀 공용 쿠폰</div></div><span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span>`
-    : `<div class="who">${esc(c.member.name)} · 팀 배정 전</div>`;
+    ? `<span class="avatar" style="background:${esc(c.team.color)}">${esc(c.team.icon)}</span><div><div class="who">${esc(c.team.name)}</div><div class="sub">기숙사 공용 쿠폰</div></div><span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span>`
+    : `<div class="who">${esc(c.member.name)} · 기숙사 배정 전</div>`;
   const o = document.getElementById('open');
-  o.className = 'tag open ' + (isOpen() ? 'ok' : 'bad');
-  o.textContent = isOpen() ? '🟢 영업 중' : `🔒 휴무 · 다음 오픈 ${nextOpen()}`;
-  document.getElementById('bag').textContent = c.team ? `(${D.teamItems(c.team.team_id, c.team.team_id).length})` : '';
+  o.className = 'tag open ' + (open ? 'ok' : 'bad');
+  o.textContent = open ? (s.force_open ? '🟢 특별 영업 중' : '🟢 영업 중') : `🔒 휴무 · 다음 오픈 ${nextOpen()}`;
+  document.getElementById('bag').textContent = c.team ? `(${D.teamItems(c.team.team_id).length})` : '';
+  const lowNote = s.low_seq_max ? ` ${s.low_seq_max}학년 이하는 부모님 서명이 필요해서 <b>한 달에 ${s.low_seq_monthly_limit || 1}번</b>만 살 수 있어요.` : '';
+  document.getElementById('notice').innerHTML = `🍯 가게는 <b>${(s.open_days || []).map(d => DAY[d]).join('·') || '매일'}요일</b>에 열려요 (사담날). 장난감은 다른 기숙사가 모르게 금고에 보관되고, 한 번 쓰면 사라져요.${lowNote}`;
 
-  const toys = D.db.items.filter(i => i.kind === 'toy');
+  const toys = D.db.items.filter(i => i.kind === 'consumable');
   const cats = [...new Set(toys.map(i => i.category))];
   document.getElementById('cats').innerHTML = ['all', ...cats].map(k => `<button class="chip ${k === cat ? 'on' : ''}" data-cat="${esc(k)}">${k === 'all' ? '전체' : esc(k)}</button>`).join('');
-  // 분류별로 끊지 않고 한 그리드에 모두 붙여서 (분류 순서는 유지, 분류는 카드 안 작은 글씨로)
   const list = cats.filter(k => cat === 'all' || k === cat).flatMap(k => toys.filter(i => i.category === k));
+  const now = Date.now();
   document.getElementById('grid').innerHTML = '<div class="items">' + list.map(it => {
-      const ready = it.on_sale && it.price != null, out = it.stock_limit && sold(it.item_id) >= it.stock_limit;
-      const [tc, tt] = !ready ? ['', '준비중'] : out ? ['bad', '품절'] : it.stock_limit ? ['gold', `한정 ${it.stock_limit}개`] : ['', ''];
-      const can = ready && !out && isOpen() && c.team;
-      return `<div class="item ${!ready || out ? 'off' : ''}">
-        <div class="media" style="${it.image_url ? `background-image:url('${it.image_url}')` : ''}">${it.image_url ? '' : '🎁'}${tt ? `<span class="tag ${tc}">${tt}</span>` : ''}</div>
-        <div class="body"><div class="cat">${esc(it.category)}</div><div class="nm">${esc(it.name)}</div><div class="en">${esc(it.name_en || '')}</div><div class="ds">${esc(it.description || '')}</div>
+      const inWindow = (!it.sale_from || new Date(it.sale_from) <= now) && (!it.sale_to || new Date(it.sale_to) >= now);
+      const ready = it.on_sale && it.price != null && inWindow;
+      const [tc, tt] = !ready ? ['', '준비중'] : it.stock_limit ? ['gold', `한정 ${it.stock_limit}개`] : it.effect_type === 'attack' ? ['bad', '방해'] : it.effect_type === 'defense' ? ['', '방어'] : ['', ''];
+      const can = ready && open && c.team;
+      return `<div class="item ${!ready ? 'off' : ''}">
+        <div class="media" style="${it.image_url ? `background-image:url('${esc(it.image_url)}')` : ''}">${it.image_url ? '' : '🎁'}${tt ? `<span class="tag ${tc}">${tt}</span>` : ''}</div>
+        <div class="body"><div class="cat">${esc(it.category || '')}</div><div class="nm">${esc(it.name)}</div><div class="en">${esc(it.name_en || '')}</div><div class="ds">${esc(it.description || '')}</div>
           <div class="ft"><span class="price">🍺 ${it.price ?? '-'}</span>
-            <button class="btn btn-sm ${can ? 'btn-primary' : ''}" ${can ? '' : 'disabled'} onclick="askBuy(${it.item_id})">${!ready ? '준비중' : out ? '품절' : isOpen() ? '교환하기' : '휴무'}</button></div></div>
+            <button class="btn btn-sm ${can ? 'btn-primary' : ''}" ${can ? '' : 'disabled'} onclick="askBuy(${it.item_id})">${!ready ? '준비중' : open ? '교환하기' : '휴무'}</button></div></div>
       </div>`;
     }).join('') + '</div>';
 }
 document.getElementById('cats').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { cat = b.dataset.cat; render(); } });
-document.getElementById('devOpen').addEventListener('change', render);
 function askBuy(id) {
   const c = D.context(), it = D.item(id), have = D.coupons(c.team.team_id), after = have - it.price;
   pickId = id;
@@ -125,15 +130,15 @@ function askBuy(id) {
   document.getElementById('buyGo').disabled = after < 0;
   HW.openModal('buyModal');
 }
-document.getElementById('buyGo').onclick = () => {
+document.getElementById('buyGo').onclick = async e => {
   try {
-    D.buyItem(pickId); HW.closeModal('buyModal'); HW.toast('✨ 교환 완료! 팀 금고로 배달됐어요', 'ok');
+    await HW.run(e.currentTarget, () => D.buyItem(pickId), '✨ 교환 완료! 기숙사 금고로 배달됐어요');
+    HW.closeModal('buyModal');
     if (window.confetti) confetti({ particleCount: 90, spread: 70, origin: { y: .7 } });
-  } catch (e) { HW.toast(e.message, 'err'); }
-  render();
+  } catch (_) { /* 토스트로 안내됨 */ }
+  await D.refresh(); render();
 };
-window.addEventListener('storage', render);
-render();
+(async () => { if (await D.start()) render(); })();
 </script>
 </body>
 </html>
