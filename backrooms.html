@@ -374,7 +374,7 @@
 - 분류, 장르, 작가, 소장을 모르면 "" 로 비워줘.
 - 여러 권이나 여러 화로 된 시리즈는 권수·화수를 빼고 한 번만 적어줘.`;
 
-    let books = [], accounts = [], current = null, editing = null;
+    let books = [], accounts = [], current = null, editing = null, myLike = null;
 
     // ===== 입장 =====
     function showGate(text = '') {
@@ -526,12 +526,24 @@
         $('likeName').value = remember.get('name');
         $('likeComment').value = '';
         $('likes').innerHTML = '';
+        myLike = null;
+        syncLike();
         say($('bookMessage'), '');
         $('bookDialog').showModal();
-        await loadLikes(true).catch(err => say($('bookMessage'), err.message));
+        await loadLikes().catch(err => say($('bookMessage'), err.message));
     }
 
-    async function loadLikes(prefill = false) {
+    // 내 한마디는 이 브라우저에서 추천할 때 쓴 이름이 적혀 있을 때만 불러온다
+    function syncLike() {
+        const mine = !!myLike && $('likeName').value.trim() === myLike.name;
+        const box = $('likeComment');
+        if (mine && !box.value) box.value = myLike.comment;
+        if (!mine && myLike && box.value === myLike.comment) box.value = '';
+        $('likeBtn').textContent = mine ? '한마디 수정하기' : '👍 추천하기';
+    }
+    $('likeName').addEventListener('input', syncLike);
+
+    async function loadLikes() {
         const book = current;
         const likes = await api('likes_list', { p_book_id: book.id });
         if (current !== book) return;   // 그 사이 다른 책을 열었음
@@ -540,9 +552,8 @@
             <div class="who"><div>${esc(l.name)}<span>${new Date(l.created_at).toLocaleDateString('ko-KR')}</span></div>
             ${l.name === me ? `<button type="button" class="btn small" data-unlike="${l.id}">추천 취소</button>` : ''}</div>
             ${l.comment ? `<p>${esc(l.comment)}</p>` : ''}</li>`).join('');
-        const mine = likes.find(l => l.name === me);
-        if (prefill && mine && !$('likeComment').value) $('likeComment').value = mine.comment;
-        $('likeBtn').textContent = mine ? '한마디 수정하기' : '👍 추천하기';
+        myLike = likes.find(l => l.name === me) ?? null;
+        syncLike();
         book.likes = likes.length;
         render();
     }
@@ -552,6 +563,9 @@
         run($('likeBtn'), $('bookMessage'), async () => {
             const name = $('likeName').value.trim();
             if (!name) throw new Error('이름을 입력해 주세요.');
+            // 처음 쓰는 이름인데 이미 추천이 있으면, 이름이 같은 다른 사람의 한마디를 덮어쓸 수 있다
+            if (name !== remember.get('name') && (await api('likes_list', { p_book_id: current.id })).some(l => l.name === name) &&
+                !confirm(`"${name}" 이름으로 남긴 추천이 이미 있습니다.\n본인이면 확인을 눌러 한마디를 바꾸고, 아니면 취소하고 다른 이름을 적어 주세요.`)) return;
             await api('like_save', { p_book_id: current.id, p_name: name, p_comment: $('likeComment').value });
             remember.set('name', name);
             await loadLikes();
