@@ -7,56 +7,127 @@
     <title>Backrooms</title>
     <link rel="stylesheet" href="backrooms/common.css">
     <style>
-        #gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        #gate form { width: 100%; max-width: 350px; }
-        #gate h1 { margin-bottom: 24px; }
+        /* ===== 책장 ===== */
+        .shelf {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            min-height: 268px;
+            padding-top: 16px;                       /* 책을 뽑아 올릴 자리 */
+            padding-left: max(24px, calc((100vw - 1120px) / 2 + 24px));
+            padding-right: 24px;
+            border-bottom: 12px solid var(--plank);
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
+        }
+        .shelf::-webkit-scrollbar { display: none; }
+        .spine {
+            position: relative;
+            flex: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 0 12px;
+            border: 0;
+            border-radius: 3px 3px 0 0;
+            box-shadow: inset 4px 0 0 rgba(255, 255, 255, 0.16), inset -4px 0 0 rgba(0, 0, 0, 0.12);
+            cursor: pointer;
+            transition: transform 0.16s ease-out;
+        }
+        .spine:hover { transform: translateY(-12px); }
+        .spine b { writing-mode: vertical-rl; font: 600 16px/1.25 var(--display); letter-spacing: 0.01em; white-space: pre; text-align: left; }
+        .spine.alt b { font: 400 18px/1.2 'Do Hyeon', sans-serif; }
+        .spine i { font-style: normal; font-size: 12px; font-weight: 700; line-height: 22px; min-width: 22px; padding: 0 4px; border-radius: 11px; background: #fff; color: var(--ink); }
+        .shelf.arrive .spine { animation: stand 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; animation-delay: calc(var(--n) * 22ms); }
+        @keyframes stand { from { transform: translateY(105%); } }
+        @media (prefers-reduced-motion: reduce) {
+            .spine { transition: none; }
+            .shelf.arrive .spine { animation: none; }
+        }
+
+        /* ===== 입장 ===== */
+        #gate { min-height: 100vh; }
+        #gate .shelf { min-height: 38vh; padding-left: 24px; justify-content: center; overflow: hidden; }
+        #gate .spine { cursor: default; }
+        #gate .spine:hover { transform: none; }
+        #gate form { max-width: 380px; margin: 0 auto; padding: 36px 24px; }
+        #gate h1 { margin-bottom: 22px; font-size: 2.4rem; }
+        #gate input { border-color: #fff; color: var(--ink); }
         #gate .btn { width: 100%; margin-top: 10px; }
+        #gate .message { color: #ffd9d2; }
 
-        .filters { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-        .count { margin: 0 0 8px; font-size: 0.9rem; font-weight: 600; }
-        .title-btn { min-height: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer; }
-        .title-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+        /* ===== 찾기 ===== */
+        .filters { display: grid; grid-template-columns: 2.2fr repeat(4, 1fr); gap: 8px; }
+        .count { margin: 22px 0 6px; font-size: 1rem; font-weight: 700; }
+
+        /* ===== 목록 ===== */
+        .mark { display: inline-block; width: 8px; height: 22px; margin-right: 10px; border-radius: 2px; vertical-align: -5px; box-shadow: inset 0 0 0 1px rgba(20, 35, 30, 0.18); }
+        .title-btn { padding: 4px 0; border: 0; background: none; color: inherit; font-size: 1.08rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
+        .title-btn:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
         td.nowrap { white-space: nowrap; }
-        .like-btn { min-width: 64px; font-variant-numeric: tabular-nums; }
+        .c-like { width: 1%; }
+        .like-btn { min-width: 74px; border-radius: 19px; font-variant-numeric: tabular-nums; }
+        .like-btn.none { background: none; border-color: var(--line); color: var(--soft); }
 
-        .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
-        .tabs button { min-height: 44px; border: 0; background: transparent; color: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
-        .tabs button[aria-selected="true"] { background: var(--ink); color: #fff6c4; }
-        .tabs button:focus-visible { outline-offset: -4px; outline-color: var(--wall); }
-        ol.steps { margin: 14px 0 0; padding-left: 1.3em; line-height: 1.6; font-size: 0.95rem; }
-        #promptText { margin-top: 10px; font-size: 0.85rem; background: var(--paper-2); }
-
-        .preview { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-        .preview li { display: grid; grid-template-columns: 2fr 1.2fr 1fr 44px; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-        .preview input { padding: 8px; }
+        /* ===== 책 추가 ===== */
+        .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 18px; padding: 4px; border-radius: 10px; background: var(--tint); }
+        .tabs button { min-height: 42px; border: 0; border-radius: 7px; background: none; color: var(--soft); font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .tabs button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20, 35, 30, 0.22); }
+        ol.steps { margin: 18px 0 0; padding-left: 1.3em; line-height: 1.7; }
+        ol.steps li::marker { font-weight: 700; color: var(--wall); }
+        #promptText { margin-top: 12px; border-color: transparent; background: var(--tint); font-size: 0.9rem; }
+        .preview { margin: 14px 0 0; padding: 0; list-style: none; }
+        .preview li { display: grid; grid-template-columns: 2fr 1.2fr 1fr 44px; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+        .preview input { padding: 8px 10px; }
         .preview .btn { padding: 0; }
 
-        .book-meta { margin: 4px 0 0; color: var(--soft); font-size: 0.95rem; }
-        .likes { margin: 18px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-        .likes li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-        .likes .who { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: 0.9rem; font-weight: 700; }
-        .likes .who span { color: var(--soft); font-weight: 400; margin-left: 6px; }
-        .likes p { margin: 2px 0 0; white-space: pre-wrap; }
+        /* ===== 책 상세: 머리가 그 책의 표지 ===== */
+        #bookDialog { padding: 0; }
+        .cover { padding: 22px 26px 26px; }
+        .cover .dialog-head { min-height: 64px; }
+        .cover h2 { font-size: 1.7rem; }
+        .cover p { margin: 6px 0 0; font-weight: 500; }
+        .cover .btn { flex: none; background: rgba(255, 255, 255, 0.9); color: var(--ink); }
+        .cover :focus-visible { outline-color: currentColor; }
+        .book-body { padding: 4px 26px 26px; }
+        .facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 18px 0 0; }
+        .facts dt { font-size: 0.85rem; color: var(--soft); }
+        .facts dd { margin: 2px 0 0; font-weight: 600; }
+        .likes { margin: 8px 0 0; padding: 0; list-style: none; }
+        .likes li { padding: 14px 0; border-top: 1px solid var(--line); }
+        .likes .who { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-weight: 700; }
+        .likes .who span { color: var(--soft); font-size: 0.85rem; font-weight: 400; margin-left: 8px; }
+        .likes p { margin: 4px 0 0; white-space: pre-wrap; }
+        .book-tools { padding-top: 14px; border-top: 1px solid var(--line); margin-top: 4px; }
 
         @media (max-width: 700px) {
+            .shelf { min-height: 236px; padding-left: 16px; padding-right: 16px; }
+            #leaveBtn { padding: 0 12px; }
+            .topbar nav { width: 100%; }
+            .topbar nav .primary { flex: 1; }
             .filters { grid-template-columns: 1fr 1fr; }
             .filters .search { grid-column: 1 / -1; }
-            #bookRows tr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 12px 14px; }
+            #bookRows tr { display: grid; grid-template-columns: auto auto auto 1fr auto; align-items: center; column-gap: 12px; padding: 14px 0; }
             #bookRows td { padding: 0; }
-            #bookRows .c-title, #bookRows .c-author, #bookRows .c-meta { grid-column: 1; }
-            #bookRows .c-like { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
-            #bookRows .c-title, #bookRows .c-author { order: -1; }
-            #bookRows .c-meta { font-size: 0.85rem; color: var(--soft); white-space: normal; }
-            #bookRows .c-meta::before { content: attr(data-label) " "; }
             #bookRows td:empty { display: none; }
+            #bookRows .c-title { order: -2; grid-column: 1 / 5; }
+            #bookRows .c-author { order: -1; grid-column: 1 / 5; margin-bottom: 6px; }
+            #bookRows .c-meta { font-size: 0.9rem; color: var(--soft); }
+            #bookRows .c-like { grid-column: 5; grid-row: 1 / span 3; }
+            .mark { height: 14px; margin-right: 6px; vertical-align: -2px; }
             .preview li { grid-template-columns: 1fr 1fr 44px; }
             .preview li input:first-child { grid-column: 1 / -1; }
+            .cover { padding: 18px 16px 22px; }
+            .book-body { padding: 4px 16px 20px; }
         }
     </style>
 </head>
 <body>
 
-<main id="gate" hidden>
+<main id="gate" class="wall" hidden>
+    <div class="shelf" id="gateShelf" aria-hidden="true"></div>
     <form id="gateForm">
         <h1>Backrooms</h1>
         <label for="password">비밀번호</label>
@@ -66,16 +137,21 @@
     </form>
 </main>
 
-<main id="room" class="page" hidden>
-    <header class="topbar">
-        <h1>Backrooms</h1>
-        <nav>
-            <button class="btn primary" id="addBtn">책 추가</button>
-            <a class="btn" href="backrooms/accounts.html">계정 관리</a>
-            <button class="btn" id="leaveBtn">나가기</button>
-        </nav>
+<main id="room" hidden>
+    <header class="wall">
+        <div class="inner topbar">
+            <h1>Backrooms</h1>
+            <nav>
+                <button class="btn primary" id="addBtn">책 추가</button>
+                <a class="btn" href="backrooms/accounts.html">계정 관리</a>
+                <button class="btn" id="leaveBtn">나가기</button>
+            </nav>
+        </div>
+        <!-- 아래 목록과 같은 책을 꽂아 보여주는 장식. 키보드·화면 낭독은 목록을 쓴다 -->
+        <div class="shelf" id="shelf" aria-hidden="true"></div>
     </header>
 
+    <div class="inner content">
     <div class="filters">
         <input type="search" id="search" class="search" placeholder="책 제목, 작가 검색" aria-label="책 제목, 작가 검색">
         <select id="fCategory" aria-label="분류"></select>
@@ -89,12 +165,13 @@
     </div>
     <p class="count" id="count" role="status"></p>
 
-    <div class="sheet">
+    <div>
         <table id="bookTable">
             <thead><tr><th>분류</th><th>책 제목</th><th>작가</th><th>플랫폼</th><th>소유자</th><th>추천</th></tr></thead>
             <tbody id="bookRows"></tbody>
         </table>
         <p class="empty" id="empty" hidden></p>
+    </div>
     </div>
 </main>
 
@@ -163,11 +240,15 @@
 
 <!-- 책 상세 + 추천 -->
 <dialog id="bookDialog" aria-labelledby="bookTitle">
-    <div class="dialog-head">
-        <h2 id="bookTitle"></h2>
-        <button type="button" class="btn small" data-close>닫기</button>
+    <div class="cover" id="cover">
+        <div class="dialog-head">
+            <h2 id="bookTitle"></h2>
+            <button type="button" class="btn small" data-close>닫기</button>
+        </div>
+        <p id="bookAuthor"></p>
     </div>
-    <p class="book-meta" id="bookMeta"></p>
+    <div class="book-body">
+    <dl class="facts" id="bookFacts"></dl>
 
     <form id="likeForm">
         <div class="field"><label for="likeName">내 이름</label><input id="likeName" maxlength="20" required autocomplete="off"></div>
@@ -177,9 +258,10 @@
     </form>
 
     <ul class="likes" id="likes"></ul>
-    <div class="actions">
+    <div class="actions book-tools">
         <button type="button" class="btn small" id="editBook">책 정보 수정</button>
         <button type="button" class="btn small danger" id="deleteBook">책 삭제</button>
+    </div>
     </div>
 </dialog>
 
@@ -187,6 +269,47 @@
 <script src="backrooms/parse.js"></script>
 <script>
     const CATEGORIES = ['소설', '시/에세이', '인문', '사회', '역사', '경제/경영', '자기계발', '과학', 'IT', '예술', '만화', '기타'];
+    // 분류별 책등 색 [바탕, 글자]
+    const CLOTH = {
+        '소설': ['#c93f1b', '#fff'], '시/에세이': ['#f4b6c2', '#14231e'], '인문': ['#f3c74f', '#14231e'],
+        '사회': ['#2f4b8f', '#fff'], '역사': ['#84482a', '#fff'], '경제/경영': ['#f5f3ea', '#14231e'],
+        '자기계발': ['#8cc7e8', '#14231e'], '과학': ['#3b2e5a', '#fff'], 'IT': ['#bcdb6e', '#14231e'],
+        '예술': ['#b8305f', '#fff'], '만화': ['#ff9f45', '#14231e'], '기타': ['#c4cfca', '#14231e']
+    };
+    function cloth(category) {
+        if (!category) return CLOTH['기타'];
+        if (CLOTH[category]) return CLOTH[category];
+        const sum = [...category].reduce((n, c) => n + c.codePointAt(0), 0);   // 직접 적은 분류도 늘 같은 색
+        return Object.values(CLOTH)[sum % 11];
+    }
+
+    // 책등 하나. 높이·글꼴은 책 번호로 정해서 볼 때마다 같다
+    const SHELF_MAX = 60;
+    function spine(book, n) {
+        const [bg, fg] = cloth(book.category);
+        const height = 178 + (book.id * 37 % 6) * 11;
+        const alt = book.id % 3 === 0;
+        const room = (height - 60) / (alt ? 17 : 20);                      // 세로로 들어가는 한글 글자 수
+        const size = t => [...t].reduce((n, c) => n + (c < '\u2e80' ? 0.5 : 1), 0);
+        const fit = t => { let r = ''; for (const c of t) { if (size(r + c) > room) return r; r += c; } return r; };
+        const name = book.title.split(/\s*[:：(\[]/)[0] || book.title;     // 부제는 뺀다
+        const lines = [fit(name)];
+        if (lines[0] !== name) {
+            const space = lines[0].lastIndexOf(' ');
+            if (space > 0) lines[0] = lines[0].slice(0, space);            // 되도록 띄어쓰기에서 줄을 바꾼다
+            const rest = name.slice(lines[0].length).trim();
+            lines.push(fit(rest) === rest ? rest : fit(rest).slice(0, -1).trim() + '…');
+        }
+        const width = lines.length > 1 ? 60 : 38 + (book.id * 13 % 3) * 5;
+        return `<button type="button" tabindex="-1" class="spine${alt ? ' alt' : ''}" data-book="${book.id}" title="${esc(book.title)}"
+            style="--n:${n};height:${height}px;width:${width}px;background:${bg};color:${fg}"><b>${lines.map(esc).join('\n')}</b>${book.likes ? `<i>${book.likes}</i>` : ''}</button>`;
+    }
+    // 입장 화면: 제목 없는 책장
+    $('gateShelf').innerHTML = Array.from({ length: 34 }, (_, i) => {
+        const [bg] = Object.values(CLOTH)[i * 7 % 12];
+        return `<span class="spine" style="height:${150 + (i * 37 % 6) * 14}px;width:${30 + (i * 13 % 4) * 7}px;background:${bg}"></span>`;
+    }).join('');
+
     $('promptText').value = `첨부한 캡처는 내 전자책 목록이야. 캡처에 보이는 책을 빠짐없이 아래 JSON 형식으로 정리해줘.
 
 [
@@ -200,13 +323,14 @@
 - 작가를 모르면 "" 로 비워줘.
 - 같은 책은 한 번만 적어줘.`;
 
-    let books = [], accounts = [], current = null, editing = null;
+    let books = [], accounts = [], current = null, editing = null, arrived = false;
 
     // ===== 입장 =====
     function showGate(text = '') {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
         books = []; accounts = [];
-        $('bookRows').innerHTML = '';
+        $('bookRows').innerHTML = $('shelf').innerHTML = '';
+        arrived = false;
         $('room').hidden = true;
         $('gate').hidden = false;
         say($('gateMessage'), text);
@@ -279,13 +403,16 @@
         if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 
         $('bookRows').innerHTML = list.map(b => `<tr>
-            <td class="c-meta nowrap" data-label="분류">${esc(b.category)}</td>
+            <td class="c-meta nowrap">${b.category ? `<span class="mark" style="background:${cloth(b.category)[0]}"></span>${esc(b.category)}` : ''}</td>
             <td class="c-title"><button type="button" class="title-btn" data-book="${b.id}">${esc(b.title)}</button></td>
             <td class="c-author">${esc(b.author)}</td>
-            <td class="c-meta nowrap" data-label="플랫폼">${esc(b.platform)}</td>
-            <td class="c-meta nowrap" data-label="소유자">${esc(b.owner)}</td>
-            <td class="c-like"><button type="button" class="btn small like-btn" data-book="${b.id}" aria-label="${esc(b.title)} 추천 ${b.likes}개, 추천하기">👍 ${b.likes}</button></td>
+            <td class="c-meta nowrap">${esc(b.platform)}</td>
+            <td class="c-meta nowrap">${esc(b.owner)}</td>
+            <td class="c-like"><button type="button" class="btn small like-btn${b.likes ? '' : ' none'}" data-book="${b.id}" aria-label="${esc(b.title)} 추천 ${b.likes}개, 추천하기">👍 ${b.likes}</button></td>
         </tr>`).join('');
+        $('shelf').innerHTML = list.slice(0, SHELF_MAX).map(spine).join('');
+        $('shelf').classList.toggle('arrive', !arrived && list.length > 0);   // 들어왔을 때 한 번만 꽂힌다
+        arrived ||= list.length > 0;
         $('count').textContent = books.length === list.length ? `전체 ${books.length}권` : `전체 ${books.length}권 중 ${list.length}권`;
         $('bookTable').hidden = !list.length;
         $('empty').hidden = !!list.length;
@@ -293,7 +420,7 @@
     }
     $('search').addEventListener('input', render);
     ['fCategory', 'fPlatform', 'fOwner', 'sort'].forEach(id => $(id).addEventListener('change', render));
-    $('bookRows').addEventListener('click', e => {
+    for (const id of ['bookRows', 'shelf']) $(id).addEventListener('click', e => {
         const btn = e.target.closest('[data-book]');
         if (btn) openBook(books.find(b => b.id === +btn.dataset.book));
     });
@@ -302,7 +429,10 @@
     async function openBook(book) {
         current = book;
         $('bookTitle').textContent = book.title;
-        $('bookMeta').textContent = [book.author, book.category, `${book.platform} (${book.owner})`].filter(Boolean).join(' · ');
+        $('bookAuthor').textContent = book.author;
+        [$('cover').style.background, $('cover').style.color] = cloth(book.category);
+        $('bookFacts').innerHTML = [['분류', book.category], ['플랫폼', book.platform], ['소유자', book.owner]]
+            .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
         $('likeName').value = remember.get('name');
         $('likeComment').value = '';
         $('likes').innerHTML = '';

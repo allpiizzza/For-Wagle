@@ -8,31 +8,33 @@
     <link rel="stylesheet" href="common.css">
     <style>
         .secret { display: flex; align-items: center; gap: 6px; }
-        .secret code, .login { font-family: ui-monospace, Consolas, 'Pretendard', monospace; font-size: 0.95rem; }
-        .secret code { min-width: 5em; }
-        .notice { margin: 0 0 14px; font-size: 0.9rem; font-weight: 500; }
+        .secret code { min-width: 5em; font: inherit; }
+        .notice { max-width: 60ch; margin: 0; color: var(--soft); }
         td.end { text-align: right; }
         @media (max-width: 700px) {
-            tbody tr { display: block; padding: 14px; }
-            tbody td { display: grid; grid-template-columns: 76px 1fr; align-items: center; min-height: 32px; padding: 2px 0; }
-            tbody td::before { content: attr(data-label); font-size: 0.85rem; color: var(--soft); }
-            td.end { display: block; margin-top: 8px; text-align: left; }
+            tbody tr { display: block; padding: 16px 0; }
+            tbody td { display: grid; grid-template-columns: 84px 1fr; align-items: center; min-height: 34px; padding: 2px 0; }
+            tbody td::before { content: attr(data-label); font-size: 0.9rem; color: var(--soft); }
+            td.end { display: block; margin-top: 10px; text-align: left; }
+            td.end::before { content: none; }
         }
     </style>
 </head>
 <body>
 
-<main class="page">
-    <header class="topbar">
+<header class="wall">
+    <div class="inner topbar">
         <h1>계정 관리</h1>
         <nav>
             <button class="btn primary" id="addBtn">계정 추가</button>
             <a class="btn" href="../backrooms.html">책 목록</a>
         </nav>
-    </header>
+    </div>
+</header>
+<main class="inner content">
     <p class="notice">입장 비밀번호를 아는 사람은 모두 여기 있는 ID와 PW를 볼 수 있습니다. 다른 곳에서도 쓰는 PW는 올리지 마세요.</p>
     <p class="message" id="message" role="status"></p>
-    <div class="sheet">
+    <div>
         <table id="table" hidden>
             <thead><tr><th>소유자</th><th>플랫폼</th><th>ID</th><th>PW</th><th>2차인증</th><th>인증 방법</th><th></th></tr></thead>
             <tbody id="rows"></tbody>
@@ -88,7 +90,7 @@
         $('rows').innerHTML = accounts.map(a => `<tr data-id="${a.id}">
             <td data-label="소유자"><strong>${esc(a.owner)}</strong></td>
             <td data-label="플랫폼">${esc(a.platform)}</td>
-            <td data-label="ID" class="login">${a.login_id ? esc(a.login_id) : '-'}</td>
+            <td data-label="ID">${a.login_id ? esc(a.login_id) : '-'}</td>
             <td data-label="PW">${a.has_secret ? `<div class="secret"><code>••••••</code>
                 <button type="button" class="btn small" data-act="show">보기</button>
                 <button type="button" class="btn small" data-act="copy">복사</button></div>` : '-'}</td>
