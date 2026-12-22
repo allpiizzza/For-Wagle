@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Backrooms</title>
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; font-family: 'Pretendard', 'Noto Sans KR', sans-serif; }
+        [hidden] { display: none !important; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #3b3413;
+            background-color: #c9b458;
+            /* 형광등 빛 + 낡은 벽지 줄무늬 */
+            background-image:
+                radial-gradient(ellipse 70% 45% at 50% 0, rgba(255, 252, 214, 0.85), transparent),
+                repeating-linear-gradient(90deg, rgba(92, 78, 20, 0.10) 0 2px, transparent 2px 26px);
+        }
+        main { width: 100%; max-width: 360px; }
+        h1 { margin: 0 0 24px; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; }
+        label { display: block; margin-bottom: 8px; font-size: 0.9rem; font-weight: 600; }
+        input, button { width: 100%; height: 48px; border-radius: 4px; font-size: 1rem; }
+        input { padding: 0 14px; border: 1px solid #6d5f22; background: #fffbe3; color: inherit; }
+        button { margin-top: 10px; border: 0; background: #3b3413; color: #fff6c4; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: 0.6; cursor: default; }
+        input:focus-visible, button:focus-visible { outline: 3px solid #3b3413; outline-offset: 2px; }
+        .message { min-height: 1.5em; margin: 12px 0 0; font-size: 0.9rem; font-weight: 600; color: #7a1a10; }
+    </style>
+</head>
+<body>
+
+<main id="gate">
+    <h1>Backrooms</h1>
+    <form id="gateForm">
+        <label for="password">비밀번호</label>
+        <input type="password" id="password" autocomplete="current-password" required autofocus>
+        <button type="submit" id="enterBtn">입장</button>
+        <p class="message" id="message" role="alert"></p>
+    </form>
+</main>
+
+<!-- 입장 후 화면. 이 파일은 누구나 소스를 볼 수 있으니, 숨겨야 하는 내용은 여기 적지 말고 DB에서 받아올 것 -->
+<main id="room" hidden>
+    <h1 id="roomTitle" tabindex="-1">입장했습니다</h1>
+    <p>아직 준비 중인 공간입니다.</p>
+</main>
+
+<script>
+    // 테이블·함수 정의: backrooms/db/backrooms.sql
+    const SUPABASE_URL = 'https://skpmxrgewpdmlvckzekh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_1dV_gRdjg3NTWyBiD56t_A_BH-HESQ6';
+
+    const $ = id => document.getElementById(id);
+
+    // 비밀번호 비교는 DB 함수 안에서만 한다. 돌아오는 값은 true/false 뿐.
+    async function checkPassword(password) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/backrooms_check_password`, {
+            method: 'POST',
+            headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_password: password })
+        });
+        if (!res.ok) throw new Error(`비밀번호 확인 실패 (HTTP ${res.status})`);
+        return (await res.json()) === true;
+    }
+
+    $('gateForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        $('message').textContent = '';
+        $('enterBtn').disabled = true;
+        try {
+            if (await checkPassword($('password').value)) {
+                $('password').value = '';
+                $('gate').hidden = true;
+                $('room').hidden = false;
+                $('roomTitle').focus();
+            } else {
+                $('message').textContent = '비밀번호가 맞지 않습니다.';
+                $('password').select();
+            }
+        } catch (err) {
+            console.error(err);
+            $('message').textContent = '비밀번호를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+        } finally {
+            $('enterBtn').disabled = false;
+        }
+    });
+</script>
+</body>
+</html>
