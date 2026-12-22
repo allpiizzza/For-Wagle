@@ -135,7 +135,8 @@ input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0;
 .btn.danger:hover { background: #f7ddd2; }
 .btn.small { min-height: 38px; padding: 0 16px; font-size: 0.92rem; }
 .btn:disabled { opacity: 0.5; cursor: default; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+:is(input, select, textarea):focus-visible { border-color: var(--red); outline: 4px solid #f3b9a8; outline-offset: 0; }
 
 .message { min-height: 1.5em; margin: 12px 0 0; font-size: 0.95rem; font-weight: 600; color: var(--red-deep); }
 .message.ok { color: #56601a; }
