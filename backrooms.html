@@ -202,7 +202,7 @@
         </div>
 
         <div class="field">
-            <label for="account">소유자 · 플랫폼</label>
+            <label for="account" class="req">소유자 · 플랫폼</label>
             <select id="account"></select>
         </div>
 
@@ -234,7 +234,7 @@
         </div>
 
         <form id="onePanel" role="tabpanel" aria-labelledby="tabOne">
-            <div class="field"><label for="title">책 제목</label><input id="title" maxlength="200" required autocomplete="off"></div>
+            <div class="field"><label for="title" class="req">책 제목</label><input id="title" maxlength="200" required autocomplete="off"></div>
             <div class="row">
                 <div class="field"><label for="author">작가</label><input id="author" maxlength="100" autocomplete="off"></div>
                 <div class="field"><label for="category">분류</label><input id="category" maxlength="30" list="categories" autocomplete="off"></div>
@@ -259,8 +259,8 @@
     <dl class="facts" id="bookFacts"></dl>
 
     <form id="likeForm">
-        <div class="field"><label for="likeName">내 이름</label><input id="likeName" maxlength="20" required autocomplete="off"></div>
-        <div class="field"><label for="likeComment">한마디 (선택)</label><textarea id="likeComment" rows="2" maxlength="300"></textarea></div>
+        <div class="field"><label for="likeName" class="req">내 이름</label><input id="likeName" maxlength="20" required autocomplete="off"></div>
+        <div class="field"><label for="likeComment">한마디</label><textarea id="likeComment" rows="2" maxlength="300"></textarea></div>
         <div class="actions"><button type="submit" class="btn primary" id="likeBtn">👍 추천하기</button></div>
         <p class="message" id="bookMessage" role="status"></p>
     </form>

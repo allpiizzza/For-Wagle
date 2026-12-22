@@ -45,6 +45,7 @@ p { line-height: 1.6; }
 
 /* 입력·버튼 (글자 16px 이상: iOS 자동 확대 방지) */
 label { display: block; margin: 0 0 6px; font-size: 0.92rem; font-weight: 600; }
+.req::after { content: " *"; content: " *" / ""; color: #d9231c; font-weight: 700; }   /* 필수 항목 */
 input, select, textarea {
     width: 100%;
     min-height: 48px;

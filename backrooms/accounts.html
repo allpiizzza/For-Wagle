@@ -17,7 +17,13 @@
         tr:nth-child(4n+3) .owner i { background: var(--olive); }
         tr:nth-child(4n) .owner i { background: var(--butter); }
         .secret { display: flex; align-items: center; gap: 6px; }
-        .secret code { min-width: 4.5em; font: inherit; }
+        .secret code { min-width: 4em; font-family: inherit; font-size: 1rem; font-weight: 500; text-align: left; }
+        .secret [data-act="show"] { gap: 10px; min-height: 38px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+        .secret [data-act="show"] span { flex: none; color: var(--red-deep); }
+        .masked { position: relative; }
+        .masked input { padding-right: 76px; }
+        .masked button { position: absolute; top: 5px; right: 5px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: none; color: var(--red-deep); font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+        .masked button:hover { background: var(--cream); }
         .btn[data-act="show"], .btn[data-act="copy"] { background: var(--cream); }
         .btn[data-act="show"]:hover, .btn[data-act="copy"]:hover { background: var(--pink); }
         td.end { text-align: right; }
@@ -47,7 +53,7 @@
     <section class="intro">
         <div>
             <h1>계정 관리</h1>
-            <p>입장 비밀번호를 아는 사람은 모두 여기 있는 ID와 PW를 볼 수 있습니다. 다른 곳에서도 쓰는 PW는 올리지 마세요.</p>
+            <p>입장 비밀번호를 아는 사람은 모두 여기 있는 ID와 PW를 볼 수 있습니다.</p>
         </div>
         <button class="btn primary" id="addBtn">계정 추가</button>
     </section>
@@ -69,14 +75,15 @@
     </div>
     <form id="form" autocomplete="off">
         <div class="row">
-            <div class="field"><label for="owner">소유자</label><input id="owner" maxlength="30" required list="owners"></div>
-            <div class="field"><label for="platform">플랫폼명</label><input id="platform" maxlength="30" required list="platforms"></div>
+            <div class="field"><label for="owner" class="req">소유자</label><input id="owner" maxlength="30" required list="owners"></div>
+            <div class="field"><label for="platform" class="req">플랫폼명</label><input id="platform" maxlength="30" required list="platforms"></div>
         </div>
         <datalist id="owners"></datalist>
         <datalist id="platforms"></datalist>
         <div class="row">
-            <div class="field"><label for="loginId">ID (선택)</label><input id="loginId" maxlength="100" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
-            <div class="field"><label for="secret">PW (선택)</label><input id="secret" maxlength="200" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+            <div class="field"><label for="loginId">ID</label><input id="loginId" maxlength="100" autocapitalize="off" spellcheck="false" autocomplete="off"></div>
+            <div class="field"><label for="secret">PW</label>
+                <div class="masked"><input type="password" id="secret" maxlength="200" autocomplete="new-password"><button type="button" id="peekBtn" aria-controls="secret" aria-label="PW 보기">보기</button></div></div>
         </div>
         <div id="secretEdit">
             <p class="hint">PW 칸을 비워 두면 지금 저장된 PW가 유지됩니다.</p>
@@ -110,8 +117,8 @@
             <td data-label="소유자"><div class="owner"><i aria-hidden="true">${esc([...a.owner][0])}</i>${esc(a.owner)}</div></td>
             <td data-label="플랫폼">${esc(a.platform)}</td>
             <td data-label="ID">${a.login_id ? esc(a.login_id) : '-'}</td>
-            <td data-label="PW">${a.has_secret ? `<div class="secret"><code>••••••</code>
-                <button type="button" class="btn small" data-act="show">보기</button>
+            <td data-label="PW">${a.has_secret ? `<div class="secret">
+                <button type="button" class="btn small" data-act="show" aria-label="PW 보기"><code>••••••</code><span>보기</span></button>
                 <button type="button" class="btn small" data-act="copy">복사</button></div>` : '-'}</td>
             <td data-label="2차인증">${a.has_2fa ? '있음' : '없음'}</td>
             <td data-label="인증 방법">${a.twofa_method ? esc(a.twofa_method) : '-'}</td>
@@ -133,9 +140,11 @@
         run(btn, $('message'), async () => {
             const code = tr.querySelector('code');
             if (btn.dataset.act === 'show') {
-                const hide = btn.textContent === '숨기기';
+                const hide = btn.classList.contains('open');
                 code.textContent = hide ? '••••••' : await api('account_secret', { p_id: id });
-                btn.textContent = hide ? '보기' : '숨기기';
+                btn.classList.toggle('open', !hide);
+                btn.querySelector('span').textContent = hide ? '보기' : '숨기기';
+                if (hide) btn.setAttribute('aria-label', 'PW 보기'); else btn.removeAttribute('aria-label');
             } else if (await copyText(await api('account_secret', { p_id: id }))) {
                 say($('message'), 'PW를 복사했습니다.', true);
             } else {
@@ -144,7 +153,15 @@
         });
     });
 
+    function showSecret(on) {
+        $('secret').type = on ? 'text' : 'password';
+        $('peekBtn').textContent = on ? '숨기기' : '보기';
+        $('peekBtn').setAttribute('aria-label', on ? 'PW 숨기기' : 'PW 보기');
+    }
+    $('peekBtn').addEventListener('click', () => showSecret($('secret').type === 'password'));
+
     function openForm(a = null) {
+        showSecret(false);
         editing = a;
         $('dialogTitle').textContent = a ? '계정 수정' : '계정 추가';
         $('owner').value = a?.owner ?? '';
