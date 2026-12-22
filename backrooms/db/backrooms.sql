@@ -155,6 +155,9 @@ begin
     delete from brooms.login_failures where failed_at < now() - interval '1 day';
     delete from brooms.sessions where expires_at < now();
 
+    -- 같은 IP 의 시도는 한 번에 하나씩 처리한다 (동시에 여러 번 보내 횟수 제한을 넘기는 것 방지)
+    perform pg_advisory_xact_lock(hashtextextended('brooms.login:' || v_ip, 0));
+
     -- 10분 동안 같은 IP 10번, 전체 200번 틀리면 잠금
     if (select count(*) filter (where ip = v_ip) >= 10 or count(*) >= 200
           from brooms.login_failures
