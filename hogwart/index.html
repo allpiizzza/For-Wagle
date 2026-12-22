@@ -25,13 +25,22 @@
   .me-card .mission { position: relative; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.22); font-size: 14px; line-height: 1.55; }
   .me-card .mission b { display: block; font-size: 15px; margin-bottom: 2px; }
 
-  .teams4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
-  .teams4 .t { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px; }
-  .teams4 .t.mine { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  .teams4 .t .avatar { width: 36px; height: 36px; font-size: 18px; }
-  .teams4 .t .n { font-size: 13px; color: var(--ink-3); line-height: 1.3; }
-  .teams4 .t b { font-size: 18px; }
-  @media (max-width: 640px) { .teams4 { grid-template-columns: 1fr 1fr; } }
+  /* 기숙사 보석 기둥 */
+  .hourglasses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; padding: 18px 16px 16px; border-radius: 18px;
+    background: radial-gradient(ellipse at 50% 0%, rgba(233,189,82,.10), transparent 70%), var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .hg { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .hg canvas { width: 100%; max-width: 130px; aspect-ratio: 13 / 22; display: block; }
+  .hg .nm { font-size: 14px; font-weight: 800; color: var(--ink-2); line-height: 1.2; }
+  .hg .ct { font-size: 22px; font-weight: 900; line-height: 1; }
+  .hg .ct small { font-size: 12px; font-weight: 700; color: var(--ink-3); margin-left: 2px; }
+  .hg.mine .nm { color: var(--gold); }
+  .hg.mine .nm::after { content: ' · 우리'; font-size: 11.5px; }
+  .hg .crown { height: 18px; font-size: 15px; }
+  @media (max-width: 640px) {
+    .hourglasses { gap: 6px; padding: 14px 8px 12px; }
+    .hg .nm { font-size: 12.5px; } .hg .ct { font-size: 18px; }
+    .hg.mine .nm::after { content: ''; }
+  }
 
   .section-label { font-size: 14px; font-weight: 800; color: var(--ink-2); margin: 6px 2px 10px; }
   .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
@@ -60,7 +69,7 @@
   </header>
 
   <section class="me-card" id="meCard"></section>
-  <div class="teams4" id="teams4"></div>
+  <section class="hourglasses" id="hourglasses" aria-label="팀별 버터맥주 쿠폰"></section>
 
   <div class="section-label">🏰 호그와트 바로가기</div>
   <nav class="menu" id="menu"></nav>
@@ -81,6 +90,7 @@
 
 <script src="js/data.js"></script>
 <script src="js/common.js"></script>
+<script src="js/hourglass.js"></script>
 <script>
 const D = HWData, { esc } = HW;
 const MENU = [
@@ -94,6 +104,29 @@ const MENU = [
 document.getElementById('menu').innerHTML = MENU.map(([p, ic, c, t, d]) =>
   `<button class="menu-btn" data-page="${p}" style="--c:${c}"><span class="ic">${ic}</span><span class="tx"><span class="tt">${t}</span><span class="dd">${d}</span></span><span class="ar">›</span></button>`).join('');
 
+/* 기숙사 보석 기둥: 쿠폰 수만큼 팀 보석이 쌓인다 (js/hourglass.js) */
+let hgMounted = false;
+function renderHourglasses(c) {
+  const box = document.getElementById('hourglasses');
+  const vals = Object.fromEntries(D.db.teams.map(t => [t.team_id, Math.max(0, D.coupons(t.team_id))]));
+  const top = Math.max(...Object.values(vals));
+  if (!hgMounted) {
+    box.innerHTML = D.db.teams.map(t => `<div class="hg" data-hg="${t.team_id}">
+      <div class="crown" data-crown></div><canvas></canvas>
+      <div class="nm">${t.icon} ${esc(t.name)}</div><div class="ct" style="color:${t.light}"><span data-ct></span><small>잔</small></div></div>`).join('');
+    // 보석 색: 팀 코드별 보석 (없으면 팀 색)
+    const GEM = { gryffindor: ['#e11d48', '#6b0f1f'], slytherin: ['#10b981', '#064e3b'], ravenclaw: ['#3b82f6', '#172554'], hufflepuff: ['#fbbf24', '#7c4a03'] };
+    HWHourglass.mount(box, D.db.teams.map(t => { const g = GEM[t.code] || [t.light, t.color]; return { id: t.team_id, light: g[0], color: g[1] }; }));
+    hgMounted = true;
+  }
+  box.querySelectorAll('.hg').forEach(el => {
+    const id = +el.dataset.hg, raw = D.coupons(id);
+    el.classList.toggle('mine', !!(c.team && c.team.team_id === id));
+    el.querySelector('[data-ct]').textContent = raw;
+    el.querySelector('[data-crown]').textContent = top > 0 && vals[id] === top ? '👑' : '';
+  });
+  HWHourglass.update(vals);
+}
 function render() {
   const c = D.context();
   const card = document.getElementById('meCard');
@@ -109,9 +142,7 @@ function render() {
     card.style.background = 'linear-gradient(135deg, #44403c, #78716c)';
     card.innerHTML = `<div class="name">${esc(c.member.name)}</div><div class="sub">아직 팀 배정 전이에요</div>`;
   }
-  document.getElementById('teams4').innerHTML = D.db.teams.map(t => `
-    <div class="t ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}"><span class="avatar" style="background:${t.color}">${t.icon}</span>
-      <div><div class="n">${esc(t.name)}</div><b>🍺 ${D.coupons(t.team_id)}</b></div></div>`).join('');
+  renderHourglasses(c);
   document.getElementById('adminSection').hidden = !c.isAdmin;
 }
 // 하위 페이지: PC 팝업 / 모바일 전체화면
