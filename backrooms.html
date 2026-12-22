@@ -233,8 +233,8 @@
         <select id="fPlatform" aria-label="플랫폼"></select>
         <select id="fOwner" aria-label="소유자"></select>
         <select id="sort" aria-label="정렬">
-            <option value="new">최근 추가순</option>
             <option value="likes">추천 많은순</option>
+            <option value="new">최근 추가순</option>
             <option value="title">제목순</option>
         </select>
         <button type="button" class="btn small" id="clearBtn" hidden>필터 모두 지우기</button>
@@ -504,7 +504,7 @@
             (!$('fHolding').value || b.holding === $('fHolding').value) &&
             (!$('fPlatform').value || b.platform === $('fPlatform').value) &&
             (!$('fOwner').value || b.owner === $('fOwner').value));
-        const sort = $('sort').value;   // 서버가 최근순으로 준다
+        const sort = $('sort').value;   // 서버가 최근순으로 주므로 추천수가 같으면 최근 추가순이 된다
         if (sort === 'likes') list.sort((a, b) => b.likes - a.likes);
         if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 
