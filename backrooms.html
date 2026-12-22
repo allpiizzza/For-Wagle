@@ -82,7 +82,7 @@
         .edit-btn { background: none; color: var(--red-deep); }
         .like-btn { min-width: 62px; font-variant-numeric: tabular-nums; }
         .like-btn.none { background: var(--cream); color: var(--soft); }
-        .like-btn.none:hover { background: var(--pink); }
+        @media (hover: hover) { .like-btn.none:hover { background: var(--pink); } }
 
         /* ===== 책 추가 ===== */
         .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; padding: 4px; border-radius: 26px; background: var(--pink); }
@@ -158,12 +158,14 @@
             .filter-set { display: none; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 6px; }
             #filterBtn[aria-expanded="true"] + .filter-set { display: grid; }
             #clearBtn { display: inline-flex; grid-column: 1 / -1; }
-            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 3px 10px; min-height: 84px; padding: 10px 88px 11px 16px; }
+            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 9px; min-height: 84px; padding: 10px 88px 11px 16px; }
             #bookRows td { padding: 0; }
             #bookRows td:empty { display: none; }
             #bookRows .c-title { order: -2; flex: 0 0 100%; }
-            #bookRows .c-author { order: -1; }
-            #bookRows .c-meta { font-size: 0.88rem; color: var(--soft); }
+            /* 제목 / 작가 + 분류 / 나머지, 이렇게 세 줄로 고정 */
+            #bookRows .c-author { order: -1; max-width: calc(100% - var(--n) * 0.8rem - 29px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            #bookRows tr::before { content: ""; order: 1; flex: 0 0 100%; }
+            #bookRows .c-meta { order: 2; font-size: 0.86rem; color: var(--soft); white-space: nowrap; }
             #bookRows .c-like { position: absolute; top: 8px; right: 12px; width: auto; }
             #bookRows .c-edit { position: absolute; top: 44px; right: 12px; width: auto; }
             #bookRows .btn { width: 62px; min-height: 34px; padding: 0; }
@@ -496,10 +498,10 @@
         if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
 
         $('bookRows').innerHTML = list.map(b => `<tr>
-            <td class="c-meta nowrap">${b.category ? `<span class="tag" style="background:${cloth(b.category)}">${esc(b.category)}</span>` : ''}</td>
+            <td class="c-kind nowrap">${b.category ? `<span class="tag" style="background:${cloth(b.category)}">${esc(b.category)}</span>` : ''}</td>
             <td class="c-meta">${esc(b.genre)}</td>
             <td class="c-title"><button type="button" class="title-btn" data-book="${b.id}">${esc(b.title)}</button></td>
-            <td class="c-author">${esc(b.author)}</td>
+            <td class="c-author" style="--n:${b.category.length}">${esc(b.author)}</td>
             <td class="c-meta nowrap">${holdText(b)}</td>
             <td class="c-meta nowrap">${esc(b.platform)}</td>
             <td class="c-meta nowrap">${esc(b.owner)}</td>
