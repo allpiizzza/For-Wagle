@@ -3,15 +3,24 @@ const BOOK_KEYS = {
     title: ['제목', '책제목', '도서명', '책이름', 'title', 'name'],
     author: ['작가', '저자', '지은이', '글쓴이', 'author', 'authors', 'writer'],
     category: ['분류', '1차분류', '종류', '카테고리', 'category', 'type'],
-    genre: ['장르', '2차분류', 'genre']
+    genre: ['장르', '2차분류', 'genre'],
+    hold: ['소장', '소장여부', '소장구분', '소장수량', '보유', '보유수량', 'holding', 'owned']
 };
-const BOOK_MAX = { title: 200, author: 100, category: 30, genre: 30 };
+const BOOK_MAX = { title: 200, author: 100, category: 30, genre: 30, hold: 60 };
 
 // 1차 분류는 이 중에서만 고른다
 const KINDS = ['웹소설', '웹툰', '만화', '일반도서', '기타'];
 function toKind(text) {
     const t = text.replace(/\s/g, '');
     return KINDS.includes(t) ? t : { '만화책': '만화', '도서': '일반도서', '일반': '일반도서' }[t] ?? '';
+}
+
+// "전체" → 전체 소장, "50권"·"총 100권 중 50권" → 일부 소장 50권
+function toHolding(text) {
+    if (/^(전체|전권|완결)/.test(text)) return { holding: '전체', owned_count: null, owned_unit: '권' };
+    const m = [...text.replace(/,/g, '').matchAll(/(\d{1,5})\s*(권|화)/g)].pop();
+    if (m && +m[1]) return { holding: '일부', owned_count: +m[1], owned_unit: m[2] };
+    return { holding: text.startsWith('일부') ? '일부' : '', owned_count: null, owned_unit: '권' };
 }
 
 function parseBooks(text) {
@@ -40,9 +49,9 @@ function parseBooks(text) {
         return '';
     };
     const all = data.filter(x => x && typeof x === 'object')
-        .map(x => ({ title: pick(x, 'title'), author: pick(x, 'author'), category: toKind(pick(x, 'category')), genre: pick(x, 'genre') }));
+        .map(x => ({ title: pick(x, 'title'), author: pick(x, 'author'), category: toKind(pick(x, 'category')), genre: pick(x, 'genre'), ...toHolding(pick(x, 'hold')) }));
     const books = all.filter(b => b.title);
     if (!books.length) throw new Error('제목이 있는 책을 찾지 못했습니다. 위의 요청문으로 다시 받아 주세요.');
-    if (books.length > 1000) throw new Error('한 번에 1000권까지 추가할 수 있습니다. 나눠서 붙여 넣어 주세요.');
+    if (books.length > 1000) throw new Error('한 번에 1000작품까지 추가할 수 있습니다. 나눠서 붙여 넣어 주세요.');
     return { books, dropped: data.length - books.length };
 }

@@ -80,11 +80,18 @@ create table if not exists brooms.books (
     created_at  timestamptz not null default now()
 );
 alter table brooms.books add column if not exists genre text not null default '' check (char_length(genre) <= 30);  -- 예전 버전에서 올릴 때
+alter table brooms.books
+    add column if not exists holding     text not null default '' check (holding in ('', '전체', '일부')),
+    add column if not exists owned_count int check (owned_count is null or (owned_count between 1 and 99999 and holding = '일부')),
+    add column if not exists owned_unit  text not null default '권' check (owned_unit in ('권', '화'));
 create unique index if not exists books_once
     on brooms.books (account_id, lower(title), lower(author));
 comment on table  brooms.books is '전자책. 플랫폼명·소유자는 연결된 계정에서 가져온다';
 comment on column brooms.books.category is '1차 분류 (웹소설, 웹툰, 만화 등)';
 comment on column brooms.books.genre    is '2차 분류: 장르 (판타지, 추리, 로판, BL 등)';
+
+comment on column brooms.books.holding     is '소장 구분: 전체 / 일부 / 빈칸(미입력)';
+comment on column brooms.books.owned_count is '일부 소장일 때 가진 수량. 단위는 owned_unit(권/화)';
 
 create table if not exists brooms.likes (
     id          bigint generated always as identity primary key,
@@ -189,6 +196,7 @@ begin
         select coalesce(jsonb_agg(jsonb_build_object(
                    'id', b.id, 'account_id', b.account_id, 'category', b.category, 'genre', b.genre,
                    'title', b.title, 'author', b.author,
+                   'holding', b.holding, 'owned_count', b.owned_count, 'owned_unit', b.owned_unit,
                    'platform', a.platform, 'owner', a.owner,
                    'likes', (select count(*) from brooms.likes l where l.book_id = b.id)
                ) order by b.id desc), '[]'::jsonb)
@@ -196,7 +204,8 @@ begin
           join brooms.accounts a on a.id = b.account_id);
 end $$;
 
--- p_books: [{"category": "...", "genre": "...", "title": "...", "author": "..."}]  한 권도 여러 권도 이 함수로
+-- p_books: [{"category": "...", "genre": "...", "title": "...", "author": "...",
+--            "holding": "일부", "owned_count": 50, "owned_unit": "권"}]  한 권도 여러 권도 이 함수로
 create or replace function brooms.books_add(p_token text, p_account_id bigint, p_books jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare v_added int;
@@ -205,8 +214,9 @@ begin
     if jsonb_typeof(p_books) is distinct from 'array' or jsonb_array_length(p_books) > 1000 then
         raise exception '한 번에 1000권까지 추가할 수 있습니다' using errcode = 'PT400';
     end if;
-    insert into brooms.books (account_id, category, genre, title, author)
-    select p_account_id, btrim(coalesce(x->>'category', '')), btrim(coalesce(x->>'genre', '')), btrim(x->>'title'), btrim(coalesce(x->>'author', ''))
+    insert into brooms.books (account_id, category, genre, title, author, holding, owned_count, owned_unit)
+    select p_account_id, btrim(coalesce(x->>'category', '')), btrim(coalesce(x->>'genre', '')), btrim(x->>'title'), btrim(coalesce(x->>'author', '')),
+           coalesce(x->>'holding', ''), (x->>'owned_count')::int, coalesce(x->>'owned_unit', '권')
       from jsonb_array_elements(p_books) x
     on conflict do nothing;                       -- 같은 계정의 같은 책은 건너뜀
     get diagnostics v_added = row_count;
@@ -214,13 +224,16 @@ begin
 end $$;
 
 drop function if exists brooms.book_update(text, bigint, bigint, text, text, text);  -- 장르가 없던 예전 버전
+drop function if exists brooms.book_update(text, bigint, bigint, text, text, text, text);  -- 소장 구분이 없던 예전 버전
 create or replace function brooms.book_update(
-    p_token text, p_id bigint, p_account_id bigint, p_category text, p_genre text, p_title text, p_author text) returns void
+    p_token text, p_id bigint, p_account_id bigint, p_category text, p_genre text, p_title text, p_author text,
+    p_holding text default '', p_owned_count int default null, p_owned_unit text default '권') returns void
 language plpgsql volatile security definer set search_path = '' as $$
 begin
     perform brooms.require(p_token);
     update brooms.books
-       set account_id = p_account_id, category = btrim(p_category), genre = btrim(p_genre), title = btrim(p_title), author = btrim(p_author)
+       set account_id = p_account_id, category = btrim(p_category), genre = btrim(p_genre), title = btrim(p_title), author = btrim(p_author),
+           holding = p_holding, owned_count = p_owned_count, owned_unit = p_owned_unit
      where id = p_id;
     if not found then raise exception '이미 삭제된 책입니다' using errcode = 'PT404'; end if;
 end $$;

@@ -46,37 +46,56 @@
         .tile .votes { padding: 4px 12px; border-radius: 14px; background: var(--card); color: var(--ink); font-size: 0.92rem; font-weight: 700; }
         @media (prefers-reduced-motion: reduce) { .tile::after { transition: none; } }
 
+        /* ===== 요약 ===== */
+        .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+        .stats div { flex: 1 1 96px; padding: 10px 16px 12px; border-radius: 20px; background: var(--card); }
+        .stats dt { font-size: 0.86rem; font-weight: 500; white-space: nowrap; }
+        .stats dd { margin: 0; font: 700 1.5rem/1.25 var(--display); letter-spacing: -0.03em; white-space: nowrap; }
+        .stats small { margin-left: 2px; font-size: 0.86rem; font-weight: 500; }
+        .stats .total { flex-grow: 1.6; background: var(--red); color: #fff; }
+
         /* ===== 찾기 ===== */
-        .filters { display: grid; grid-template-columns: 2fr repeat(5, 1fr); gap: 8px; }
+        .filters { display: grid; grid-template-columns: 1.7fr repeat(6, 1fr); gap: 6px; }
+        .filters input, .filters select { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
+        .filters select { padding-left: 14px; padding-right: 30px; background-position: right 12px center; }
+        @media (max-width: 1080px) { .filters { grid-template-columns: repeat(3, 1fr); } .filters .search { grid-column: 1 / -1; } }
         .search {
-            padding-left: 48px;
+            padding-left: 42px;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23c63d2b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13.5 13.5L18 18'/%3E%3C/svg%3E");
-            background-repeat: no-repeat; background-position: 18px center;
+            background-repeat: no-repeat; background-position: 14px center;
         }
-        .count { margin: 24px 0 8px; font-weight: 700; }
+        .count { margin: 14px 4px 8px; font-size: 0.95rem; font-weight: 700; }
 
         /* ===== 목록 ===== */
-        .tag { display: inline-block; padding: 4px 12px; border-radius: 14px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
-        .title-btn { padding: 4px 0; border: 0; background: none; color: inherit; font-size: 1.08rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
+        .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+        .title-btn { padding: 3px 0; border: 0; background: none; color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
         .title-btn:hover { color: var(--red); }
         td.nowrap { white-space: nowrap; }
         .c-like { width: 1%; }
-        .like-btn { min-width: 76px; font-variant-numeric: tabular-nums; }
+        .like-btn { min-width: 62px; font-variant-numeric: tabular-nums; }
         .like-btn.none { background: var(--cream); color: var(--soft); }
         .like-btn.none:hover { background: var(--pink); }
 
         /* ===== 책 추가 ===== */
         .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; padding: 4px; border-radius: 26px; background: var(--pink); }
-        .tabs button { min-height: 44px; border: 0; border-radius: 22px; background: none; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; }
-        .tabs button[aria-selected="true"] { background: var(--red); color: #fff; }
+        .tabs button, .tabs label { min-height: 44px; border: 0; border-radius: 22px; background: none; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .tabs button[aria-selected="true"], .tabs label:has(:checked) { background: var(--red); color: #fff; }
+        .tabs label { display: grid; place-items: center; margin: 0; }
+        .tabs label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+        .tabs input { position: absolute; opacity: 0; pointer-events: none; }
+        fieldset { min-width: 0; margin-left: 0; margin-right: 0; padding: 0; border: 0; }
+        legend { margin-bottom: 6px; padding: 0; font-size: 0.92rem; font-weight: 600; }
+        fieldset .tabs { position: relative; margin-top: 0; }
+        .amount { display: grid; grid-template-columns: 1fr 96px; gap: 8px; margin-top: 8px; }
         ol.steps { margin: 18px 0 0; padding-left: 1.3em; line-height: 1.7; }
         ol.steps li::marker { font-weight: 700; color: var(--red); }
         #promptText { margin-top: 12px; border: 2px dashed var(--red); background: var(--cream); font-size: 0.9rem; }
         .preview { margin: 14px 0 0; padding: 0; list-style: none; }
         .preview li { display: grid; grid-template-columns: 1.2fr 1.1fr 1fr 48px; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
         .preview li input:first-child { grid-column: 1 / -1; font-weight: 600; }
-        .preview input, .preview select { padding: 8px 14px; }
-        .preview .btn { padding: 0; }
+        .preview input, .preview select { min-height: 42px; padding: 6px 14px; }
+        .preview li:not(.part) .part-only { visibility: hidden; }
+        .preview .btn { min-height: 42px; padding: 0; }
 
         /* ===== 책 상세 ===== */
         #bookDialog { padding: 0; }
@@ -107,20 +126,23 @@
             .tiles { display: flex; overflow-x: auto; padding-right: 18px; scroll-snap-type: x proximity; scroll-padding-left: 0; scrollbar-width: none; }
             .tiles::-webkit-scrollbar { display: none; }
             .tile { flex: 0 0 200px; scroll-snap-align: start; }
+            .stats { gap: 6px; }
+            .stats div { flex-basis: 76px; padding: 8px 12px 10px; border-radius: 18px; }
+            .stats .total { flex-basis: 100%; display: flex; align-items: baseline; justify-content: space-between; }
             .filters { grid-template-columns: 1fr 1fr; }
-            .filters .search { grid-column: 1 / -1; }
-            .filters #sort { grid-column: 1 / -1; }
-            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px 104px 16px 18px; }
+            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; padding: 10px 88px 11px 16px; }
             #bookRows td { padding: 0; }
             #bookRows td:empty { display: none; }
             #bookRows .c-title { order: -2; flex: 0 0 100%; }
-            #bookRows .c-author { order: -1; flex: 0 0 100%; margin-bottom: 4px; }
-            #bookRows .c-meta { font-size: 0.92rem; color: var(--soft); }
-            #bookRows .c-like { position: absolute; top: 50%; right: 14px; width: auto; transform: translateY(-50%); }
-            .tag { color: var(--ink); padding: 3px 10px; font-size: 0.86rem; }
+            #bookRows .c-author { order: -1; }
+            #bookRows .c-meta { font-size: 0.88rem; color: var(--soft); }
+            #bookRows .c-like { position: absolute; top: 50%; right: 12px; width: auto; transform: translateY(-50%); }
+            .tag { color: var(--ink); padding: 1px 9px; font-size: 0.82rem; }
             .preview li { grid-template-columns: 1fr 1fr 48px; }
             .preview li input:nth-child(2) { grid-column: 1 / 3; }
             .preview .btn { grid-column: 3; grid-row: 2; }
+            .preview [data-f="holding"] { grid-column: 1 / -1; }
+            .preview li:not(.part) .part-only { display: none; }
             .cover { padding: 22px 18px 24px; }
             .book-body { padding: 4px 18px 22px; }
         }
@@ -161,12 +183,18 @@
             <div class="tiles" id="tiles"></div>
         </section>
     </div>
+    <dl class="stats" id="stats" hidden></dl>
     <div class="wave" aria-hidden="true"></div>
 
     <div class="filters">
         <input type="search" id="search" class="search" placeholder="책 제목, 작가 검색" aria-label="책 제목, 작가 검색">
         <select id="fCategory" aria-label="분류"></select>
         <select id="fGenre" aria-label="장르"></select>
+        <select id="fHolding" aria-label="소장 구분">
+            <option value="">소장 구분</option>
+            <option value="전체">전체 소장</option>
+            <option value="일부">일부 소장</option>
+        </select>
         <select id="fPlatform" aria-label="플랫폼"></select>
         <select id="fOwner" aria-label="소유자"></select>
         <select id="sort" aria-label="정렬">
@@ -179,7 +207,7 @@
 
     <div>
         <table id="bookTable">
-            <thead><tr><th>분류</th><th>장르</th><th>책 제목</th><th>작가</th><th>플랫폼</th><th>소유자</th><th>추천</th></tr></thead>
+            <thead><tr><th>분류</th><th>장르</th><th>책 제목</th><th>작가</th><th>소장</th><th>플랫폼</th><th>소유자</th><th>추천</th></tr></thead>
             <tbody id="bookRows"></tbody>
         </table>
         <p class="empty" id="empty" hidden></p>
@@ -201,8 +229,8 @@
 
     <div id="addBody">
         <div class="tabs" role="tablist" id="addTabs">
-            <button type="button" role="tab" id="tabMany" aria-controls="manyPanel">여러 권 한번에</button>
-            <button type="button" role="tab" id="tabOne" aria-controls="onePanel">한 권 직접 입력</button>
+            <button type="button" role="tab" id="tabMany" aria-controls="manyPanel">여러 작품 한번에</button>
+            <button type="button" role="tab" id="tabOne" aria-controls="onePanel">한 작품 직접 입력</button>
         </div>
 
         <div class="field">
@@ -223,13 +251,16 @@
                 </div>
                 <div class="field">
                     <label for="json">AI 답변 붙여넣기</label>
-                    <textarea id="json" rows="6" spellcheck="false" placeholder='[{"분류": "웹소설", "장르": "판타지", "제목": "전지적 독자 시점", "작가": "싱숑"}]'></textarea>
+                    <textarea id="json" rows="6" spellcheck="false" placeholder='[{"분류": "웹소설", "장르": "판타지", "제목": "전지적 독자 시점", "작가": "싱숑", "소장": "전체"}]'></textarea>
                 </div>
                 <div class="actions"><button type="button" class="btn primary" id="parseBtn">책 목록 확인하기</button></div>
             </div>
             <div id="previewStep" hidden>
-                <p class="hint" style="margin-top: 14px;">잘못 읽은 글자는 바로 고칠 수 있습니다. 칸은 제목, 작가, 분류, 장르 순서입니다.</p>
-                <div class="field"><label for="allKind">분류 한꺼번에 바꾸기</label><select id="allKind"></select></div>
+                <p class="hint" style="margin-top: 14px;">잘못 읽은 글자는 바로 고칠 수 있습니다. 칸은 제목, 작가, 분류, 장르, 소장 구분 순서입니다.</p>
+                <div class="row">
+                    <div class="field"><label for="allKind">분류 한꺼번에 바꾸기</label><select id="allKind"></select></div>
+                    <div class="field"><label for="allHold">소장 구분 한꺼번에 바꾸기</label><select id="allHold"><option value="">그대로 두기</option><option value="전체">전체 소장</option><option value="일부">일부 소장</option></select></div>
+                </div>
                 <ul class="preview" id="preview"></ul>
                 <div class="actions">
                     <button type="button" class="btn primary" id="importBtn"></button>
@@ -246,6 +277,17 @@
             </div>
             <div class="field"><label for="genre">장르</label><input id="genre" maxlength="30" list="genres" autocomplete="off" placeholder="고르거나 직접 입력"></div>
             <datalist id="genres"></datalist>
+            <fieldset class="field">
+                <legend>소장 구분</legend>
+                <div class="tabs">
+                    <label><input type="radio" name="holding" value="전체">전체 소장</label>
+                    <label><input type="radio" name="holding" value="일부">일부 소장</label>
+                </div>
+                <div class="amount" id="amount">
+                    <input type="number" id="ownedCount" min="1" max="99999" step="1" inputmode="numeric" placeholder="가지고 있는 수량" aria-label="가지고 있는 수량">
+                    <select id="ownedUnit" aria-label="단위"><option>권</option><option>화</option></select>
+                </div>
+            </fieldset>
             <div class="actions"><button type="submit" class="btn primary" id="saveBtn"></button></div>
         </form>
         <p class="message" id="addMessage" role="status"></p>
@@ -291,10 +333,13 @@
     const kindOptions = (now = '', blank = '분류 없음') => `<option value="">${blank}</option>` +
         [...new Set([...KINDS, now])].filter(Boolean).map(k => `<option${k === now ? ' selected' : ''}>${esc(k)}</option>`).join('');
 
+    const holdText = b => b.holding === '일부' && b.owned_count ? `일부 ${b.owned_count}${b.owned_unit}` : b.holding && `${b.holding} 소장`;
+
     $('promptText').value = `첨부한 캡처는 내 전자책 목록이야. 캡처에 보이는 책을 빠짐없이 아래 JSON 형식으로 정리해줘.
 
 [
-  {"분류": "웹소설", "장르": "판타지", "제목": "전지적 독자 시점", "작가": "싱숑"}
+  {"분류": "웹소설", "장르": "판타지", "제목": "전지적 독자 시점", "작가": "싱숑", "소장": "전체"},
+  {"분류": "만화", "장르": "스포츠", "제목": "슬램덩크", "작가": "이노우에 다케히코", "소장": "20권"}
 ]
 
 규칙
@@ -302,7 +347,8 @@
 - 분류는 다음 중 하나로 골라줘: ${KINDS.join(', ')}
 - 장르는 다음 중에서 고르고, 맞는 게 없으면 짧게 적어줘: ${GENRES.join(', ')}
 - 제목은 캡처에 보이는 그대로 적고, 잘려서 안 보이는 부분은 지어내지 마.
-- 분류, 장르, 작가를 모르면 "" 로 비워줘.
+- 소장은 시리즈를 다 가지고 있으면 "전체", 일부만 있으면 가진 수량을 "20권"이나 "150화"처럼 적어줘.
+- 분류, 장르, 작가, 소장을 모르면 "" 로 비워줘.
 - 여러 권이나 여러 화로 된 시리즈는 권수·화수를 빼고 한 번만 적어줘.`;
 
     let books = [], accounts = [], current = null, editing = null;
@@ -360,9 +406,19 @@
         fillFilter($('fPlatform'), '모든 플랫폼', books.map(b => b.platform));
         fillFilter($('fOwner'), '모든 소유자', books.map(b => b.owner));
         fillGenres();
+        showStats();
         $('genres').innerHTML = [...new Set([...GENRES, ...books.map(b => b.genre)])]
             .filter(Boolean).map(c => `<option value="${esc(c)}">`).join('');
         render();
+    }
+
+    function showStats() {
+        const kinds = [...new Set([...KINDS, ...books.map(b => b.category)])];
+        const cells = kinds.map(k => [k || '분류 없음', books.filter(b => b.category === k).length, '', cloth(k)]).filter(c => c[1]);
+        cells.push(['소유자', new Set(books.map(b => b.owner)).size, '명'], ['플랫폼', new Set(books.map(b => b.platform)).size, '곳']);
+        $('stats').innerHTML = `<div class="total"><dt>모두 합쳐</dt><dd>${books.length}<small>작품</small></dd></div>` +
+            cells.map(([name, n, unit, color]) => `<div${color ? ` style="background:${color}"` : ''}><dt>${esc(name)}</dt><dd>${n}<small>${unit}</small></dd></div>`).join('');
+        $('stats').hidden = !books.length;
     }
 
     function fillFilter(select, all, values) {
@@ -385,6 +441,7 @@
             (!q || squash(b.title).includes(q) || squash(b.author).includes(q)) &&
             (!$('fCategory').value || b.category === $('fCategory').value) &&
             (!$('fGenre').value || b.genre === $('fGenre').value) &&
+            (!$('fHolding').value || b.holding === $('fHolding').value) &&
             (!$('fPlatform').value || b.platform === $('fPlatform').value) &&
             (!$('fOwner').value || b.owner === $('fOwner').value));
         const sort = $('sort').value;   // 서버가 최근순으로 준다
@@ -396,6 +453,7 @@
             <td class="c-meta">${esc(b.genre)}</td>
             <td class="c-title"><button type="button" class="title-btn" data-book="${b.id}">${esc(b.title)}</button></td>
             <td class="c-author">${esc(b.author)}</td>
+            <td class="c-meta nowrap">${holdText(b)}</td>
             <td class="c-meta nowrap">${esc(b.platform)}</td>
             <td class="c-meta nowrap">${esc(b.owner)}</td>
             <td class="c-like"><button type="button" class="btn small like-btn${b.likes ? '' : ' none'}" data-book="${b.id}" aria-label="${esc(b.title)} 추천 ${b.likes}개, 추천하기">👍 ${b.likes}</button></td>
@@ -405,14 +463,14 @@
             <span class="votes">👍 ${b.likes}</span><b>${esc(b.title)}</b><span>${esc(b.author)}</span></button>`).join('');
         $('picks').hidden = !top.length;
         $('hero').classList.toggle('alone', !top.length);
-        $('count').textContent = books.length === list.length ? `전체 ${books.length}권` : `전체 ${books.length}권 중 ${list.length}권`;
+        $('count').textContent = books.length === list.length ? `전체 ${books.length}작품` : `전체 ${books.length}작품 중 ${list.length}작품`;
         $('bookTable').hidden = !list.length;
         $('empty').hidden = !!list.length;
         $('empty').textContent = books.length ? '조건에 맞는 책이 없습니다.' : '아직 책이 없습니다. "책 추가"로 첫 책을 올려 보세요.';
     }
     $('search').addEventListener('input', render);
     $('fCategory').addEventListener('change', fillGenres);
-    ['fCategory', 'fGenre', 'fPlatform', 'fOwner', 'sort'].forEach(id => $(id).addEventListener('change', render));
+    ['fCategory', 'fGenre', 'fHolding', 'fPlatform', 'fOwner', 'sort'].forEach(id => $(id).addEventListener('change', render));
     for (const id of ['bookRows', 'tiles']) $(id).addEventListener('click', e => {
         const btn = e.target.closest('[data-book]');
         if (btn) openBook(books.find(b => b.id === +btn.dataset.book));
@@ -424,7 +482,7 @@
         $('bookTitle').textContent = book.title;
         $('bookAuthor').textContent = book.author;
         $('cover').style.background = cloth(book.category);
-        $('bookFacts').innerHTML = [['분류', book.category], ['장르', book.genre], ['플랫폼', book.platform], ['소유자', book.owner]]
+        $('bookFacts').innerHTML = [['분류', book.category], ['장르', book.genre], ['소장', holdText(book)], ['플랫폼', book.platform], ['소유자', book.owner]]
             .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
         $('likeName').value = remember.get('name');
         $('likeComment').value = '';
@@ -500,11 +558,25 @@
         $('author').value = book?.author ?? '';
         $('category').innerHTML = kindOptions(book?.category);
         $('genre').value = book?.genre ?? '';
+        setHolding(book ? book.holding : '전체', book?.owned_count, book?.owned_unit);
         showPreview(null);
         $('json').value = '';
         selectTab(book ? 'One' : 'Many');
         $('addDialog').showModal();
     }
+    function setHolding(holding, count, unit) {
+        document.getElementsByName('holding').forEach(i => { i.checked = i.value === holding; });
+        $('ownedCount').value = count ?? '';
+        $('ownedUnit').value = unit ?? '권';
+        $('amount').hidden = holding !== '일부';
+    }
+    document.getElementsByName('holding').forEach(i => i.addEventListener('change', () => {
+        $('amount').hidden = i.value !== '일부';
+        if (i.value === '일부') $('ownedCount').focus();
+    }));
+    // 수량은 일부 소장일 때만 저장한다
+    const holdingOf = (holding, count, unit) => ({ holding, owned_count: holding === '일부' && +count ? +count : null, owned_unit: unit });
+
     $('addBtn').addEventListener('click', () => openAdd());
     $('account').addEventListener('change', () => remember.set('account', $('account').value));
 
@@ -521,17 +593,19 @@
     $('onePanel').addEventListener('submit', e => {
         e.preventDefault();
         run($('saveBtn'), $('addMessage'), async () => {
-            const b = { title: $('title').value.trim(), author: $('author').value.trim(), category: $('category').value, genre: $('genre').value.trim() };
+            const b = { title: $('title').value.trim(), author: $('author').value.trim(), category: $('category').value, genre: $('genre').value.trim(),
+                ...holdingOf(document.querySelector('[name=holding]:checked')?.value ?? '', $('ownedCount').value, $('ownedUnit').value) };
             if (!b.title) throw new Error('책 제목을 입력해 주세요.');
             const account = +$('account').value;
             if (editing) {
-                await api('book_update', { p_id: editing.id, p_account_id: account, p_category: b.category, p_genre: b.genre, p_title: b.title, p_author: b.author });
+                await api('book_update', { p_id: editing.id, p_account_id: account, p_category: b.category, p_genre: b.genre, p_title: b.title, p_author: b.author,
+                    p_holding: b.holding, p_owned_count: b.owned_count, p_owned_unit: b.owned_unit });
                 $('addDialog').close();
                 return reload();
             }
             const r = await api('books_add', { p_account_id: account, p_books: [b] });
             if (!r.added) throw new Error('이미 목록에 있는 책입니다.');
-            $('title').value = $('author').value = '';   // 이어서 입력할 수 있게 열어 둔다
+            $('title').value = $('author').value = $('ownedCount').value = '';   // 이어서 입력할 수 있게 열어 둔다
             $('title').focus();
             say($('addMessage'), `"${b.title}"을(를) 추가했습니다. 이어서 입력할 수 있습니다.`, true);
             await reload();
@@ -553,21 +627,31 @@
     function showPreview(list) {
         $('pasteStep').hidden = !!list;
         $('previewStep').hidden = !list;
-        $('preview').innerHTML = (list || []).map(b => `<li>
-            <input aria-label="제목" maxlength="200" value="${esc(b.title)}">
-            <input aria-label="작가" maxlength="100" placeholder="작가" value="${esc(b.author)}">
-            <select aria-label="분류">${kindOptions(b.category)}</select>
-            <input aria-label="장르" maxlength="30" placeholder="장르" list="genres" value="${esc(b.genre)}">
-            <button type="button" class="btn" data-drop aria-label="${esc(b.title)} 빼기">✕</button></li>`).join('');
+        const option = (v, text, now) => `<option value="${v}"${v === now ? ' selected' : ''}>${text}</option>`;
+        $('preview').innerHTML = (list || []).map(b => `<li class="${b.holding === '일부' ? 'part' : ''}">
+            <input data-f="title" aria-label="제목" maxlength="200" value="${esc(b.title)}">
+            <input data-f="author" aria-label="작가" maxlength="100" placeholder="작가" value="${esc(b.author)}">
+            <select data-f="category" aria-label="분류">${kindOptions(b.category)}</select>
+            <input data-f="genre" aria-label="장르" maxlength="30" placeholder="장르" list="genres" value="${esc(b.genre)}">
+            <button type="button" class="btn" data-drop aria-label="${esc(b.title)} 빼기">✕</button>
+            <select data-f="holding" aria-label="소장 구분">${option('', '소장 구분', b.holding)}${option('전체', '전체 소장', b.holding)}${option('일부', '일부 소장', b.holding)}</select>
+            <input data-f="count" class="part-only" type="number" min="1" max="99999" inputmode="numeric" placeholder="수량" aria-label="수량" value="${b.owned_count ?? ''}">
+            <select data-f="unit" class="part-only" aria-label="단위">${option('권', '권', b.owned_unit)}${option('화', '화', b.owned_unit)}</select></li>`).join('');
+        $('allHold').value = '';
         $('allKind').innerHTML = kindOptions('', '그대로 두기');
         countPreview();
     }
     $('allKind').addEventListener('change', () => {
-        if ($('allKind').value) $('preview').querySelectorAll('select').forEach(s => { s.value = $('allKind').value; });
+        if ($('allKind').value) $('preview').querySelectorAll('[data-f=category]').forEach(s => { s.value = $('allKind').value; });
     });
+    const markPart = select => select.closest('li').classList.toggle('part', select.value === '일부');
+    $('allHold').addEventListener('change', () => {
+        if ($('allHold').value) $('preview').querySelectorAll('[data-f=holding]').forEach(s => { s.value = $('allHold').value; markPart(s); });
+    });
+    $('preview').addEventListener('change', e => { if (e.target.dataset.f === 'holding') markPart(e.target); });
     function countPreview() {
         const n = $('preview').children.length;
-        $('importBtn').textContent = `${n}권 추가하기`;
+        $('importBtn').textContent = `${n}작품 추가하기`;
         $('importBtn').disabled = !n;
     }
     $('preview').addEventListener('click', e => {
@@ -584,14 +668,15 @@
 
     $('importBtn').addEventListener('click', () => run($('importBtn'), $('addMessage'), async () => {
         const list = [...$('preview').children].map(li => {
-            const [title, author, category, genre] = [...li.querySelectorAll('input, select')].map(i => i.value.trim());
-            return { title, author, category, genre };
+            const v = Object.fromEntries([...li.querySelectorAll('[data-f]')].map(i => [i.dataset.f, i.value.trim()]));
+            return { title: v.title, author: v.author, category: v.category, genre: v.genre, ...holdingOf(v.holding, v.count, v.unit) };
         });
         if (list.some(b => !b.title)) throw new Error('제목이 비어 있는 책이 있습니다. 채우거나 ✕로 빼 주세요.');
+        if (list.some(b => b.owned_count && !(Number.isInteger(b.owned_count) && b.owned_count > 0 && b.owned_count < 100000))) throw new Error('수량은 1부터 99999까지의 숫자로 적어 주세요.');
         const r = await api('books_add', { p_account_id: +$('account').value, p_books: list });
         $('json').value = '';
         showPreview(null);
-        say($('addMessage'), `${r.added}권을 추가했습니다.` + (r.skipped ? ` 이미 있던 ${r.skipped}권은 건너뛰었습니다.` : ''), true);
+        say($('addMessage'), `${r.added}작품을 추가했습니다.` + (r.skipped ? ` 이미 있던 ${r.skipped}작품은 건너뛰었습니다.` : ''), true);
         await reload();
     }));
 
