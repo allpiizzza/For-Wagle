@@ -198,10 +198,10 @@
         });
     });
 
-    $('deleteBtn').addEventListener('click', () => {
+    $('deleteBtn').addEventListener('click', async () => {
         const a = editing;
-        if (!confirm(`${a.owner}님의 ${a.platform} 계정을 삭제할까요?` +
-            (a.books ? `\n이 계정에 연결된 책 ${a.books}권과 추천도 모두 지워집니다.` : ''))) return;
+        if (!await ask({ title: '이 계정을 삭제할까요?', yes: '삭제',
+            text: `${a.owner}님의 ${a.platform} 계정` + (a.books ? `\n연결된 책 ${a.books}작품과 추천도 모두 지워집니다.` : '') })) return;
         run($('deleteBtn'), $('formMessage'), async () => {
             await api('account_delete', { p_id: a.id });
             $('dialog').close();

@@ -72,3 +72,23 @@ document.addEventListener('click', e => {
     const btn = e.target.closest('[data-close]');
     if (btn) btn.closest('dialog').close();
 });
+
+// 확인 팝업. 확인하면 true, 취소·ESC·바깥 누르기는 false
+function ask({ title, text = '', yes, no = '취소' }) {
+    const box = document.createElement('dialog');
+    box.className = 'ask';
+    box.setAttribute('role', 'alertdialog');
+    box.setAttribute('aria-labelledby', 'askTitle');
+    box.setAttribute('aria-describedby', 'askText');
+    box.innerHTML = `<h2 id="askTitle">${esc(title)}</h2><p id="askText">${esc(text)}</p>
+        <div class="actions"><button type="button" class="btn" data-no>${esc(no)}</button><button type="button" class="btn primary" data-yes>${esc(yes)}</button></div>`;
+    document.body.append(box);
+    box.showModal();                                  // 첫 버튼인 취소에 초점이 간다
+    return new Promise(done => {
+        box.addEventListener('click', e => {
+            if (e.target.closest('[data-yes]')) box.close('yes');
+            else if (e.target === box || e.target.closest('[data-no]')) box.close();
+        });
+        box.addEventListener('close', () => { done(box.returnValue === 'yes'); box.remove(); });
+    });
+}

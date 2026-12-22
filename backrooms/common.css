@@ -183,6 +183,15 @@ dialog::backdrop { background: rgba(90, 32, 20, 0.55); }
 .dialog-head h2 { padding-top: 2px; }
 .dialog-head .btn { flex: none; }
 
+/* 확인 팝업 */
+.ask { width: min(400px, calc(100vw - 32px)); padding: 0; border: 8px solid transparent; background: linear-gradient(var(--card), var(--card)) padding-box, repeating-linear-gradient(90deg, #bfd5f0 0 18px, #dfeaf8 18px 36px) border-box; text-align: center; }
+.ask::before { content: ""; display: block; width: 60px; height: 60px; margin: 24px auto 12px; background: var(--butter); -webkit-mask: var(--flower) center / contain no-repeat; mask: var(--flower) center / contain no-repeat; }
+.ask h2 { padding: 0 22px; }
+.ask p { margin: 8px 22px 0; white-space: pre-line; }
+.ask p:empty { display: none; }
+.ask .actions { flex-wrap: nowrap; margin: 0; padding: 22px; }
+.ask .btn { flex: 1; padding: 0 12px; }
+
 @media (max-width: 700px) {
     .inner { padding-left: 14px; padding-right: 14px; }
     .topbar { grid-template-columns: 1fr auto; padding-top: 16px; padding-bottom: 16px; }
@@ -194,6 +203,6 @@ dialog::backdrop { background: rgba(90, 32, 20, 0.55); }
     tbody tr + tr { border-top: 1px solid var(--line); }
     td { height: auto; border: 0; }
     table .btn.small { min-height: 38px; }
-    dialog { padding: 22px 18px; border-radius: 26px; }
+    dialog:not(.ask) { padding: 22px 18px; border-radius: 26px; }
 }
 @media (max-width: 420px) { .row { grid-template-columns: 1fr; } }

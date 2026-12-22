@@ -587,7 +587,7 @@
             if (!name) throw new Error('이름을 입력해 주세요.');
             // 처음 쓰는 이름인데 이미 추천이 있으면, 이름이 같은 다른 사람의 한마디를 덮어쓸 수 있다
             if (name !== remember.get('name') && (await api('likes_list', { p_book_id: current.id })).some(l => l.name === name) &&
-                !confirm(`"${name}" 이름으로 남긴 추천이 이미 있습니다.\n본인이면 확인을 눌러 한마디를 바꾸고, 아니면 취소하고 다른 이름을 적어 주세요.`)) return;
+                !await ask({ title: `"${name}" 님 본인인가요?`, text: '이 이름으로 남긴 추천이 이미 있습니다.\n본인이 아니면 다른 이름을 적어 주세요.', yes: '한마디 바꾸기', no: '다른 이름 쓰기' })) return;
             await api('like_save', { p_book_id: current.id, p_name: name, p_comment: $('likeComment').value });
             remember.set('name', name);
             await loadLikes();
@@ -604,8 +604,8 @@
     });
 
     // 상세 창과 수정 창에서 같이 쓴다
-    function deleteBook(book, button, message) {
-        if (!confirm(`"${book.title}"을(를) 목록에서 삭제할까요?` + (book.likes ? `\n추천 ${book.likes}개도 함께 지워집니다.` : ''))) return;
+    async function deleteBook(book, button, message) {
+        if (!await ask({ title: '이 책을 삭제할까요?', text: book.title + (book.likes ? `\n추천 ${book.likes}개도 함께 지워집니다.` : ''), yes: '삭제' })) return;
         run(button, message, async () => {
             await api('book_delete', { p_id: book.id });
             button.closest('dialog').close();
