@@ -129,11 +129,11 @@ input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0;
     white-space: nowrap;
     cursor: pointer;
 }
-.btn:hover { background: #f3a5c3; }
+@media (hover: hover) { .btn:hover { background: #f3a5c3; } }
 .btn.primary { background: var(--red); color: #fff; }
-.btn.primary:hover { background: var(--red-deep); }
+@media (hover: hover) { .btn.primary:hover { background: var(--red-deep); } }
 .btn.danger { background: none; color: var(--red-deep); }
-.btn.danger:hover { background: #f7ddd2; }
+@media (hover: hover) { .btn.danger:hover { background: #f7ddd2; } }
 .btn.small { min-height: 38px; padding: 0 16px; font-size: 0.92rem; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
@@ -162,7 +162,7 @@ table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius
 th, td { padding: 5px 8px; text-align: left; vertical-align: middle; }
 th { padding-top: 9px; padding-bottom: 9px; font-size: 0.85rem; font-weight: 500; color: var(--soft); background: #f7e8cb; white-space: nowrap; }
 td { height: 42px; border-top: 1px solid var(--line); }
-tbody tr:hover { background: #fff5df; }
+@media (hover: hover) { tbody tr:hover { background: #fff5df; } }
 th:first-child, td:first-child { padding-left: 16px; }
 th:last-child, td:last-child { padding-right: 12px; }
 table .btn.small { min-height: 32px; padding: 0 13px; font-size: 0.88rem; }
