@@ -80,6 +80,19 @@ if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname 
   <footer>킹스 크로스역 9와 3/4 승강장</footer>
 </div>
 
+<div class="hw-modal" id="nameModal">
+  <div class="hw-modal-box">
+    <button class="hw-modal-x" data-close="nameModal">✕</button>
+    <h3 class="modal-title">✏️ 닉네임 바꾸기</h3>
+    <p class="modal-sub">와글에서 쓰는 닉네임으로 적어주세요. 다른 멤버와 겹칠 수 없어요.</p>
+    <div class="field"><label for="nameInput">새 닉네임</label><input id="nameInput" maxlength="20" placeholder="예: 초록"></div>
+    <div class="modal-actions">
+      <button class="btn" data-close="nameModal">취소</button>
+      <button class="btn btn-primary" id="nameGo">저장</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
@@ -118,11 +131,19 @@ function render() {
     <div class="t ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}"><span class="avatar" style="background:${esc(t.color)}">${esc(t.icon)}</span>
       <div><div class="n">${esc(t.name)}</div><b>🍺 ${D.coupons(t.team_id)}</b></div></div>`).join('');
   document.getElementById('adminSection').hidden = !(c.isAdmin || c.can('member.manage'));
-  document.getElementById('account').innerHTML = `🔑 ${esc(c.member.name)}${ROLE[c.member.role_code] ? ' · ' + ROLE[c.member.role_code] : ''} <button class="btn btn-sm" id="logout">로그아웃</button>`;
+  document.getElementById('account').innerHTML = `🔑 ${esc(c.member.name)}${ROLE[c.member.role_code] ? ' · ' + ROLE[c.member.role_code] : ''} <button class="btn btn-sm" id="rename">닉네임 바꾸기</button> <button class="btn btn-sm" id="logout">로그아웃</button>`;
   document.getElementById('logout').onclick = () => D.signOut();
+  document.getElementById('rename').onclick = () => { document.getElementById('nameInput').value = c.member.name; HW.openModal('nameModal'); document.getElementById('nameInput').focus(); };
 }
 // 하위 페이지: PC 팝업 / 모바일 전체화면. 팝업 닫으면 새로 읽기
 document.addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) HW.openPage(b.dataset.page, async () => { await D.reload(); render(); }); });
+async function saveName(btn) {
+  const v = document.getElementById('nameInput').value.trim();
+  if (!v) { HW.toast('닉네임을 적어주세요', 'err'); return; }
+  await HW.run(btn, async () => { await D.updateMyName(v); await D.reload(); HW.closeModal('nameModal'); render(); }, '닉네임을 바꿨어요').catch(() => {});
+}
+document.getElementById('nameGo').onclick = e => saveName(e.currentTarget);
+document.getElementById('nameInput').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) saveName(document.getElementById('nameGo')); };
 (async () => { if (await D.start()) render(); })();
 </script>
 </body>

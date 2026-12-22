@@ -15,7 +15,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 |---|---|
 | `migrations/` | 스키마 · RLS · 서버 함수. 파일 이름 순서대로 실행 |
 | `seed/hogwart_2027.sql` | 해리포터 이벤트 초기 데이터 (기숙사, 지팡이 재료, 활동 종류, 아이템 18종, 미션 64개, 멤버 28명, 체스판 64칸). 여러 번 실행해도 중복으로 쌓이지 않음 |
-| `tests/run_all.sql` | 케이스 테스트 153건. 실행 후 전부 롤백되어 DB에 흔적이 남지 않음 |
+| `tests/run_all.sql` | 케이스 테스트 170건. 실행 후 전부 롤백되어 DB에 흔적이 남지 않음 |
 
 ## 지금 쓰는 프로젝트
 
@@ -38,7 +38,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
    -- 신청 목록에서 내 auth_user_id 확인
    select auth_user_id, email, display_name from public.account_requests;
 
-   -- 명단의 내 이름에 연결 + 관리자 지정
+   -- 내 멤버에 연결 + 관리자 지정 (명단에 없으면 먼저 insert)
    update public.members
       set auth_user_id = '<위에서 확인한 auth_user_id>', role_code = 'admin'
     where name = '<내 이름>';
@@ -60,7 +60,10 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 - 화면과 DB 함수는 **역할이 아니라 권한 코드**로 검사합니다 (`has_perm('member.manage')`). 새 역할이 생겨도 `role_permissions`만 고치면 됩니다.
 - 이벤트 하나만 관리하는 사람은 `event_participants.event_role = 'manager'`로 지정합니다. `event.manage_all` 권한이 있으면 모든 이벤트의 관리자로 취급합니다.
-- 로그인 흐름: Google 로그인 → 명단에서 본인 이름 선택(또는 "명단에 없어요") → 관리자 승인 → `members.auth_user_id` 연결. 승인 전에는 아무 데이터도 읽을 수 없습니다.
+- 로그인 흐름: Google 로그인 → 와글 닉네임 직접 입력 → 관리자 승인 → `members.auth_user_id` 연결. 승인 전에는 아무 데이터도 읽을 수 없습니다.
+  - 가입 화면에는 멤버 명단을 보여주지 않습니다. 적은 닉네임이 명단에 있는 미연결 멤버와 같으면 승인할 때 그 멤버에 연결되고, 없으면 새 멤버가 만들어집니다.
+  - 승인된 멤버는 로비의 "닉네임 바꾸기"로 자기 닉네임(`members.name`)을 바꿀 수 있습니다 (`update_my_name`).
+  - 닉네임 규칙: 앞뒤 공백 제거, 1~20자, 제어문자와 `< >` 불가, 다른 멤버와 중복 불가.
 - `status = 'inactive'` 멤버는 로그인은 되지만 권한이 없습니다.
 
 ## 데이터 쓰기 규칙
@@ -74,7 +77,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 | 누구 | 함수 |
 |---|---|
-| 로그인 사용자 | `my_account`, `list_claimable_members`, `request_account` |
+| 로그인 사용자 | `my_account`, `request_account`, `update_my_name`(승인된 멤버) |
 | 참가자 | `team_balances`, `submit_activity`, `check_in`, `cancel_checkin`, `buy_item`, `use_item`, `claim_mission`, `claim_ability`, `capture_cell` |
 | 이벤트 관리자 | `award_mission`, `resolve_item_use`, `adjust_coupons`, `grant_item`, `grant_stat`, `cancel_log`, `cancel_capture`, `set_effect`, `clear_effect` |
 | 멤버 관리 권한 | `decide_account`, `upsert_member`, `unlink_member_account`, `set_member_role` |
@@ -124,7 +127,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 `tests/run_all.sql`을 SQL Editor에 **통째로** 붙여넣고 실행합니다.
 
-- 결과는 일부러 에러로 나옵니다: `TEST_RESULTS {"total":153,"failed":0,...}` → `failed`가 0이면 통과
+- 결과는 일부러 에러로 나옵니다: `TEST_RESULTS {"total":170,"failed":0,...}` → `failed`가 0이면 통과
 - 에러로 끝나기 때문에 테스트 중 만든 계정·기록·도우미 함수가 모두 롤백됩니다
 - 시드가 들어가 있고, 아직 아무도 로그인 연결하지 않은 DB에서 실행하세요 (연결된 계정이 있으면 일부 케이스 결과가 달라질 수 있음)
 - 요일·월에 따라 달라지는 케이스(상점 휴무, 버드나무 A)는 실행 시점에 맞춰 기대값이 바뀝니다

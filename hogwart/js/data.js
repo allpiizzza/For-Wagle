@@ -193,7 +193,8 @@
     setEffect: (code, teamId, memberId, minutes, note) => rpc('set_effect', { p_event: E(), p_code: code, p_team: teamId || null, p_member: memberId || null, p_minutes: minutes || null, p_note: note || null }),
     clearEffect: id => rpc('clear_effect', { p_effect_id: id }),
     // 멤버 · 계정
-    requestAccount: (name, memberId, note) => rpc('request_account', { p_display_name: name || null, p_member_id: memberId || null, p_note: note || null }),
+    requestAccount: (name, note) => rpc('request_account', { p_display_name: name || null, p_note: note || null }),
+    updateMyName: async name => { const v = await rpc('update_my_name', { p_name: name }); await loadAccount(); return v; },
     decideAccount: (uid, approve, memberId = null, newName = null) => rpc('decide_account', { p_auth_user_id: uid, p_approve: approve, p_member_id: memberId, p_new_name: newName }),
     upsertMember: (id, name, nickname, status) => rpc('upsert_member', { p_member_id: id || null, p_name: name, p_nickname: nickname || null, p_status: status || 'active', p_avatar_url: null }),
     unlinkMember: id => rpc('unlink_member_account', { p_member_id: id }),
@@ -264,24 +265,22 @@
         const r = await new Promise(res => { g.querySelector('#gRe').onclick = () => res('re'); g.querySelector('#gEdit').onclick = () => res('edit'); });
         if (r === 're') continue;
       }
-      // 신청서
-      const list = await rpc('list_claimable_members');
-      const g = gateBox(`<div class="ic">✉️</div><h2>와글 멤버 확인</h2>
-        <p>${a.request && a.request.status === 'rejected' ? '이전 신청이 반려됐어요. 다시 신청해 주세요.<br>' : ''}명단에서 내 이름을 골라주세요. 운영진이 승인하면 연결돼요.</p>
-        <label for="gWho">나는</label>
-        <select id="gWho"><option value="">명단에서 고르기</option>${list.map(m => `<option value="${m.member_id}">${escH(m.name)}${m.nickname ? ' (' + escH(m.nickname) + ')' : ''}</option>`).join('')}<option value="new">명단에 없어요 (새로 신청)</option></select>
-        <label for="gName">와글에서 쓰는 이름</label><input id="gName" maxlength="30" placeholder="예: 초록">
+      // 신청서: 와글에서 쓰는 닉네임만 적는다
+      const prev = a.request ? a.request.display_name || '' : '';
+      const g = gateBox(`<div class="ic">✉️</div><h2>호그와트 입학 신청</h2>
+        <p>${a.request && a.request.status === 'rejected' ? '이전 신청이 반려됐어요. 다시 신청해 주세요.<br>' : ''}와글에서 쓰는 닉네임을 적어주세요. 운영진이 승인하면 들어올 수 있어요.</p>
+        <label for="gName">와글 닉네임</label><input id="gName" maxlength="20" placeholder="예: 초록" value="${escH(prev)}">
         <button id="gSend">입학 신청</button><button class="ghost" id="gOut">로그아웃</button><div class="err" id="gErr"></div>`);
-      g.querySelector('#gWho').onchange = e => { const o = e.target.selectedOptions[0]; if (e.target.value && e.target.value !== 'new') g.querySelector('#gName').value = o.textContent.replace(/ \(.*\)$/, ''); };
       g.querySelector('#gOut').onclick = signOut;
       await new Promise(res => {
-        g.querySelector('#gSend').onclick = async () => {
-          const who = g.querySelector('#gWho').value, name = g.querySelector('#gName').value.trim();
-          if (!who) { g.querySelector('#gErr').textContent = '명단에서 고르거나 "명단에 없어요"를 골라주세요'; return; }
-          if (!name) { g.querySelector('#gErr').textContent = '이름을 적어주세요'; return; }
-          try { await W.requestAccount(name, who === 'new' ? null : +who); res(); }
+        const send = async () => {
+          const name = g.querySelector('#gName').value.trim();
+          if (!name) { g.querySelector('#gErr').textContent = '닉네임을 적어주세요'; return; }
+          try { await W.requestAccount(name); res(); }
           catch (e) { g.querySelector('#gErr').textContent = e.message; }
         };
+        g.querySelector('#gSend').onclick = send;
+        g.querySelector('#gName').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) send(); };
       });
     }
   }
