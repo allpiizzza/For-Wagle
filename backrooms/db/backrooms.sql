@@ -209,21 +209,55 @@ end $$;
 
 -- p_books: [{"category": "...", "genre": "...", "title": "...", "author": "...",
 --            "holding": "일부", "owned_count": 50, "owned_unit": "권"}]  한 권도 여러 권도 이 함수로
-create or replace function brooms.books_add(p_token text, p_account_id bigint, p_books jsonb) returns jsonb
+-- p_update_holding: 이미 있는 책이면 소장 정보만 새 값으로 바꾼다
+drop function if exists brooms.books_add(text, bigint, jsonb);  -- 소장 정보 갱신이 없던 예전 버전
+create or replace function brooms.books_add(
+    p_token text, p_account_id bigint, p_books jsonb, p_update_holding boolean default false) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
-declare v_added int;
+declare
+    r record;
+    v_ids bigint[];
+    v_added int := 0;
+    v_updated int := 0;
 begin
     perform brooms.require(p_token);
     if jsonb_typeof(p_books) is distinct from 'array' or jsonb_array_length(p_books) > 1000 then
         raise exception '한 번에 1000권까지 추가할 수 있습니다' using errcode = 'PT400';
     end if;
-    insert into brooms.books (account_id, category, genre, title, author, holding, owned_count, owned_unit)
-    select p_account_id, btrim(coalesce(x->>'category', '')), btrim(coalesce(x->>'genre', '')), btrim(x->>'title'), btrim(coalesce(x->>'author', '')),
-           coalesce(x->>'holding', ''), (x->>'owned_count')::int, coalesce(x->>'owned_unit', '권')
-      from jsonb_array_elements(p_books) x
-    on conflict do nothing;                       -- 같은 계정의 같은 책은 건너뜀
-    get diagnostics v_added = row_count;
-    return jsonb_build_object('added', v_added, 'skipped', jsonb_array_length(p_books) - v_added);
+    for r in
+        select btrim(coalesce(x->>'category', '')) as category, btrim(coalesce(x->>'genre', '')) as genre,
+               btrim(x->>'title') as title, btrim(coalesce(x->>'author', '')) as author,
+               coalesce(x->>'holding', '') as holding, (x->>'owned_count')::int as owned_count, coalesce(x->>'owned_unit', '권') as owned_unit
+          from jsonb_array_elements(p_books) x
+    loop
+        -- 같은 계정(= 같은 소유자·플랫폼)의 같은 책 찾기. 작가까지 같은 책이 먼저고,
+        -- 없으면 제목이 같으면서 작가가 한쪽만 비었거나 한 명이라도 겹치는 책
+        select array_agg(b.id) filter (where lower(b.author) = lower(r.author)) into v_ids
+          from brooms.books b where b.account_id = p_account_id and lower(b.title) = lower(r.title);
+        if v_ids is null then
+            select array_agg(b.id) into v_ids
+              from brooms.books b
+             where p_update_holding and b.account_id = p_account_id and lower(b.title) = lower(r.title)
+               and (b.author = '' or r.author = ''
+                    or regexp_split_to_array(lower(b.author), '\s*[,/·]\s*') && regexp_split_to_array(lower(r.author), '\s*[,/·]\s*'));
+        end if;
+
+        if v_ids is null then
+            insert into brooms.books (account_id, category, genre, title, author, holding, owned_count, owned_unit)
+            values (p_account_id, r.category, r.genre, r.title, r.author, r.holding, r.owned_count, r.owned_unit)
+            on conflict do nothing;
+            if found then v_added := v_added + 1; end if;
+        elsif p_update_holding and cardinality(v_ids) = 1 then      -- 어느 책인지 분명할 때만
+            update brooms.books b
+               set holding = r.holding, owned_count = r.owned_count, owned_unit = r.owned_unit
+             where b.id = v_ids[1]
+               and r.holding <> ''                                                          -- 모르는 값으로 덮지 않는다
+               and not (r.holding = '일부' and r.owned_count is null and b.holding = '일부')
+               and (b.holding, b.owned_count, b.owned_unit) is distinct from (r.holding, r.owned_count, r.owned_unit);
+            if found then v_updated := v_updated + 1; end if;
+        end if;
+    end loop;
+    return jsonb_build_object('added', v_added, 'updated', v_updated, 'skipped', jsonb_array_length(p_books) - v_added - v_updated);
 end $$;
 
 drop function if exists brooms.book_update(text, bigint, bigint, text, text, text);  -- 장르가 없던 예전 버전
