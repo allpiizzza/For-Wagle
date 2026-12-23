@@ -102,7 +102,7 @@ if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname 
   .game .dd { font-size: 12.5px; opacity: .78; margin-top: 2px; line-height: 1.4; }
   @media (max-width: 760px) { .game { min-height: 140px; padding: 14px; border-radius: 20px; } .game .em { font-size: 44px; } .game .tt { font-size: 15.5px; } }
 
-  .statcard { border-radius: 26px; padding: 20px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 60%), var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .statcard { border-radius: 26px; padding: 20px; background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .035), transparent 60%), var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
   .ring { position: relative; width: min(230px, 70vw); aspect-ratio: 1; margin: 6px auto 18px; }
   .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
   .ring .mid { position: absolute; inset: 22%; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(circle, #3a1d2a, #241119); box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px -10px rgba(0, 0, 0, .8); }
@@ -112,8 +112,8 @@ if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname 
   .houses4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .h4 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: 16px; }
   .h4.mine { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--line-strong); }
-  .h4 .ic { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--cl) 30%, #3a1d2a), #241119 75%); box-shadow: 0 0 0 2px var(--cl), 0 0 16px -2px color-mix(in srgb, var(--cd) 70%, transparent); }
-  .h4 b { color: var(--cl); }
+  .h4 .ic { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: color-mix(in srgb, var(--cl) 18%, #2a1520); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cl) 80%, transparent); }
+  .h4 b { color: color-mix(in srgb, var(--cl) 55%, var(--ink)); }
   .h4 .ic em { position: absolute; bottom: -4px; right: -6px; min-width: 20px; height: 20px; border-radius: 999px; background: var(--cream); color: #2a1520; font-style: normal; font-size: 11px; font-weight: 900; display: grid; place-items: center; }
   .h4 b { font-size: 17px; font-weight: 900; letter-spacing: -.03em; }
   .h4 span { font-size: 11px; color: var(--ink-3); font-weight: 700; white-space: nowrap; }
@@ -208,27 +208,25 @@ const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const initial = n => esc([...(n || '?')][0]);
 const greetWord = h => h < 6 ? '늦은 밤이에요' : h < 12 ? '좋은 아침이에요' : h < 18 ? '좋은 오후예요' : '좋은 저녁이에요';
 
-/* 현황판 색: 어두운 와인 바탕에 맞춘 보석빛 두 톤 (기숙사 코드별, 모르는 기숙사는 원래 색) */
+/* 현황판 색: 와인빛 바탕에 조용히 앉는 톤 다운된 기숙사 색 (기숙사 코드별, 모르는 기숙사는 원래 색) */
 const RING = {
-  gryffindor: ['#ff8a7a', '#e2536b'],
-  slytherin:  ['#7ee6c1', '#2fb38a'],
-  ravenclaw:  ['#a9b6ff', '#6f86f0'],
-  hufflepuff: ['#ffe08a', '#e8a93a'],
+  gryffindor: '#b5656b',
+  slytherin:  '#5f9580',
+  ravenclaw:  '#6d7ba8',
+  hufflepuff: '#bf9d5a',
 };
-const ringColor = t => RING[t.code] || [t.color_light || t.color, t.color];
+const ringColor = t => RING[t.code] || t.color_light || t.color;
 
 function ringSvg(parts, total) {
   const r = 42, C = 2 * Math.PI * r, gap = parts.length > 1 ? 3 : 0;
   let off = 0;
-  const defs = parts.map(({ t }, i) => { const [a, b] = ringColor(t); return `<linearGradient id="rg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${esc(a)}"/><stop offset="1" stop-color="${esc(b)}"/></linearGradient>`; }).join('');
-  const segs = parts.map(({ t, n }, i) => {
+  const segs = parts.map(({ t, n }) => {
     const len = total ? Math.max(0, n / total * C - gap) : C / parts.length - gap;
-    const seg = `<circle cx="50" cy="50" r="${r}" fill="none" stroke="url(#rg${i})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" filter="url(#rglow)"/>`;
+    const seg = `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${esc(ringColor(t))}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
     off += total ? n / total * C : C / parts.length;
     return seg;
   }).join('');
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>${defs}<filter id="rglow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-    <circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="9"/><circle cx="50" cy="50" r="${r + 7}" fill="none" stroke="rgba(255,255,255,.04)" stroke-width=".6"/>${segs}</svg>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="9"/>${segs}</svg>`;
 }
 
 function mate(p, meId, team) {
@@ -281,7 +279,7 @@ function render() {
 
   // 기숙사 현황 (도넛 + 4칸)
   document.getElementById('stat').innerHTML = `<div class="ring">${ringSvg(ranked, total)}<div class="mid"><small>전체 버터맥주</small><b>${total}</b><i>잔</i></div></div>
-    <div class="houses4">${ranked.map(({ t, n }, i) => `<div class="h4 ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}" style="--c:${esc(t.color)};--cl:${esc(ringColor(t)[0])};--cd:${esc(ringColor(t)[1])}"><span class="ic">${esc(t.icon)}<em>${i + 1}</em></span><b>${n}</b><span>${esc(t.name)}</span></div>`).join('')}</div>`;
+    <div class="houses4">${ranked.map(({ t, n }, i) => `<div class="h4 ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}" style="--c:${esc(t.color)};--cl:${esc(ringColor(t))}"><span class="ic">${esc(t.icon)}<em>${i + 1}</em></span><b>${n}</b><span>${esc(t.name)}</span></div>`).join('')}</div>`;
 
   // 우리 기숙사 친구들 (PC 오른쪽 막대 / 좁은 화면 가로 줄)
   if (c.team) {
