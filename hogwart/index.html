@@ -48,7 +48,7 @@ if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname 
   .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); cursor: pointer; font-size: 16px; }
   .icon-btn:hover { background: rgba(255, 255, 255, .12); }
   .me-av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .16); }
-  @media (max-width: 760px) { .top { margin-bottom: 12px; } .top .pill.date { display: none; } }
+  @media (max-width: 760px) { .top { margin-bottom: 12px; gap: 10px 8px; } .top .hi { flex: 1 1 100%; } .top .pill.date { display: none; } .top #shopPill { margin-right: auto; } }
 
   /* 첫 줄: 큰 그림 카드 + 오른쪽 요약 3장 */
   .feature { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; margin-bottom: 26px; }

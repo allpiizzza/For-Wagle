@@ -17,6 +17,15 @@
   .tcard .c { font-size: 28px; font-weight: 800; margin: 4px 0 8px; }
   .tcard .row2 { display: flex; gap: 6px; flex-wrap: wrap; }
   .tcard .btn { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.4); min-height: 34px; }
+  @media (max-width: 520px) {
+    .teams4 { gap: 10px; }
+    .tcard { padding: 12px; }
+    .tcard .c { font-size: 24px; margin: 2px 0 6px; }
+    .tcard .meta { font-size: 12px; line-height: 1.45; }
+    .tcard .row2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .tcard .row2 .btn { padding: 4px 0; }
+    .tcard .row2 .btn:last-child { grid-column: 1 / -1; }
+  }
   /* 작은 머리 줄 */
   .ahead { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 18px; border-radius: 24px; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
   .ahead .back { display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--ink-2); font-weight: 700; font-size: 13.5px; text-decoration: none; }
