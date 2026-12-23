@@ -28,6 +28,10 @@
   .canceled td { opacity: .45; text-decoration: line-through; }
   .help { font-size: 13px; color: var(--ink-3); margin: 4px 0 12px; line-height: 1.55; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+  .filters .input { width: auto; min-height: 36px; }
+  .filters .cnt { font-size: 13px; color: var(--ink-3); }
+  .sumline { font-size: 13px; color: var(--ink-3); margin: 10px 0 14px; }
   textarea.mono { font-family: ui-monospace, monospace; font-size: 12.5px; min-height: 70px; }
 </style>
 </head>
@@ -60,6 +64,7 @@
       <section class="panel">
         <div class="panel-head"><div><h2>👥 와글 멤버</h2><div class="sub">이벤트와 상관없는 전체 명단 · 모임 역할은 관리자만 바꿀 수 있어요</div></div>
           <div class="actions"><button class="btn btn-primary" onclick="addMember()">+ 멤버 추가</button></div></div>
+        <div class="filters"><select class="input" id="mLink" onchange="filterMembers()"><option value="">로그인 전체</option><option value="linked">연결됨</option><option value="unlinked">미연결</option></select><span class="cnt" id="mCnt"></span></div>
         <table class="tbl"><thead><tr><th>이름</th><th>닉네임</th><th>로그인</th><th>모임 역할</th><th>상태</th><th></th></tr></thead><tbody id="mBody"></tbody></table>
       </section>
     </div>
@@ -67,6 +72,13 @@
     <!-- 기숙사 배정 · 지팡이 -->
     <section class="panel" data-pane="assign" hidden>
       <div class="panel-head"><div><h2>🏰 기숙사 배정 · 지팡이</h2><div class="sub">뽑기 결과를 넣어요. 배정하면 빈 지팡이가 자동으로 생겨요. 학년은 기숙사 안에서 겹칠 수 없어요</div></div></div>
+      <div class="teams4" id="aSum"></div>
+      <div class="sumline" id="aSumLine"></div>
+      <div class="filters">
+        <select class="input" id="aLink" onchange="filterAssign()"><option value="">로그인 전체</option><option value="linked">연결됨</option><option value="unlinked">미연결</option></select>
+        <select class="input" id="aTeam" onchange="filterAssign()"></select>
+        <span class="cnt" id="aCnt"></span>
+      </div>
       <table class="tbl"><thead><tr><th>멤버</th><th>기숙사</th><th>학년</th><th>이벤트 역할</th><th>목재</th><th>심재</th><th>지팡이 이름 · 이미지</th><th></th></tr></thead><tbody id="aBody"></tbody></table>
     </section>
 
@@ -250,7 +262,7 @@ function setupTabs() {
 async function renderAll() {
   const jobs = [];
   if (C.can('member.manage')) jobs.push(renderMembersTab());
-  if (C.isAdmin) { renderAssign(); renderMissions(); renderItems(); jobs.push(renderCoupons(), renderJudge()); }
+  if (C.isAdmin) { renderMissions(); renderItems(); jobs.push(renderAssign(), renderCoupons(), renderJudge()); }
   await Promise.all(jobs);
 }
 async function reloadAll() { await D.reload(); C = D.context(); await renderAll(); }
@@ -271,13 +283,19 @@ async function renderMembersTab() {
       <td>${r.status === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="decide('${r.auth_user_id}', true, this)">승인</button> <button class="btn btn-sm btn-danger" onclick="decide('${r.auth_user_id}', false, this)">반려</button>` : ''}</td></tr>`;
   }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--ink-3)">신청이 없어요</td></tr>';
   const canRole = C.can('role.manage');
-  $('mBody').innerHTML = allMembers.map(m => `<tr data-m="${m.member_id}">
+  $('mBody').innerHTML = allMembers.map(m => `<tr data-m="${m.member_id}" data-link="${m.auth_user_id ? 'linked' : 'unlinked'}">
     <td data-label="이름"><input class="input m_name" value="${esc(m.name)}"></td>
     <td data-label="닉네임"><input class="input m_nick" value="${esc(m.nickname || '')}"></td>
     <td data-label="로그인">${m.auth_user_id ? `<span class="tag ok">연결됨</span>${m.member_id !== C.member.member_id ? ` <button class="btn btn-sm" onclick="unlink(${m.member_id}, this)">해제</button>` : ''}` : '<span class="note">미연결</span>'}</td>
     <td data-label="모임 역할"><select class="input m_role" ${canRole && m.member_id !== C.member.member_id ? '' : 'disabled'}>${ROLES.map(r => `<option value="${r.role_code}" ${r.role_code === m.role_code ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></td>
     <td data-label="상태"><select class="input m_status"><option value="active">활동</option><option value="inactive" ${m.status === 'inactive' ? 'selected' : ''}>휴면</option></select></td>
     <td><button class="btn btn-sm btn-primary" onclick="saveMember(${m.member_id}, this)">저장</button></td></tr>`).join('');
+  filterMembers();
+}
+function filterMembers() {
+  const v = $('mLink').value; let n = 0;
+  document.querySelectorAll('#mBody tr[data-m]').forEach(tr => { const ok = !v || tr.dataset.link === v; tr.hidden = !ok; if (ok) n++; });
+  $('mCnt').textContent = `${n}명`;
 }
 function decide(uid, ok, btn) {
   const sel = document.querySelector(`tr[data-u="${uid}"] .rq_m`), v = sel ? sel.value : 'new';
@@ -299,13 +317,27 @@ function addMember() {
 }
 
 /* ---------- 기숙사 배정 · 지팡이 ---------- */
-function renderAssign() {
+let linkMap = {};
+async function renderAssign() {
+  const { data: links } = await D.sb.from('members').select('member_id, auth_user_id');
+  linkMap = Object.fromEntries((links || []).map(x => [x.member_id, !!x.auth_user_id]));
   const woods = Object.values(D.WOODS), cores = Object.values(D.CORES);
   const opt = (list, sel) => '<option value="">-</option>' + list.map(o => `<option value="${esc(o.code)}" ${o.code === sel ? 'selected' : ''}>${esc(o.icon) || ''} ${esc(o.label)}</option>`).join('');
   const rows = D.db.members.filter(m => m.status === 'active').map(m => ({ m, p: D.part(m.member_id), ch: D.character(m.member_id) }))
     .sort((a, b) => ((a.p && a.p.team_id) || 999) - ((b.p && b.p.team_id) || 999) || ((a.p && a.p.team_seq) || 99) - ((b.p && b.p.team_seq) || 99) || a.m.name.localeCompare(b.m.name));
-  $('aBody').innerHTML = rows.map(({ m, p, ch }) => `<tr data-a="${m.member_id}">
-    <td data-label="멤버"><b>${esc(m.name)}</b>${p ? '' : '<div class="meta">미참가</div>'}</td>
+  // 기숙사별 요약 (활동 중 멤버 기준)
+  const linked = id => !!linkMap[id];
+  $('aSum').innerHTML = D.db.teams.map(t => {
+    const ms = rows.filter(r => r.p && r.p.team_id === t.team_id), on = ms.filter(r => linked(r.m.member_id)).length;
+    return `<div class="tcard" style="background:${esc(t.color)}"><div class="n">${esc(t.icon)} ${esc(t.name)}</div><div class="c">${ms.length}명</div><div class="meta" style="color:#fff;opacity:.85">로그인 연결 ${on} · 미연결 ${ms.length - on}</div></div>`;
+  }).join('');
+  const none = rows.filter(r => !r.p || !r.p.team_id), allOn = rows.filter(r => linked(r.m.member_id)).length;
+  $('aSumLine').textContent = `전체 ${rows.length}명 · 기숙사 미배정 ${none.length}명 · 로그인 연결 ${allOn}명 / 미연결 ${rows.length - allOn}명`;
+  const keep = $('aTeam').value;
+  $('aTeam').innerHTML = '<option value="">기숙사 전체</option>' + D.db.teams.map(t => `<option value="${t.team_id}">${esc(t.icon)} ${esc(t.name)}</option>`).join('') + '<option value="none">미배정</option>';
+  $('aTeam').value = keep;
+  $('aBody').innerHTML = rows.map(({ m, p, ch }) => `<tr data-a="${m.member_id}" data-link="${linked(m.member_id) ? 'linked' : 'unlinked'}" data-team="${p && p.team_id ? p.team_id : 'none'}">
+    <td data-label="멤버"><b>${esc(m.name)}</b> ${linked(m.member_id) ? '<span class="tag ok">연결됨</span>' : '<span class="tag">미연결</span>'}${p ? '' : '<div class="meta">미참가</div>'}</td>
     <td data-label="기숙사"><select class="input a_team">${teamOpt(p && p.team_id, '미배정')}</select></td>
     <td data-label="학년"><input class="input a_seq" type="number" min="1" style="width:70px" value="${p && p.team_seq ? p.team_seq : ''}"></td>
     <td data-label="이벤트 역할"><select class="input a_role"><option value="player">참가자</option><option value="manager" ${p && p.event_role === 'manager' ? 'selected' : ''}>이벤트팀</option></select></td>
@@ -313,6 +345,12 @@ function renderAssign() {
     <td data-label="심재"><select class="input a_core" ${ch ? '' : 'disabled'}>${opt(cores, ch && ch.trait_b)}</select></td>
     <td data-label="지팡이"><input class="input a_wname" placeholder="지팡이 이름" value="${esc((ch && ch.name) || '')}" ${ch ? '' : 'disabled'}><input class="input a_wimg w_img" style="margin-top:4px" placeholder="assets/wand/${m.member_id}.png 또는 URL" value="${esc((ch && ch.image_url) || '')}" ${ch ? '' : 'disabled'}></td>
     <td><button class="btn btn-sm btn-primary" onclick="saveAssign(${m.member_id}, this)">${p ? '저장' : '참가 등록'}</button>${p ? ` <button class="btn btn-sm btn-danger" onclick="removePart(${m.member_id}, this)">빼기</button>` : ''}</td></tr>`).join('');
+  filterAssign();
+}
+function filterAssign() {
+  const l = $('aLink').value, t = $('aTeam').value; let n = 0;
+  document.querySelectorAll('#aBody tr[data-a]').forEach(tr => { const ok = (!l || tr.dataset.link === l) && (!t || tr.dataset.team === t); tr.hidden = !ok; if (ok) n++; });
+  $('aCnt').textContent = `${n}명`;
 }
 function saveAssign(id, btn) {
   const tr = document.querySelector(`tr[data-a="${id}"]`), team = +tr.querySelector('.a_team').value || null, seq = +tr.querySelector('.a_seq').value || null;
