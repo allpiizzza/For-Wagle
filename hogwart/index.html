@@ -7,77 +7,173 @@
 <script>/* /hogwart 처럼 끝 슬래시 없이 열면 css/·js/·assets/ 상대 경로가 사이트 루트로 풀려 깨지므로 /hogwart/ 로 바로잡는다 */
 if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700;900&display=swap">
 <link rel="stylesheet" href="css/common.css">
 <link rel="stylesheet" href="css/theme.css">
 <style>
-  :root { --accent: #5b21b6; }
-  .hw-page { max-width: 920px; }
-  .hero:not([data-img]) { min-height: 220px; background-image: linear-gradient(135deg, #2e1065, #5b21b6 55%, #7c3aed); }
-  .hero[data-img] { background-position: center 40%; }
-  .hero:not([data-img])::before { background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.18), transparent 40%), linear-gradient(180deg, transparent 40%, rgba(15,10,25,.45)); }
+  :root { --accent: #e2536b; }
+  body { overflow-x: hidden; }
+  .app { display: grid; grid-template-columns: 76px minmax(0, 1fr) 84px; gap: 22px; max-width: 1360px; margin: 0 auto; padding: 22px 22px 40px; align-items: start; }
+  @media (max-width: 1080px) { .app { grid-template-columns: 76px minmax(0, 1fr); } .rail { display: none !important; } }
+  @media (max-width: 760px) { .app { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 96px; gap: 16px; } }
 
-  /* 내 팀 카드 */
-  .me-card { border-radius: 18px; padding: 20px; color: #fff; margin-bottom: 12px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
-  .me-card .big-icon { position: absolute; right: -6px; bottom: -18px; font-size: 110px; opacity: .18; }
-  .me-card .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: relative; }
-  .me-card .name { font-size: 22px; font-weight: 800; }
-  .me-card .sub { font-size: 14px; opacity: .9; }
-  .me-card .coin { background: rgba(0,0,0,.35); color: #fde68a; }
-  .me-card .mission { position: relative; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.22); font-size: 14px; line-height: 1.55; }
-  .me-card .mission b { display: block; font-size: 15px; margin-bottom: 2px; }
+  /* 왼쪽 아이콘 막대 · 오른쪽 우리 기숙사 막대 */
+  .side, .rail { position: sticky; top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 0; border-radius: 28px; background: var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); min-height: calc(100vh - 44px); }
+  .side .logo { width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center; font-size: 24px; background: linear-gradient(135deg, var(--gold), #e08a2c); box-shadow: 0 10px 24px -10px rgba(246, 196, 83, .8); margin-bottom: 14px; }
+  .nav-ic { position: relative; width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; font-size: 22px; border: 0; background: transparent; cursor: pointer; transition: background .15s, transform .15s; }
+  .nav-ic:hover { background: rgba(255, 255, 255, .08); transform: translateY(-1px); }
+  .nav-ic.home { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent); }
+  .nav-ic .tip { position: absolute; left: 62px; top: 50%; transform: translateY(-50%); padding: 5px 10px; border-radius: 10px; background: var(--surface-3); font-size: 12.5px; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 5; }
+  .nav-ic:hover .tip { opacity: 1; }
+  .side .grow { flex: 1; }
+  .side .nav-ic.admin { border: 1px dashed var(--line-strong); }
+  @media (max-width: 760px) { .side { display: none; } }
 
-  .teams4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 22px; }
-  .teams4 .t { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 10px; }
-  .teams4 .t.mine { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  .teams4 .t .avatar { width: 36px; height: 36px; font-size: 18px; }
-  .teams4 .t .n { font-size: 13px; color: var(--ink-3); line-height: 1.3; }
-  .teams4 .t b { font-size: 18px; }
-  @media (max-width: 640px) { .teams4 { grid-template-columns: 1fr 1fr; } }
+  .rail .ttl { font-size: 11px; font-weight: 800; color: var(--ink-3); letter-spacing: .02em; text-align: center; line-height: 1.3; }
+  .mate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 64px; }
+  .mate .av { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #fff; background: var(--c); box-shadow: 0 0 0 2px rgba(255, 255, 255, .12), 0 8px 18px -8px rgba(0, 0, 0, .8); }
+  .mate.me .av { box-shadow: 0 0 0 2px var(--cream), 0 0 18px var(--accent-glow); }
+  .mate .gr { position: absolute; top: -2px; right: 6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--cream); color: #2a1520; font-size: 10.5px; font-weight: 900; display: grid; place-items: center; }
+  .mate .nm { font-size: 11px; font-weight: 700; color: var(--ink-2); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail .more { font-size: 11.5px; color: var(--ink-3); font-weight: 700; }
 
-  .section-label { font-size: 14px; font-weight: 800; color: var(--ink-2); margin: 6px 2px 10px; }
-  .menu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
-  @media (max-width: 640px) { .menu { grid-template-columns: 1fr; gap: 10px; } }
-  .menu-btn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; box-shadow: var(--shadow); transition: transform .15s, border-color .15s; }
-  .menu-btn:hover { transform: translateY(-2px); border-color: var(--c); }
-  .menu-btn .ic { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 26px; background: color-mix(in srgb, var(--c) 30%, var(--surface)); }
-  .menu-btn .tx { flex: 1; min-width: 0; }
-  .menu-btn .tt { display: block; font-size: 16.5px; font-weight: 800; color: var(--ink); }
-  .menu-btn .dd { display: block; font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
-  .menu-btn .ar { font-size: 22px; color: var(--ink-3); }
-  .menu-btn.admin { border-style: dashed; border-color: #8b5cf6; }
+  /* 맨 위 인사 줄 */
+  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .top .hi { flex: 1; min-width: 0; }
+  .top h2 { font-size: clamp(20px, 2.6vw, 26px); font-weight: 600; letter-spacing: -.03em; line-height: 1.3; color: var(--ink-2); }
+  .top h2 b { color: var(--ink); font-weight: 900; }
+  .top .sub { font-size: 13.5px; color: var(--ink-3); margin-top: 2px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); font-size: 13.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+  .pill.open { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+  .pill.open::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); background: rgba(255, 255, 255, .06); cursor: pointer; font-size: 16px; }
+  .icon-btn:hover { background: rgba(255, 255, 255, .12); }
+  .me-av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .16); }
+  @media (max-width: 760px) { .top { margin-bottom: 12px; } .top .pill.date { display: none; } }
 
-  .dev { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--ink-3); padding: 12px; border: 1px dashed var(--line-strong); border-radius: 12px; }
-  .dev select { min-height: 36px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); }
-  footer { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 18px; font-family: var(--font-display); }
+  /* 첫 줄: 큰 그림 카드 + 오른쪽 요약 3장 */
+  .feature { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; margin-bottom: 26px; }
+  @media (max-width: 1000px) { .feature { grid-template-columns: 1fr; } }
+  .feature .hero { margin: 0; min-height: 320px; }
+  .feature .hero[data-img] { min-height: 320px; background-position: center 40%; }
+  .feature .hero .lead { max-width: 440px; }
+  .feature .hero[data-img]::before { background: linear-gradient(90deg, rgba(23, 10, 18, .82) 0%, rgba(23, 10, 18, .45) 45%, rgba(23, 10, 18, 0) 75%), linear-gradient(180deg, rgba(23, 10, 18, 0) 45%, rgba(23, 10, 18, .85) 100%); }
+  .hero .hero-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .hero .faces { display: flex; }
+  .hero .faces span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; margin-left: -8px; box-shadow: 0 0 0 2px #24111b; }
+  .hero .faces span:first-child { margin-left: 0; }
+  .hero .hero-row .sticker { background: rgba(255, 255, 255, .14); color: #fff; backdrop-filter: blur(8px); }
+  .hero .dots { position: absolute; top: 24px; right: 26px; display: flex; gap: 5px; }
+  .hero .dots i { width: 7px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .4); } .hero .dots i:first-child { width: 22px; background: var(--rose); }
+  @media (max-width: 760px) { .feature .hero, .feature .hero[data-img] { min-height: 250px; } .hero .dots { display: none; } }
+
+  .stack { display: flex; flex-direction: column; gap: 12px; }
+  .qcard { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; background: var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: left; cursor: pointer; width: 100%; transition: transform .15s, border-color .15s; }
+  .qcard:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .qcard .ic { width: 52px; height: 52px; flex: none; border-radius: 16px; display: grid; place-items: center; font-size: 26px; background: var(--c, var(--surface-3)); box-shadow: 0 10px 22px -12px var(--c, #000); }
+  .qcard .tx { flex: 1; min-width: 0; }
+  .qcard .k, .qcard .t, .qcard .d { display: block; }
+  .qcard .k { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+  .qcard .t { font-size: 15.5px; font-weight: 800; letter-spacing: -.02em; line-height: 1.35; }
+  .qcard .d { font-size: 12.5px; color: var(--ink-3); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .qcard .go { flex: none; color: var(--ink-3); font-size: 18px; }
+  .qcard.house { background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 55%, transparent), transparent 75%), var(--glass), var(--glass-solid); }
+  .qcard .nums { display: flex !important; gap: 16px; margin-top: 4px; }
+  .qcard .nums > span { display: block; }
+  .qcard .nums b { font-size: 20px; font-weight: 900; letter-spacing: -.03em; }
+  .qcard .nums small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 700; margin-top: -2px; }
+
+  /* 두 번째 줄: 바로가기 카드 + 기숙사 현황 */
+  .second { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 18px; }
+  @media (max-width: 1000px) { .second { grid-template-columns: 1fr; } }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 12px; }
+  .sec-head h3 { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+  .sec-head span { font-size: 12.5px; color: var(--ink-3); font-weight: 600; }
+  @media (max-width: 760px) { .sec-head span.pc { display: none; } }
+  .games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 760px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+  .game { position: relative; overflow: hidden; min-height: 168px; padding: 16px; border-radius: 24px; border: 1px solid var(--line); text-align: left; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; color: #fff;
+    background: radial-gradient(circle at 80% 15%, color-mix(in srgb, var(--c) 60%, transparent), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--c) 45%, #2a1520), #1d0e16 80%);
+    box-shadow: var(--shadow); transition: transform .18s, box-shadow .18s; }
+  .game:hover { transform: translateY(-3px) rotate(-.4deg); box-shadow: var(--shadow-lift), 0 20px 40px -20px var(--c); }
+  .game .em { position: absolute; top: 12px; right: 12px; font-size: 56px; line-height: 1; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); transform: rotate(8deg); transition: transform .2s; }
+  .game:hover .em { transform: rotate(0) scale(1.06); }
+  .game .badge { position: absolute; top: 14px; left: 14px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .14); backdrop-filter: blur(6px); font-size: 13px; }
+  .game .tt { font-size: 17px; font-weight: 900; letter-spacing: -.03em; line-height: 1.25; }
+  .game .dd { font-size: 12.5px; opacity: .78; margin-top: 2px; line-height: 1.4; }
+  @media (max-width: 760px) { .game { min-height: 140px; padding: 14px; border-radius: 20px; } .game .em { font-size: 44px; } .game .tt { font-size: 15.5px; } }
+
+  .statcard { border-radius: 26px; padding: 20px; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 60%), var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ring { position: relative; width: min(230px, 70vw); aspect-ratio: 1; margin: 6px auto 18px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); filter: drop-shadow(0 0 18px rgba(255, 107, 122, .25)); }
+  .ring .mid { position: absolute; inset: 22%; border-radius: 50%; display: grid; place-content: center; text-align: center; background: radial-gradient(circle, #3a1d2a, #241119); box-shadow: inset 0 0 0 1px var(--line), 0 10px 30px -10px rgba(0, 0, 0, .8); }
+  .ring .mid small { font-size: 12px; color: var(--ink-3); font-weight: 700; }
+  .ring .mid b { font-size: 34px; font-weight: 900; letter-spacing: -.04em; line-height: 1.1; }
+  .ring .mid i { font-style: normal; font-size: 12.5px; color: var(--ink-3); font-weight: 700; }
+  .houses4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .h4 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: 16px; }
+  .h4.mine { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--line-strong); }
+  .h4 .ic { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cl) 35%, transparent), 0 10px 20px -10px var(--cl); }
+  .h4 .ic em { position: absolute; bottom: -4px; right: -6px; min-width: 20px; height: 20px; border-radius: 999px; background: var(--cream); color: #2a1520; font-style: normal; font-size: 11px; font-weight: 900; display: grid; place-items: center; }
+  .h4 b { font-size: 17px; font-weight: 900; letter-spacing: -.03em; }
+  .h4 span { font-size: 11px; color: var(--ink-3); font-weight: 700; white-space: nowrap; }
+
+  /* 휴대폰: 우리 기숙사 줄 · 계정 줄 */
+  .mates-m { display: none; }
+  @media (max-width: 1080px) { .mates-m { display: block; margin-top: 18px; } .mates-m .row-m { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; } }
+  .account { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding: 14px 16px; border-radius: 22px; background: var(--glass), var(--glass-solid); border: 1px solid var(--line); }
+  .account .who { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .account .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  footer { text-align: center; color: var(--ink-3); font-size: 12.5px; margin-top: 24px; letter-spacing: .02em; }
 </style>
 </head>
 <body>
-<div class="hw-page">
-  <header class="hero" data-img-src="assets/header/lobby.png">
-    <span class="hero-emoji">🦉</span>
-    <span class="eyebrow">Wagle · Hogwarts 2027</span>
-    <h1>호그와트에 온 걸 환영해요</h1>
-    <p class="lead">축하합니다! 마침내 올빼미가 편지를 전달했군요 🪄</p>
-  </header>
+<div class="app">
+  <aside class="side" aria-label="메뉴">
+    <span class="logo" title="호그와트">🦉</span>
+    <button class="nav-ic home" aria-label="로비">🏠<span class="tip">로비</span></button>
+    <div id="sideNav" style="display:contents"></div>
+    <span class="grow"></span>
+    <div id="sideAdmin" style="display:contents"></div>
+  </aside>
 
-  <section class="me-card" id="meCard"></section>
-  <div class="teams4" id="teams4"></div>
-
-  <div class="section-label">🏰 호그와트 바로가기</div>
-  <nav class="menu" id="menu"></nav>
-
-  <div id="adminSection" hidden>
-    <div class="section-label">🔐 관리자</div>
-    <div class="menu">
-      <button class="menu-btn admin" data-page="admin.html" style="--c:#6d28d9">
-        <span class="ic">🗝️</span><span class="tx"><span class="tt">관리실</span><span class="dd">입학 승인 · 기숙사 배정 · 미션 · 아이템 · 쿠폰 · 판정</span></span><span class="ar">›</span>
-      </button>
+  <main>
+    <div class="top">
+      <div class="hi"><h2 id="hello"></h2><div class="sub" id="helloSub"></div></div>
+      <span class="pill date" id="today"></span>
+      <span id="shopPill"></span>
+      <button class="icon-btn" id="renameTop" title="닉네임 바꾸기" aria-label="닉네임 바꾸기">✏️</button>
+      <span class="me-av" id="meAv"></span>
     </div>
-  </div>
 
-  <div class="dev" id="account"></div>
-  <footer>킹스 크로스역 9와 3/4 승강장</footer>
+    <div class="feature">
+      <header class="hero" data-img-src="assets/header/lobby.png">
+        <span class="hero-emoji">🦉</span>
+        <span class="dots"><i></i><i></i><i></i></span>
+        <span class="eyebrow">✨ Wagle · Hogwarts 2027</span>
+        <h1>호그와트에 온 걸<br>환영해요</h1>
+        <p class="lead">축하합니다! 마침내 올빼미가 편지를 전달했군요. 기숙사 친구들과 버터맥주를 모아 보세요.</p>
+        <div class="hero-row" id="heroRow"></div>
+      </header>
+      <div class="stack" id="stack"></div>
+    </div>
+
+    <div class="second">
+      <section>
+        <div class="sec-head"><h3>호그와트 바로가기</h3><span class="pc">PC는 창으로, 휴대폰은 전체 화면으로 열려요</span></div>
+        <nav class="games" id="menu"></nav>
+      </section>
+      <section>
+        <div class="sec-head"><h3>기숙사 현황</h3><span>버터맥주 쿠폰 기준</span></div>
+        <div class="statcard" id="stat"></div>
+      </section>
+    </div>
+
+    <section class="mates-m" id="matesM"></section>
+    <section class="account" id="account"></section>
+    <footer>킹스 크로스역 9와 3/4 승강장</footer>
+  </main>
+
+  <aside class="rail" id="rail" aria-label="우리 기숙사"></aside>
 </div>
 
 <div class="hw-modal" id="nameModal">
@@ -100,40 +196,101 @@ if (!/(\/|\.html)$/.test(location.pathname)) location.replace(location.pathname 
 <script>
 const D = HWData, { esc } = HW;
 const MENU = [
-  ['house.html',   '🏰', '#b45309', '기숙사 출석부 & 금고', '활동 입력 · 쿠폰 받기 · 우리 기숙사 금고'],
-  ['freedom.html', '📖', '#0369a1', '프리덤 자습실',        '같은 시간 같은 기숙사 2명이면 버터맥주 +1'],
-  ['wands.html',   '🪄', '#7c3aed', '올리밴더의 지팡이',    '지팡이에 능력치 주입하기 · 레벨업'],
-  ['shop.html',    '🎪', '#be185d', '위즐리 장난감 가게',   '기숙사 쿠폰으로 아이템 구매 (화·일 오픈)'],
-  ['chess.html',   '♟️', '#4d7c0f', '마법사의 체스판',      '1월 메인 미션 · 완독 미션으로 영토점령'],
-  ['map.html',     '🗺️', '#0f766e', '와루더즈 맵',          '나는 천하의 멍텅구리임을 엄숙하게 선언합니다'],
+  ['house.html',   '🏰', '#f6a23a', '기숙사 출석부', '활동 입력 · 쿠폰 · 금고'],
+  ['freedom.html', '📖', '#3fb5c9', '프리덤 자습실', '함께 읽으면 +1'],
+  ['wands.html',   '🪄', '#9b7bff', '올리밴더 지팡이', '능력치 주입 · 레벨업'],
+  ['shop.html',    '🎪', '#ff5d8f', '위즐리 장난감 가게', '쿠폰으로 아이템 (화·일)'],
+  ['chess.html',   '♟️', '#6cc24a', '마법사의 체스판', '완독 미션 영토점령'],
+  ['map.html',     '🗺️', '#ff7a45', '와루더즈 맵', '나는 천하의 멍텅구리임을…'],
 ];
-document.getElementById('menu').innerHTML = MENU.map(([p, ic, c, t, d]) =>
-  `<button class="menu-btn" data-page="${p}" style="--c:${c}"><span class="ic">${ic}</span><span class="tx"><span class="tt">${t}</span><span class="dd">${d}</span></span><span class="ar">›</span></button>`).join('');
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const initial = n => esc([...(n || '?')][0]);
+const greetWord = h => h < 6 ? '늦은 밤이에요' : h < 12 ? '좋은 아침이에요' : h < 18 ? '좋은 오후예요' : '좋은 저녁이에요';
+
+function ringSvg(parts, total) {
+  const r = 42, C = 2 * Math.PI * r, gap = parts.length > 1 ? 2.2 : 0;
+  let off = 0;
+  const segs = parts.map(({ t, n }) => {
+    const len = total ? Math.max(0, n / total * C - gap) : C / parts.length - gap;
+    const seg = `<circle cx="50" cy="50" r="${r}" fill="none" stroke="${esc(t.color_light || t.color)}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`;
+    off += total ? n / total * C : C / parts.length;
+    return seg;
+  }).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="11"/>${segs}</svg>`;
+}
+
+function mate(p, meId, team) {
+  const nm = p.member ? p.member.name : '';
+  return `<div class="mate ${p.member_id === meId ? 'me' : ''}" title="${esc(nm)}" style="--c:${esc(team.color)}"><span class="av">${initial(nm)}</span>${p.grade ? `<span class="gr">${p.grade}</span>` : ''}<span class="nm">${esc(nm)}</span></div>`;
+}
 
 function render() {
   const c = D.context();
-  const card = document.getElementById('meCard');
-  const month = D.eventNow().getMonth() + 1;
+  const now = D.eventNow();
+  const month = now.getMonth() + 1;
   const main = D.db.missions.find(q => q.type === 'main' && q.is_active && q.month === month) || D.db.missions.find(q => q.type === 'main' && q.is_active);
   const ROLE = { admin: '관리자', staff: '운영진' };
+  const isAdmin = c.isAdmin || c.can('member.manage');
+  const open = D.shopOpenToday();
+  const openDays = (((D.db.event && D.db.event.settings && D.db.event.settings.shop) || {}).open_days || []).map(d => DOW[d]).join('·') + ((((D.db.event && D.db.event.settings && D.db.event.settings.shop) || {}).open_days || []).length ? '요일' : '');
+  const ranked = D.db.teams.map(t => ({ t, n: D.coupons(t.team_id) })).sort((a, b) => b.n - a.n);
+  const total = ranked.reduce((a, x) => a + x.n, 0);
+  if (c.team) document.documentElement.style.setProperty('--accent', c.team.color_light || c.team.color);
+
+  document.getElementById('hello').innerHTML = `${greetWord(now.getHours())}, <b>${esc(c.member.name)}</b>님`;
+  document.getElementById('helloSub').textContent = c.team ? `오늘도 ${c.team.name}에 버터맥주를 모아 볼까요?` : '기숙사가 정해지면 여기서 우리 기숙사 소식을 볼 수 있어요';
+  document.getElementById('today').textContent = `📅 ${month}월 ${now.getDate()}일 ${DOW[now.getDay()]}요일`;
+  document.getElementById('shopPill').innerHTML = `<span class="pill ${open ? 'open' : ''}">${open ? '가게 열림' : '🎪 가게 닫힘'}</span>`;
+  const meAv = document.getElementById('meAv');
+  meAv.style.background = c.team ? c.team.color : '#5a3a48'; meAv.textContent = c.team ? c.team.icon : '🔑';
+
+  // 왼쪽 막대
+  document.getElementById('sideNav').innerHTML = MENU.map(([p, ic, , t]) => `<button class="nav-ic" data-page="${p}" aria-label="${t}">${ic}<span class="tip">${t}</span></button>`).join('');
+  document.getElementById('sideAdmin').innerHTML = isAdmin ? '<button class="nav-ic admin" data-page="admin.html" aria-label="관리실">🗝️<span class="tip">관리실</span></button>' : '';
+
+  // 그림 카드 아래 줄: 기숙사 얼굴 + 참가 인원
+  const people = D.db.parts.filter(p => p.team_id).length;
+  document.getElementById('heroRow').innerHTML = `<span class="faces">${D.db.teams.map(t => `<span style="background:${esc(t.color)}">${esc(t.icon)}</span>`).join('')}</span><span class="sticker">🧙 ${people}명이 함께해요</span>`;
+
+  // 오른쪽 요약 3장
+  const myRank = c.team ? ranked.findIndex(x => x.t.team_id === c.team.team_id) + 1 : 0;
+  const houseCard = c.team
+    ? `<button class="qcard house" data-page="house.html" style="--tc:${esc(c.team.color)};--c:${esc(c.team.color)}"><span class="ic">${esc(c.team.icon)}</span>
+        <span class="tx"><span class="k">${esc(c.member.name)} · ${c.part.team_seq || '-'}학년${c.part.event_role === 'manager' ? ' · 이벤트팀' : ''}</span><span class="t">${esc(c.team.name)}</span>
+        <span class="nums"><span><b>🍺 ${D.coupons(c.team.team_id)}</b><small>버터맥주</small></span><span><b>${myRank}위</b><small>순위</small></span><span><b>${D.teamMembers(c.team.team_id).length}명</b><small>기숙사 친구</small></span></span></span><span class="go">›</span></button>`
+    : `<div class="qcard"><span class="ic">🎩</span><span class="tx"><span class="k">${esc(c.member.name)}</span><span class="t">${c.part ? '분류 모자가 고르는 중' : '아직 참가 전이에요'}</span><span class="d">${c.part ? '기숙사가 정해지면 여기에 보여요' : '운영진에게 이번 이벤트 참가를 말해주세요'}</span></span></div>`;
+  const missionCard = main ? `<button class="qcard" data-page="chess.html" style="--c:#6d4bd6"><span class="ic">📜</span><span class="tx"><span class="k">이번 달 메인 미션</span><span class="t">${esc(main.title)}</span><span class="d">${esc(main.description || '')}</span></span><span class="go">›</span></button>` : '';
+  const shopCard = `<button class="qcard" data-page="shop.html" style="--c:#ff5d8f"><span class="ic">🎪</span><span class="tx"><span class="k">위즐리 장난감 가게</span><span class="t">${open ? '오늘 문 열었어요' : '오늘은 쉬는 날'}</span><span class="d">${open ? '쿠폰으로 아이템을 살 수 있어요' : `${openDays || '정해진 날'}에 열려요`}</span></span><span class="go">›</span></button>`;
+  document.getElementById('stack').innerHTML = houseCard + missionCard + shopCard;
+
+  // 바로가기
+  document.getElementById('menu').innerHTML = MENU.map(([p, ic, col, t, d], i) =>
+    `<button class="game" data-page="${p}" style="--c:${col}"><span class="badge">${i + 1}</span><span class="em">${ic}</span><span class="tt">${t}</span><span class="dd">${d}</span></button>`).join('');
+
+  // 기숙사 현황 (도넛 + 4칸)
+  document.getElementById('stat').innerHTML = `<div class="ring">${ringSvg(ranked, total)}<div class="mid"><small>전체 버터맥주</small><b>${total}</b><i>잔</i></div></div>
+    <div class="houses4">${ranked.map(({ t, n }, i) => `<div class="h4 ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}" style="--c:${esc(t.color)};--cl:${esc(t.color_light || t.color)}"><span class="ic">${esc(t.icon)}<em>${i + 1}</em></span><b>${n}</b><span>${esc(t.name)}</span></div>`).join('')}</div>`;
+
+  // 우리 기숙사 친구들 (PC 오른쪽 막대 / 좁은 화면 가로 줄)
   if (c.team) {
-    card.style.background = `linear-gradient(135deg, ${esc(c.team.color)}, ${esc(c.team.color_light) || esc(c.team.color)})`;
-    card.innerHTML = `<span class="big-icon">${esc(c.team.icon)}</span>
-      <div class="top"><div><div class="name">${esc(c.team.icon)} ${esc(c.member.name)}</div>
-        <div class="sub">${esc(c.team.name)} · ${c.part.team_seq || '-'}학년${c.part.event_role === 'manager' ? ' · 이벤트팀' : ''}</div></div>
-        <span class="coin">🍺 <b>${D.coupons(c.team.team_id)}</b>잔</span></div>
-      ${main ? `<div class="mission"><b>📜 이번 달 메인 미션 · ${esc(main.title)}</b>${esc(main.description || '')}</div>` : ''}`;
+    const mates = D.teamMembers(c.team.team_id);
+    const meId = c.member.member_id;
+    const ordered = [...mates.filter(p => p.member_id === meId), ...mates.filter(p => p.member_id !== meId)];
+    const shown = ordered.slice(0, 9).map(p => mate(p, meId, c.team)).join('');
+    document.getElementById('rail').innerHTML = `<span class="ttl">우리<br>기숙사</span>${shown}${ordered.length > 9 ? `<span class="more">+${ordered.length - 9}</span>` : ''}`;
+    document.getElementById('rail').hidden = false;
+    document.getElementById('matesM').innerHTML = `<div class="sec-head"><h3>우리 기숙사 친구들</h3><span>${ordered.length}명</span></div><div class="row-m">${ordered.map(p => mate(p, meId, c.team)).join('')}</div>`;
   } else {
-    card.style.background = 'linear-gradient(135deg, #44403c, #78716c)';
-    card.innerHTML = `<div class="name">${esc(c.member.name)}</div><div class="sub">${c.part ? '기숙사 배정을 기다리는 중이에요' : '아직 이번 이벤트 참가자로 등록되지 않았어요. 운영진에게 말해주세요'}</div>`;
+    document.getElementById('rail').hidden = true;
+    document.getElementById('matesM').innerHTML = '';
   }
-  document.getElementById('teams4').innerHTML = D.db.teams.map(t => `
-    <div class="t ${c.team && c.team.team_id === t.team_id ? 'mine' : ''}"><span class="avatar" style="background:${esc(t.color)}">${esc(t.icon)}</span>
-      <div><div class="n">${esc(t.name)}</div><b>🍺 ${D.coupons(t.team_id)}</b></div></div>`).join('');
-  document.getElementById('adminSection').hidden = !(c.isAdmin || c.can('member.manage'));
-  document.getElementById('account').innerHTML = `🔑 ${esc(c.member.name)}${ROLE[c.member.role_code] ? ' · ' + ROLE[c.member.role_code] : ''} <button class="btn btn-sm" id="rename">닉네임 바꾸기</button> <button class="btn btn-sm" id="logout">로그아웃</button>`;
+
+  document.getElementById('account').innerHTML = `<div class="who"><span class="avatar" style="background:${c.team ? esc(c.team.color) : '#5a3a48'}">${c.team ? esc(c.team.icon) : '🔑'}</span>${esc(c.member.name)}${ROLE[c.member.role_code] ? ` <span class="tag gold">${ROLE[c.member.role_code]}</span>` : ''}</div>
+    <div class="acts">${isAdmin ? '<button class="btn btn-sm btn-primary" data-page="admin.html">🗝️ 관리실</button>' : ''}<button class="btn btn-sm" id="rename">✏️ 닉네임 바꾸기</button><button class="btn btn-sm" id="logout">로그아웃</button></div>`;
   document.getElementById('logout').onclick = () => D.signOut();
-  document.getElementById('rename').onclick = () => { document.getElementById('nameInput').value = c.member.name; HW.openModal('nameModal'); document.getElementById('nameInput').focus(); };
+  const openRename = () => { document.getElementById('nameInput').value = c.member.name; HW.openModal('nameModal'); document.getElementById('nameInput').focus(); };
+  document.getElementById('rename').onclick = openRename;
+  document.getElementById('renameTop').onclick = openRename;
 }
 // 하위 페이지: PC 팝업 / 모바일 전체화면. 팝업 닫으면 새로 읽기
 document.addEventListener('click', e => { const b = e.target.closest('[data-page]'); if (b) HW.openPage(b.dataset.page, async () => { await D.reload(); render(); }); });
