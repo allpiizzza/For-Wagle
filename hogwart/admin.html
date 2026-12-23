@@ -10,7 +10,6 @@
 <link rel="stylesheet" href="css/theme.css">
 <style>
   :root { --accent: #6d28d9; }
-  .hero { background-image: linear-gradient(135deg, #1e1b4b, #4c1d95 60%, #6d28d9); min-height: 170px; }
   .teams4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   @media (max-width: 900px) { .teams4 { grid-template-columns: 1fr 1fr; } }
   .tcard { border-radius: 14px; padding: 14px; color: #fff; }
@@ -18,6 +17,47 @@
   .tcard .c { font-size: 28px; font-weight: 800; margin: 4px 0 8px; }
   .tcard .row2 { display: flex; gap: 6px; flex-wrap: wrap; }
   .tcard .btn { background: rgba(255,255,255,.2); color: #fff; border-color: rgba(255,255,255,.4); min-height: 34px; }
+  /* 작은 머리 줄 */
+  .ahead { display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 18px; border-radius: 24px; background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .ahead .back { display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); color: var(--ink-2); font-weight: 700; font-size: 13.5px; text-decoration: none; }
+  .hw-embed .ahead .back { display: none; }
+  .ahead .aic { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, var(--gold), #e08a2c); }
+  .ahead .at { flex: 1; min-width: 0; }
+  .ahead h1 { font-size: 19px; font-weight: 900; letter-spacing: -.03em; line-height: 1.25; }
+  .ahead p { font-size: 12.5px; color: var(--ink-3); }
+  .ahead .me .who { font-weight: 800; font-size: 14px; text-align: right; } .ahead .me .sub { font-size: 12px; color: var(--ink-3); text-align: right; }
+  @media (max-width: 640px) { .ahead { padding: 12px 14px; gap: 10px; border-radius: 20px; } .ahead p, .ahead .back span { display: none; } .ahead .aic { width: 38px; height: 38px; font-size: 19px; } .ahead h1 { font-size: 17px; } }
+
+  /* 왼쪽 메뉴 + 내용 */
+  .hw-page { max-width: 1320px; }
+  #app:not([hidden]) { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .amenu { position: sticky; top: 18px; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 24px; background: var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .amenu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); font-weight: 700; font-size: 14.5px; text-align: left; cursor: pointer; }
+  .amenu button:hover { background: rgba(255, 255, 255, .06); }
+  .amenu button.on { background: rgba(255, 255, 255, .1); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+  .amenu .ic { width: 22px; text-align: center; }
+  .amenu .n { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--rose); color: #fff; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; }
+  .apanes { min-width: 0; }
+  @media (max-width: 860px) {
+    #app:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .amenu { top: 0; z-index: 20; flex-direction: row; overflow-x: auto; padding: 6px; border-radius: 18px; scrollbar-width: none; background: rgba(42, 21, 32, .96); backdrop-filter: blur(12px); }
+    .amenu::-webkit-scrollbar { display: none; }
+    .amenu button { width: auto; flex: none; min-height: 40px; padding: 6px 12px; font-size: 13.5px; white-space: nowrap; }
+    .amenu button.on { box-shadow: inset 0 -2px 0 var(--accent); }
+  }
+
+  /* 오늘 할 일 */
+  .todo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  @media (max-width: 900px) { .todo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .todo button { text-align: left; padding: 16px 18px; border-radius: 22px; background: var(--glass), var(--glass-solid); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; transition: transform .15s, border-color .15s; }
+  .todo button:hover { transform: translateY(-2px); border-color: var(--line-strong); }
+  .todo .k { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink-3); }
+  .todo b { display: block; font-size: 32px; font-weight: 900; letter-spacing: -.04em; line-height: 1.2; margin-top: 4px; }
+  .todo b small { font-size: 15px; font-weight: 700; color: var(--ink-3); margin-left: 2px; }
+  .todo .go { font-size: 12.5px; color: var(--ink-3); font-weight: 600; }
+  .todo .hot { border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
+  .todo .hot b { color: #ffb4bd; }
+  .todo .done b { color: var(--ink-3); }
   .locked { text-align: center; padding: 60px 20px; }
   .locked .ic { font-size: 48px; }
   [data-pane] .tbl td .btn + .btn { margin-left: 4px; }
@@ -37,15 +77,12 @@
 </head>
 <body>
 <div class="hw-page">
-  <header class="hero">
-    <a href="index.html" class="back-to-lobby">← 로비로 돌아가기</a>
-    <span class="hero-emoji">🗝️</span>
-    <span class="eyebrow">Admin</span>
-    <h1>🗝️ 호그와트 관리실</h1>
-    <p class="lead">입학 승인 · 기숙사 배정 · 미션 · 아이템 · 쿠폰 · 판정을 관리해요</p>
+  <header class="ahead">
+    <a href="index.html" class="back">←<span> 로비</span></a>
+    <span class="aic">🗝️</span>
+    <div class="at"><h1>호그와트 관리실</h1><p>입학 승인 · 배정 · 미션 · 아이템 · 쿠폰 · 판정</p></div>
+    <div class="me" id="who"></div>
   </header>
-
-  <div class="bar"><div class="me" id="who"></div></div>
 
   <section class="panel locked" id="locked" hidden>
     <div class="ic">🔒</div><h2>관리자만 들어올 수 있어요</h2>
@@ -53,7 +90,17 @@
   </section>
 
   <div id="app" hidden>
-    <div class="chips scroll" id="tabs" style="margin-bottom:14px"></div>
+    <nav class="amenu" id="tabs" aria-label="관리실 메뉴"></nav>
+    <div class="apanes">
+
+    <!-- 오늘 할 일 -->
+    <div data-pane="home" hidden>
+      <div class="todo" id="todo"></div>
+      <div class="grid2">
+        <section class="panel" id="homeReq"></section>
+        <section class="panel" id="homeJudge"></section>
+      </div>
+    </div>
 
     <!-- 멤버 · 입학 승인 -->
     <div data-pane="member" hidden>
@@ -172,6 +219,8 @@
     </div>
   </div>
 </div>
+    </div>
+</div>
 
 <div class="hw-modal" id="missionModal"><div class="hw-modal-box">
   <button class="hw-modal-x" data-close="missionModal">✕</button>
@@ -250,20 +299,52 @@ const toLocal = iso => iso ? new Date(new Date(iso).getTime() + 9 * 3600e3).toIS
 const fromLocal = v => v ? new Date(v + ':00+09:00').toISOString() : null;
 
 /* ---------- 탭 ---------- */
+let showTab = () => {};
 function setupTabs() {
-  const tabs = [];
-  if (C.can('member.manage')) tabs.push(['member', '👥 멤버 · 입학 승인']);
-  if (C.isAdmin) tabs.push(['assign', '🏰 기숙사 배정 · 지팡이'], ['mission', '📜 미션'], ['item', '🎁 아이템'], ['coupon', '🍺 쿠폰 · 감점 · 능력치'], ['judge', '⚔️ 판정 · 효과 · 운영']);
-  $('tabs').innerHTML = tabs.map(([k, l], i) => `<button class="chip ${i ? '' : 'on'}" data-tab="${k}">${l}</button>`).join('');
-  const show = k => { document.querySelectorAll('#tabs .chip').forEach(x => x.classList.toggle('on', x.dataset.tab === k)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== k); };
-  $('tabs').onclick = e => { const b = e.target.closest('.chip'); if (b) show(b.dataset.tab); };
-  if (tabs.length) show(tabs[0][0]);
+  const tabs = [['home', '🏠', '오늘 할 일']];
+  if (C.can('member.manage')) tabs.push(['member', '📨', '입학 · 멤버']);
+  if (C.isAdmin) tabs.push(['assign', '🏰', '기숙사 배정'], ['mission', '📜', '미션'], ['item', '🎁', '아이템'], ['coupon', '🍺', '쿠폰 · 감점'], ['judge', '⚔️', '판정 · 운영']);
+  $('tabs').innerHTML = tabs.map(([k, ic, l]) => `<button data-tab="${k}"><span class="ic">${ic}</span>${l}<span class="n" data-badge="${k}" hidden></span></button>`).join('');
+  showTab = k => {
+    document.querySelectorAll('#tabs [data-tab]').forEach(x => x.classList.toggle('on', x.dataset.tab === k));
+    document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== k);
+    window.scrollTo({ top: 0 });
+  };
+  $('tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); };
+  showTab('home');
+}
+
+/* ---------- 오늘 할 일 (숫자만 모아 보여주고 해당 메뉴로 보냄) ---------- */
+async function renderHome() {
+  const canMember = C.can('member.manage'), admin = C.isAdmin;
+  const [reqs, used] = await Promise.all([canMember ? D.fetchRequests() : [], admin ? D.fetchUsedItems(60) : []]);
+  const pending = reqs.filter(r => r.status === 'pending');
+  const toJudge = used.filter(x => !x.result && (D.item(x.item_id) || {}).effect_type === 'attack');
+  const noHouse = admin ? D.db.members.filter(m => m.status === 'active' && !(D.part(m.member_id) || {}).team_id) : [];
+  const fx = admin ? D.db.effects : [];
+  const card = (tab, ic, k, n, unit, go, hot) => `<button class="${n ? (hot ? 'hot' : '') : 'done'}" onclick="showTab('${tab}')"><span class="k">${ic} ${k}</span><b>${n}<small>${unit}</small></b><span class="go">${n ? go : '할 일 없음'} ›</span></button>`;
+  $('todo').innerHTML = [
+    canMember ? card('member', '📨', '입학 승인 대기', pending.length, '건', '승인하러 가기', true) : '',
+    admin ? card('judge', '⚔️', '판정 기다리는 방해 아이템', toJudge.length, '건', '판정하러 가기', true) : '',
+    admin ? card('assign', '🎩', '기숙사 미배정', noHouse.length, '명', '배정하러 가기', false) : '',
+    admin ? card('judge', '🌀', '지금 걸린 상태 효과', fx.length, '개', '확인하기', false) : '',
+  ].join('');
+  const badge = (k, n) => { const el = document.querySelector(`[data-badge="${k}"]`); if (el) { el.hidden = !n; el.textContent = n; } };
+  badge('member', pending.length); badge('judge', toJudge.length);
+  $('homeReq').hidden = !canMember;
+  $('homeReq').innerHTML = `<div class="panel-head"><div><h2>📨 입학 신청</h2><div class="sub">대기 중인 신청만 보여요</div></div><button class="btn btn-sm" onclick="showTab('member')">전체 보기</button></div>
+    <div class="rows">${pending.slice(0, 5).map(r => `<div class="row"><div class="main"><div class="title">${esc(r.display_name || '')}</div><div class="meta">${HW.fmtTime(r.created_at)}</div></div><span class="tag gold">대기</span></div>`).join('') || '<div class="empty">대기 중인 신청이 없어요</div>'}</div>`;
+  $('homeJudge').hidden = !admin;
+  $('homeJudge').innerHTML = `<div class="panel-head"><div><h2>⚔️ 판정 기다리는 아이템</h2><div class="sub">다른 기숙사를 방해한 아이템</div></div><button class="btn btn-sm" onclick="showTab('judge')">판정하러 가기</button></div>
+    <div class="rows">${toJudge.slice(0, 5).map(x => { const t = D.team(x.team_id), it = D.item(x.item_id), tt = x.target_team_id ? D.team(x.target_team_id) : null;
+      return `<div class="row"><div class="main"><div class="title">${esc(it ? it.name : '')}</div><div class="meta">${t ? esc(t.icon) + ' ' + esc(t.name) : ''} → ${x.target_member_id ? esc(D.member(x.target_member_id).name) : tt ? esc(tt.icon) + ' ' + esc(tt.name) : '-'} · ${HW.fmtTime(x.used_at)}</div></div><span class="tag bad">판정 전</span></div>`; }).join('') || '<div class="empty">판정할 아이템이 없어요</div>'}</div>`;
 }
 async function renderAll() {
   const jobs = [];
   if (C.can('member.manage')) jobs.push(renderMembersTab());
   if (C.isAdmin) { renderMissions(); renderItems(); jobs.push(renderAssign(), renderCoupons(), renderJudge()); }
   await Promise.all(jobs);
+  await renderHome();
 }
 async function reloadAll() { await D.reload(); C = D.context(); await renderAll(); }
 
@@ -300,7 +381,7 @@ function filterMembers() {
 function decide(uid, ok, btn) {
   const sel = document.querySelector(`tr[data-u="${uid}"] .rq_m`), v = sel ? sel.value : 'new';
   if (!ok && !confirm('이 신청을 반려할까요?')) return;
-  go(btn, () => D.decideAccount(uid, ok, ok && v !== 'new' ? +v : null, null), ok ? '승인했어요' : '반려했어요', renderMembersTab);
+  go(btn, () => D.decideAccount(uid, ok, ok && v !== 'new' ? +v : null, null), ok ? '승인했어요' : '반려했어요', async () => { await renderMembersTab(); await renderHome(); });
 }
 function unlink(id, btn) { if (confirm('이 멤버의 로그인 연결을 해제할까요? 다시 신청해야 들어올 수 있어요')) go(btn, () => D.unlinkMember(id), '해제했어요', renderMembersTab); }
 function saveMember(id, btn) {
@@ -523,10 +604,10 @@ async function renderJudge() {
     return `<div class="row"><div class="main"><div class="title">${t ? esc(t.icon) : ''} ${esc(x.coord)} · ${esc(m ? m.title : '')}</div><div class="meta">${x.member_id ? esc(D.member(x.member_id).name) : ''} · ${HW.fmtTime(x.created_at)}</div></div>
       <div class="right"><button class="btn btn-sm btn-danger" onclick="cancelCap(${x.id}, this)">취소</button></div></div>`; }).join('') || '<div class="empty">점령 기록이 없어요</div>';
 }
-function judge(id, sel) { go(null, () => D.resolveItemUse(id, sel.value || null), r => sel.value === 'success' && r ? `판정 저장 · 보너스 ${r}명` : '판정 저장', async () => { await D.refresh(); }); }
+function judge(id, sel) { go(null, () => D.resolveItemUse(id, sel.value || null), r => sel.value === 'success' && r ? `판정 저장 · 보너스 ${r}명` : '판정 저장', async () => { await D.refresh(); await renderHome(); }); }
 $('eGo').onclick = e => { const v = $('eTarget').value, team = v[0] === 't' ? +v.slice(1) : null, mem = v[0] === 'm' ? +v.slice(1) : null;
-  go(e.currentTarget, () => D.setEffect($('eCode').value, team, mem, +$('eMin').value || null, $('eNote').value.trim()), '효과를 걸었어요', async () => { await D.refresh(); await renderJudge(); }); };
-function clearFx(id, btn) { go(btn, () => D.clearEffect(id), '풀었어요', async () => { await D.refresh(); await renderJudge(); }); }
+  go(e.currentTarget, () => D.setEffect($('eCode').value, team, mem, +$('eMin').value || null, $('eNote').value.trim()), '효과를 걸었어요', async () => { await D.refresh(); await renderJudge(); await renderHome(); }); };
+function clearFx(id, btn) { go(btn, () => D.clearEffect(id), '풀었어요', async () => { await D.refresh(); await renderJudge(); await renderHome(); }); }
 function cancelCap(id, btn) { if (confirm('이 점령을 취소하고 칸을 이전 주인에게 돌려줄까요?')) go(btn, () => D.cancelCapture(id), '취소했어요', async () => { await D.refresh(); await renderJudge(); }); }
 $('forceOpen').onchange = e => { const s = JSON.parse(JSON.stringify(D.db.event.settings)); s.shop = { ...(s.shop || {}), force_open: e.target.checked };
   go(null, () => D.saveSettings(s), e.target.checked ? '가게를 특별 영업으로 열었어요' : '평소 영업일로 돌렸어요', reloadAll); };
