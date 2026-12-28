@@ -266,8 +266,8 @@
 
     <div id="addBody">
         <div class="tabs" role="tablist" id="addTabs">
-            <button type="button" role="tab" id="tabMany" aria-controls="manyPanel">여러 작품 한번에</button>
             <button type="button" role="tab" id="tabOne" aria-controls="onePanel">한 작품 직접 입력</button>
+            <button type="button" role="tab" id="tabMany" aria-controls="manyPanel">여러 작품 한번에</button>
         </div>
 
         <div class="field">
@@ -660,7 +660,7 @@
         setHolding(book ? book.holding : '전체', book);
         showPreview(null);
         $('json').value = '';
-        selectTab(book ? 'One' : 'Many');
+        selectTab('One');
         $('addDialog').showModal();
     }
     const amountText = b => b?.owned_count ? b.owned_count + b.owned_unit : '';
