@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 와글 올해의 책 - 베스트 발표</title>
+
+    <!-- 링크 공유 미리보기(Open Graph / Twitter) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="2026 와글 올해의 책 - 베스트 발표">
+    <meta property="og:description" content="와글이 뽑은 2026 올해의 책. 베스트 소설·에세이·비문학을 발표합니다.">
+    <meta property="og:image" content="https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9791189799045.jpg?t=2997403">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="2026 와글 올해의 책 - 베스트 발표">
+    <meta name="twitter:description" content="와글이 뽑은 2026 올해의 책. 베스트 소설·에세이·비문학을 발표합니다.">
+    <meta name="twitter:image" content="https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/9791189799045.jpg?t=2997403">
+
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; }
+        body {
+            background-color: #f1f5f9;
+            background-image:
+                    radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.18) 0, transparent 40%),
+                    radial-gradient(circle at 90% 85%, rgba(16, 185, 129, 0.15) 0, transparent 40%),
+                    radial-gradient(circle at 85% 15%, rgba(251, 146, 60, 0.12) 0, transparent 35%);
+            background-attachment: fixed;
+        }
+        .cover-skeleton {
+            background: linear-gradient(110deg, #f1f5f9 8%, #e2e8f0 18%, #f1f5f9 33%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s linear infinite;
+        }
+        @keyframes shimmer {
+            to { background-position-x: -200%; }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 font-sans">
+
+<div class="max-w-[1100px] mx-auto p-4 md:p-8">
+    <!-- 상단 네비게이션 -->
+    <div class="flex items-center gap-2 mb-3">
+        <a href="goodbye2026.html" class="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white/70 border border-white shadow-sm text-[13px] font-bold text-[#5674c7] hover:bg-white active:scale-95 transition">
+            ← 연말정산 목록
+        </a>
+    </div>
+
+    <!-- Header -->
+    <div class="mt-2 mb-8 text-center">
+        <h1 class="text-2xl md:text-4xl font-bold text-gray-900 mb-2">📕📙📘📗 와글 올해의 책 📕📙📘📗</h1>
+        <p class="text-slate-500 text-sm md:text-base">2026년 와글 연말정산 · 베스트 발표</p>
+    </div>
+
+    <div id="sections" class="space-y-10"></div>
+
+    <div class="mt-10 text-center text-[11px] text-slate-400">
+        표지 이미지 © 각 출판사 · 2026 와글 연말정산
+    </div>
+</div>
+
+<script>
+    // goodbye2026.html 과 동일한 이미지 프록시 방식 재사용
+    function proxyImg(url) {
+        if (!url) return '';
+        if (url.startsWith('https://images.weserv.nl/') || url.startsWith('data:')) return url;
+        return `https://images.weserv.nl/?url=${encodeURIComponent(url)}&w=220&h=320&fit=cover&output=webp`;
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    const COVERS = {
+        "인터메초": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F7142464%3Ftimestamp%3D20260915122538",
+        "에블린 휴고의 일곱 남편": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F6361288%3Ftimestamp%3D20260516121607",
+        "한강": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F1020148%3Ftimestamp%3D20221025121703",
+        "겨울통": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F7212991%3Ftimestamp%3D20261010121125",
+        "연매장": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F6893954%3Ftimestamp%3D20260822122644",
+        "명랑한 은둔자": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F5459970%3Ftimestamp%3D20260517120158",
+        "어머니 내게 오시네": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F7196730%3Ftimestamp%3D20260415121830",
+        "우리, 이토록 작은 존재들을 위하여": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F5732689%3Ftimestamp%3D20260108144014",
+        "AGI, 천사인가 악마인가": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F7001590%3Ftimestamp%3D20260924122254",
+        "먼저 온 미래": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F6949592%3Ftimestamp%3D20260716123148",
+        "코스모스": "https://search1.kakaocdn.net/thumb/R120x174.q85/?fname=http%3A%2F%2Ft1.daumcdn.net%2Flbook%2Fimage%2F7247471%3Ftimestamp%3D20261225120843",
+    };
+
+    const SECTIONS = [
+        {
+            title: "베스트 소설",
+            top: "TOP 5",
+            accent: "blue",
+            books: [
+                { rank: "공동 1위", title: "인터메초", cover: "인터메초", votes: 8 },
+                { rank: "공동 1위", title: "에블린 휴고의 일곱 남편", cover: "에블린 휴고의 일곱 남편", votes: 8 },
+                { rank: "3위", title: "《한강》 시리즈", cover: "한강", votes: 5 },
+                { rank: "공동 4위", title: "겨울통", cover: "겨울통", votes: 3 },
+                { rank: "공동 4위", title: "연매장", cover: "연매장", votes: 3 },
+            ],
+        },
+        {
+            title: "베스트 에세이",
+            top: "TOP 3",
+            accent: "emerald",
+            books: [
+                { rank: "1위", title: "명랑한 은둔자", cover: "명랑한 은둔자", votes: 7 },
+                { rank: "공동 2위", title: "어머니 내게 오시네", cover: "어머니 내게 오시네", votes: 3 },
+                { rank: "공동 2위", title: "우리, 이토록 작은 존재들을 위하여", cover: "우리, 이토록 작은 존재들을 위하여", votes: 3 },
+            ],
+        },
+        {
+            title: "베스트 비문학",
+            top: "TOP 3",
+            accent: "orange",
+            books: [
+                { rank: "1위", title: "AGI, 천사인가 악마인가", cover: "AGI, 천사인가 악마인가", votes: 9 },
+                { rank: "공동 2위", title: "먼저 온 미래", cover: "먼저 온 미래", votes: 3 },
+                { rank: "공동 2위", title: "코스모스", cover: "코스모스", votes: 3 },
+            ],
+        },
+    ];
+
+    const ACCENT = {
+        blue:    { grad: "from-blue-500 to-indigo-500",    chip: "bg-blue-50 text-blue-700",       ring: "ring-blue-200" },
+        emerald: { grad: "from-emerald-500 to-teal-500",   chip: "bg-emerald-50 text-emerald-700", ring: "ring-emerald-200" },
+        orange:  { grad: "from-orange-500 to-amber-500",   chip: "bg-orange-50 text-orange-700",   ring: "ring-orange-200" },
+    };
+
+    function rankMedal(rank) {
+        if (rank.includes("1위")) return "🥇";
+        if (rank.includes("2위")) return "🥈";
+        if (rank.includes("3위")) return "🥉";
+        return "🏅";
+    }
+
+    function bookCard(book, accent) {
+        const a = ACCENT[accent];
+        const cover = COVERS[book.cover] || '';
+        const isTop = book.rank.includes("1위");
+        return `
+        <div class="flex flex-col items-center w-[136px] md:w-[150px]">
+            <div class="relative w-[128px] h-[186px] md:w-[140px] md:h-[204px] rounded-xl overflow-hidden bg-slate-100 shadow-md flex items-center justify-center ${isTop ? `ring-2 ${a.ring}` : ''}">
+                <div class="cover-skeleton absolute inset-0"></div>
+                ${cover
+                    ? `<img src="${proxyImg(cover)}" alt="${escapeHtml(book.title)}" class="relative z-10 w-full h-full object-cover" onload="this.previousElementSibling.remove()" onerror="this.style.display='none'" />`
+                    : `<span class="relative z-10 text-[10px] text-slate-400 p-2 text-center">${escapeHtml(book.title)}</span>`}
+                <span class="absolute z-20 top-1.5 left-1.5 flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-slate-700 shadow-sm">
+                    ${rankMedal(book.rank)} ${escapeHtml(book.rank)}
+                </span>
+            </div>
+            <h3 class="mt-2.5 text-sm font-bold text-slate-900 text-center leading-snug break-keep">${escapeHtml(book.title)}</h3>
+            <span class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full ${a.chip}">
+                🗳️ ${book.votes}표
+            </span>
+        </div>`;
+    }
+
+    function sectionBlock(section) {
+        const a = ACCENT[section.accent];
+        return `
+        <section>
+            <div class="flex items-center gap-2.5 mb-5">
+                <span class="inline-block w-1.5 h-7 rounded-full bg-gradient-to-b ${a.grad}"></span>
+                <h2 class="text-xl md:text-2xl font-extrabold text-slate-900">${escapeHtml(section.title)}</h2>
+                <span class="text-sm md:text-base font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r ${a.grad} text-white shadow-sm">${escapeHtml(section.top)}</span>
+            </div>
+            <div class="bg-white/80 backdrop-blur rounded-2xl shadow-sm border border-slate-200/70 p-5">
+                <div class="flex flex-wrap justify-center gap-5 md:gap-6">
+                    ${section.books.map(b => bookCard(b, section.accent)).join('')}
+                </div>
+            </div>
+        </section>`;
+    }
+
+    document.getElementById('sections').innerHTML = SECTIONS.map(sectionBlock).join('');
+</script>
+
+</body></html>
