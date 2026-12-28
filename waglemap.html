@@ -372,7 +372,8 @@ const HIDDEN_LABELS = new Set(['디멘터', '루모스']);
 async function reload() {
     const data = await apiGet();
     RESIDENTS = (data.residents || []).filter(r => !HIDDEN_LABELS.has(String(r.label || '').trim()));
-    NAMES = data.names || [];
+    // 이름 목록 = 거주지 목록에 있는 사람들(중복 제거, 목록 순서 유지)
+    NAMES = [...new Set(RESIDENTS.map(r => r.person).filter(Boolean))];
     renderNames();
     renderLabelOptions();
     renderLabelFilters();
