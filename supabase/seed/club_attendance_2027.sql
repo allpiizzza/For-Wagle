@@ -2,7 +2,7 @@
 --  초기 데이터 : 2027 온라인 프로그램 + 출석체크 항목표
 --  실행 순서 : migrations → seed/hogwart_2027.sql(멤버 명단) → 이 파일. 여러 번 실행해도 됨
 --  프로그램 목록은 notice/2027program.html 의 PROGRAMS 에서 생성 (tools 없이 손으로 고쳐도 됨)
---  항목표는 2026 노션 출첵 DB 의 12월 옵션을 기준으로 함. 한 번만 쓴 장난 항목·특정 달 행사(캠프 등)는 뺌
+--  항목표는 2026 노션 출첵 DB 의 7~12월 옵션을 합친 것. 한 번만 쓴 장난 항목·특정 달 행사(캠프 등)는 뺌
 --  점수는 맨 아래 "점수 규칙" (attendance_point_rules + rule_code). 2026-12-29 JJ가 정한 규칙
 -- =====================================================================
 begin;
@@ -281,3 +281,29 @@ update club.attendance_items set rule_code = case
         else null   -- 총대, 패널티, 독서기부, 체험판, 휴식기 = 0점
     end
  where year = 2027;
+
+-- 점수 규칙 보완 (migrations/20261229001850 과 같은 내용)
+insert into club.attendance_point_rules (year, code, label, points, per_count, max_points, sort_order) values
+    (2027, 'pick', '토론 책 선정',   1,  1, null, 15),
+    (2027, 'don1', '독서기부 1등',  10,  1, null, 16),
+    (2027, 'don2', '독서기부 2등',   5,  1, null, 17),
+    (2027, 'don3', '독서기부 3등',   3,  1, null, 18)
+on conflict (year, code) do update
+    set label = excluded.label, points = excluded.points, per_count = excluded.per_count,
+        max_points = excluded.max_points, sort_order = excluded.sort_order;
+
+insert into club.attendance_items (year, month, category, name, sort_order, rule_code) values
+    (2027, null, 'activity', '책 대여 지원 d', 26, 'lend'),
+    (2027, null, 'activity', '토론 책 선정',   34, 'pick')
+on conflict do nothing;
+
+update club.attendance_items set rule_code = case
+        when name = '독서기부 1등' then 'don1'
+        when name = '독서기부 2등' then 'don2'
+        when name = '독서기부 3등' then 'don3'
+        when name = '토론 책 선정' then 'pick'
+        when name ~ '^책 대여 지원' then 'lend'
+        else null   -- 퇴책, 온라인 퇴책, 온라인 책밥 = 0점
+    end
+ where year = 2027
+   and (name ~ '^(독서기부|토론 책 선정|책 대여 지원)' or name ~ '^(퇴책|온라인 퇴책|온라인 책밥)');
