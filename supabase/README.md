@@ -41,6 +41,13 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 남은 일은 아래 2·3·5·6번입니다 (Google 로그인 켜기, 리다이렉트 주소, 첫 관리자, 배정) + Exposed schemas 에 `club`, `event` 추가.
 
+### 2027 출석체크 저장 (서버 전용 키)
+
+- 보기는 출첵 페이지가 공개 키로 `club.attendance_board / attendance_member / attendance_names` 를 바로 읽습니다.
+- 저장·면제권 사용은 `api/attendance.js` (Vercel 서버 함수)만 합니다. 서버 전용 키로 `club.attendance_save / attendance_use_exemption` 을 부릅니다.
+- Vercel 프로젝트 → Settings → Environment Variables 에 `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys 의 Secret key, `sb_secret_...`)를 넣어야 저장됩니다. 이 키는 코드나 브라우저에 절대 넣지 않습니다. `SUPABASE_URL` 은 없으면 for_wagle 주소를 씁니다.
+- `migrations/20261229001200_club_attendance_write_server_only.sql` 은 서버 저장이 되는 걸 확인한 뒤에 적용합니다. 적용하면 공개 키로는 저장 함수를 못 부릅니다.
+
 ## 처음 세팅 (새 Supabase 프로젝트에 올릴 때)
 
 1. SQL Editor에서 `migrations/*.sql`을 이름 순서대로 실행 → `seed/hogwart_2027.sql` → `seed/club_attendance_2027.sql` 실행

@@ -1,13 +1,15 @@
 // 출석체크 연도별 데이터 (chulcheck.html, chulcheckList.html 이 같이 씀)
 // - 2026년 : 노션 출석체크 DB → /api/chulcheck (지금까지와 똑같이 보기·저장 가능)
 // - 2027년부터 : 와글 Supabase DB (for_wagle 프로젝트 club 스키마) → 노션 때처럼 이름 골라 보기·저장
-//   club.attendance_board / attendance_member / attendance_names / attendance_save / attendance_use_exemption
-//   함수가 노션 API 와 같은 모양으로 돌려줌
-// - 공개(publishable) 키는 브라우저에 있어도 되는 키. 실제 권한은 DB 함수가 막음
+//   보기 : 브라우저가 공개 키로 club.attendance_board / attendance_member / attendance_names 를 바로 읽음
+//   저장 : /api/attendance (서버 전용 키) → club.attendance_save / attendance_use_exemption
+//   둘 다 노션 API 와 같은 모양으로 돌려줌
+// - 공개(publishable) 키는 브라우저에 있어도 되는 키. 읽기 함수만 열려 있고 쓰기는 막혀 있음
 // 의존: supabase-js v2 (CDN, 2027년을 고를 때만 사용)
 
 (function () {
     const API_CHULCHECK = '/api/chulcheck';
+    const API_ATTENDANCE = '/api/attendance';
     const NOTION_YEAR = 2026;
     const FIRST_DB_YEAR = 2027;
     const SUPABASE_URL = 'https://skpmxrgewpdmlvckzekh.supabase.co';
@@ -94,18 +96,13 @@
         // 한 달 저장 → { month, point, record, exemptions, issued }
         async save(year, body) {
             if (year === NOTION_YEAR) return postJson(API_CHULCHECK, body);
-            const res = await rpc('attendance_save', {
-                p_year: year, p_name: body.name, p_month: body.month,
-                p_offline: body.offline ?? null, p_online: body.online ?? null,
-                p_activity: body.activity ?? null, p_penalty: body.penalty ?? null, p_chongdae: body.chongdae ?? null,
-            });
-            return { ok: true, month: res.month, point: res.point, record: res.months[res.month], exemptions: res.exemptions, issued: res.issued };
+            // 2027년부터 저장은 서버(/api/attendance)가 서버 전용 키로 함. 브라우저 공개 키로는 쓰기 불가
+            return postJson(API_ATTENDANCE, { ...body, year });
         },
         // 면제권 사용 → { point, exemptions }
         async useExemption(year, name, ticket, from) {
             if (year === NOTION_YEAR) return postJson(API_CHULCHECK, { action: 'useExemption', name, ticket, from });
-            const res = await rpc('attendance_use_exemption', { p_name: name, p_ticket: ticket });
-            return { ok: true, point: res.point, exemptions: res.exemptions };
+            return postJson(API_ATTENDANCE, { action: 'useExemption', year, name, ticket });
         },
 
         // 연도 콤보박스 <select> 채우기
