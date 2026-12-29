@@ -747,12 +747,15 @@
             + (rows.length ? `<div class="opt-groups">${rows.join('')}</div>` : '');
     }
 
+    // 생일 면제권은 생일 케이크, 나머지는 티켓
+    const ticketIcon = (t) => /생일/.test(t.name) ? '🎂' : '🎫';
+
     function renderExemptions() {
         const { owned } = record.exemptions;
         const ownedHtml = owned.length
             ? owned.map((t, i) => `
                 <div class="ticket">
-                    <span class="icon">🎫</span>
+                    <span class="icon">${ticketIcon(t)}</span>
                     <span class="text"><span class="title">${escapeHtml(t.name)}</span><span class="from">${escapeHtml(t.note || exemptionLabel(t.from))}</span></span>
                     ${readonly() ? '' : `<button class="ticket-use" onclick="useExemption(${i}, this)">사용</button>`}
                 </div>`).join('')
