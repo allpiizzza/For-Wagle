@@ -360,7 +360,7 @@
                 <option value="penalty">패널티순</option>
             </select>
         </div>
-        <div class="legend">🏠 오프 · 💻 온라인 · 🌟 활동 · 🚩 총대 · ⚠️ 패널티 · 🎫 면제권 (0개는 숨김)</div>
+        <div class="legend">🏠 오프 · 💻 온라인 · 🌟 기여(성실상·책추천 등) · 🚩 총대 · ⚠️ 패널티 · 🎫 면제권 (0개는 숨김) · 🙌 활동 = 오프+온라인 참여 1번에 1점</div>
         <div class="list" id="list"></div>
         <div id="status" class="status-msg">현황 불러오는 중...</div>
     </main>
@@ -371,7 +371,7 @@
     const COLS = [
         { key: 'offline', label: '오프', ico: '🏠', group: '🏠 오프라인 프로' },
         { key: 'online', label: '온라인', ico: '💻', group: '💻 온라인 프로' },
-        { key: 'activity', label: '활동', ico: '🌟', group: '🌟 활동' },
+        { key: 'activity', label: '기여', ico: '🌟', group: '🌟 기여 (성실상·책추천 등)' },
         { key: 'chongdae', label: '총대', ico: '🚩', group: '🚩 총대' },
         { key: 'penalty', label: '패널티', ico: '⚠️', group: '⚠️ 패널티' },
     ];
@@ -481,7 +481,7 @@
         const penaltyPeople = rows.filter(r => r.counts.penalty).length;
         document.getElementById('summary').innerHTML = `
             <div class="item"><span class="label">와글러</span><span class="value">${rows.length}<small>명</small></span></div>
-            <div class="item"><span class="label">${monthLabel} 활동</span><span class="value">${rows.reduce((s, r) => s + r.counts.activity, 0)}<small>건</small></span></div>
+            <div class="item"><span class="label">${monthLabel} 기여</span><span class="value">${rows.reduce((s, r) => s + r.counts.activity, 0)}<small>건</small></span></div>
             <div class="item warn"><span class="label">${monthLabel} 패널티</span><span class="value">${penaltyTotal}<small>건 · ${penaltyPeople}명</small></span></div>`;
 
         const head = `
