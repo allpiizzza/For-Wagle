@@ -44,11 +44,16 @@ jobs:
         env:
           TIMETREE_EMAIL: ${{ secrets.TIMETREE_EMAIL }}
           TIMETREE_PASSWORD: ${{ secrets.TIMETREE_PASSWORD }}
-          TIMETREE_CALENDAR_CODES: ${{ secrets.TIMETREE_CALENDAR_CODES }}
+          # 노션 계획서의 단수 이름(TIMETREE_CALENDAR_CODE)으로 넣어도 되게
+          TIMETREE_CALENDAR_CODES: ${{ secrets.TIMETREE_CALENDAR_CODES || secrets.TIMETREE_CALENDAR_CODE }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/timetree"
           mkdir -p "$out"
+          if [ -z "${TIMETREE_CALENDAR_CODES//[[:space:],]/}" ]; then
+            echo "::error::캘린더 코드 시크릿이 비어 있습니다. TIMETREE_CALENDAR_CODES 이름으로 넣었는지 확인하세요."
+            exit 1
+          fi
           IFS=',' read -ra codes <<< "$TIMETREE_CALENDAR_CODES"
           for raw in "${codes[@]}"; do
             code="$(printf '%s' "$raw" | tr -d '[:space:]')"
