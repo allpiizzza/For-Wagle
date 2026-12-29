@@ -75,7 +75,8 @@ from (values
     ('최리', '🏆 팀전 개인 점수 우수상 면제권'),
     ('최미노', '2026 상반기 포인트 면제권 1'),
     ('최미노', '2026 포인트 면제권 1'),
-    ('최미노', '💖.🐱‍🐉생일면제권👀🍰💖')
+    ('최미노', '💖.🐱‍🐉생일면제권👀🍰💖'),
+    ('주니', '2026 포인트 면제권 1')   -- 노션 2026 포인트 40점인데 자동 발급이 안 돼서 JJ 확인 후 추가 (2026-12-29)
 ) v(member_name, ticket)
 join club.members m on m.name = v.member_name
 on conflict (member_id, name) do nothing;
