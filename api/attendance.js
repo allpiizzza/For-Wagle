@@ -137,7 +137,7 @@ async function findMember(db, name) {
 // 그해 그 달에 고를 수 있는 항목표 (month 가 null 이면 매달)
 async function loadItems(db, year, month) {
     return db.call('GET',
-        `attendance_items?select=item_id,category,name,points,is_active,sort_order` +
+        `attendance_items?select=item_id,category,name,is_active,sort_order` +
         `&year=eq.${year}&or=(month.eq.${month},month.is.null)&order=sort_order.asc,name.asc`);
 }
 
