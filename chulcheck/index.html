@@ -433,11 +433,15 @@
             .section.box { padding-left: 12px; padding-right: 12px; }
             .month-tabs { gap: 2px; padding: 3px; }
             .month-tab { padding: 9px 0; font-size: 0.78rem; letter-spacing: -0.02em; }
-            .month-tabs.many .month-tab { padding: 9px 0; }
+            .month-tabs.many .month-tab { padding: 9px 11px; }
         }
-        /* 12달(2027~)은 옆으로 밀지 않고 두 줄로 다 보이게: 면제권+1~6월 / 7~12월 */
-        .month-tabs.many { display: grid; grid-template-columns: repeat(7, 1fr); }
-        .month-tabs.many .month-tab { padding: 8px 0; }
+        /* 12달(2027~)은 옆으로 밀어서 보기. 다음 탭이 반쯤 보이고 끝이 흐려져서 밀 수 있다는 게 보임 */
+        .month-tabs.many { position: relative; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .month-tabs.many::-webkit-scrollbar { display: none; }
+        .month-tabs.many .month-tab { flex: 0 0 auto; min-width: 50px; padding: 8px 12px; }
+        .month-tabs.many.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+        .month-tabs.many.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px); mask-image: linear-gradient(to right, transparent, #000 36px); }
+        .month-tabs.many.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
 
         /* PC: 카드를 넓게 쓰고, 항목 상자를 두 단으로 */
         @media (min-width: 900px) {
@@ -448,7 +452,8 @@
             .content { padding: 10px 36px 30px; }
             .pick-row { max-width: 560px; }
             .point-card { max-width: 560px; }
-            .month-tabs.many { grid-template-columns: repeat(13, 1fr); }
+            .month-tabs.many { display: grid; grid-template-columns: repeat(13, 1fr); overflow: visible; -webkit-mask-image: none; mask-image: none; }
+            .month-tabs.many .month-tab { min-width: 0; padding: 8px 0; }
             .month-tab { font-size: 0.86rem; }
             #sections.cols { column-count: 2; column-gap: 16px; margin-top: 14px; }
             #sections.cols .section.box { break-inside: avoid; margin: 0 0 16px; }
@@ -617,6 +622,7 @@
                     onclick="selectMonth(${m})">${m}월</button>`).join('');
         const tabs = document.getElementById('monthTabs');
         tabs.classList.toggle('many', MONTHS.length > 6);
+        scrollTabIntoView(tabs);
         document.getElementById('sections').classList.toggle('cols', currentMonth !== 'ex');
 
         const saveBtn = document.getElementById('cSaveBtn');
@@ -735,6 +741,25 @@
         } finally {
             render();
         }
+    }
+
+    // 옆으로 미는 월 탭: 고른 달을 가운데로, 양 끝에 더 있으면 흐리게
+    function updateTabFade(tabs) {
+        const more = tabs.scrollWidth - tabs.clientWidth;
+        tabs.classList.toggle('fade-l', more > 1 && tabs.scrollLeft > 2);
+        tabs.classList.toggle('fade-r', more > 1 && tabs.scrollLeft < more - 2);
+    }
+    function scrollTabIntoView(tabs) {
+        if (!tabs.dataset.fadeBound) {
+            tabs.addEventListener('scroll', () => updateTabFade(tabs), { passive: true });
+            window.addEventListener('resize', () => updateTabFade(tabs));
+            tabs.dataset.fadeBound = '1';
+        }
+        const active = tabs.querySelector('.active');
+        if (active && tabs.scrollWidth > tabs.clientWidth) {
+            tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+        }
+        updateTabFade(tabs);
     }
 
     function selectMonth(m) {

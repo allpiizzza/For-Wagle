@@ -285,9 +285,10 @@
             .summary .value { font-size: 1.1rem; }
             .row-head { display: none; }
             .sort { max-width: 96px; padding: 9px 6px; }
-            /* 12달(2027~)은 옆으로 밀지 않고 두 줄로: 전체+1~6월 / 7~12월 */
-            .month-tabs.many { display: grid; grid-template-columns: repeat(7, 1fr); overflow: visible; }
-            .month-tabs.many .month-tab { padding: 8px 0; }
+            /* 12달(2027~)은 옆으로 밀어서 보기. 끝이 흐려져서 더 있다는 게 보임 */
+            .month-tabs.fade-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+            .month-tabs.fade-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
+            .month-tabs.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
             .legend {
                 display: flex;
                 flex-wrap: wrap;
@@ -433,15 +434,27 @@
         return out;
     }
 
+    // 탭 줄 양 끝에 더 있으면 흐리게
+    function updateTabFade(tabs) {
+        const more = tabs.scrollWidth - tabs.clientWidth;
+        tabs.classList.toggle('fade-l', more > 1 && tabs.scrollLeft > 2);
+        tabs.classList.toggle('fade-r', more > 1 && tabs.scrollLeft < more - 2);
+    }
+
     function render() {
         document.getElementById('monthTabs').innerHTML =
             [['all', '전체'], ...data.months.map(m => [m, `${m}월`])].map(([v, label]) => `
                 <button class="month-tab${v === currentMonth ? ' active' : ''}" onclick="selectMonth('${v}')">${label}</button>`).join('');
         // 폰에서 선택한 달이 가려지지 않게 탭 줄만 옆으로 스크롤
         const tabs = document.getElementById('monthTabs');
-        tabs.classList.toggle('many', data.months.length > 6);
         const active = tabs.querySelector('.active');
         tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+        if (!tabs.dataset.fadeBound) {
+            tabs.addEventListener('scroll', () => updateTabFade(tabs), { passive: true });
+            window.addEventListener('resize', () => updateTabFade(tabs));
+            tabs.dataset.fadeBound = '1';
+        }
+        updateTabFade(tabs);
 
         const rows = data.rows.map(row => {
             const counts = {};
