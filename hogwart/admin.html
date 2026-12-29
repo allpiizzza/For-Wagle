@@ -359,7 +359,7 @@ async function reloadAll() { await D.reload(); C = D.context(); await renderAll(
 
 /* ---------- 멤버 · 입학 승인 ---------- */
 async function renderMembersTab() {
-  const [reqs, mems] = await Promise.all([D.fetchRequests(), D.sb.from('members').select('member_id, name, nickname, role_code, status, auth_user_id').order('name')]);
+  const [reqs, mems] = await Promise.all([D.fetchRequests(), D.from('members').select('member_id, name, nickname, role_code, status, auth_user_id').order('name')]);
   allMembers = mems.data || [];
   const free = allMembers.filter(m => !m.auth_user_id && m.status === 'active');
   const ST = { pending: '<span class="tag gold">대기</span>', approved: '<span class="tag ok">승인</span>', rejected: '<span class="tag">반려</span>' };
@@ -409,7 +409,7 @@ function addMember() {
 /* ---------- 기숙사 배정 · 지팡이 ---------- */
 let linkMap = {};
 async function renderAssign() {
-  const { data: links } = await D.sb.from('members').select('member_id, auth_user_id');
+  const { data: links } = await D.from('members').select('member_id, auth_user_id');
   linkMap = Object.fromEntries((links || []).map(x => [x.member_id, !!x.auth_user_id]));
   const woods = Object.values(D.WOODS), cores = Object.values(D.CORES);
   const opt = (list, sel) => '<option value="">-</option>' + list.map(o => `<option value="${esc(o.code)}" ${o.code === sel ? 'selected' : ''}>${esc(o.icon) || ''} ${esc(o.label)}</option>`).join('');
