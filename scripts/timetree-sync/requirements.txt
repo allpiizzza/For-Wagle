@@ -1,0 +1,5 @@
+# 버전을 고정해 둡니다. 타임트리 쪽이 바뀌어 깨지면 여기 버전을 올려 보세요.
+timetree-exporter==1.0.0
+icalendar>=6.1,<8
+python-dateutil>=2.9,<5
+psycopg[binary]>=3.2,<4
