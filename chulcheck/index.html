@@ -175,7 +175,6 @@
         .rules-box li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; word-break: keep-all; }
         .rules-box li b { color: #1d4ed8; white-space: nowrap; }
         .rules-box li small { color: #94a3b8; font-weight: 600; margin-left: 4px; }
-        .rules-box .rules-foot { padding: 6px 14px 12px; color: #64748b; font-size: 0.76rem; line-height: 1.5; word-break: keep-all; }
         .readonly-note {
             margin-top: 10px;
             padding: 9px 12px;
@@ -543,7 +542,7 @@
     let record = null;   // 서버에서 받은 원본 (저장 성공 시 갱신)
     let draft = null;    // 화면에서 고치는 중인 값
     let currentMonth = null; // 'ex'면 면제권 탭. 기록을 받은 뒤 그해 달 목록으로 정함
-    const exemptionLabel = (from) => from === 'point' ? `${year} 포인트 면제권` : '받았어요 면제권';
+    const exemptionLabel = (from) => from === 'point' ? `${year} 포인트 면제권` : from === 'carried' ? '2026에서 넘어온 면제권' : '받았어요 면제권';
     const readonly = () => !!record?.readonly;
 
     // 올해면 이번 달, 앞으로 올 해면 첫 달, 지난 해면 마지막 달
@@ -632,8 +631,7 @@
             <summary><span>📌 ${year} 포인트 규칙 · ${per}점마다 면제권 1장</span><span class="hint">자세히</span></summary>
             <ul>${rules.map(r => `
                 <li><span>${escapeHtml(r.label)}</span><b>${r.points}점${r.max != null ? `<small>한 달 최대 ${r.max}점</small>` : ''}</b></li>`).join('')}
-            </ul>
-            <div class="rules-foot">총대·패널티·퇴책은 점수에 들어가지 않아요. 포인트가 ${per}점이 될 때마다 면제권 1장이 자동으로 나오고, 그만큼 포인트에서 ${per}점이 빠져요.</div>`;
+            </ul>`;
         box.style.display = '';
     }
 

@@ -98,6 +98,7 @@ function buildListRow(page) {
         name: pageName(page),
         point: formulaValue(props['2026 포인트']),
         exemptions: buildExemptions(props).owned.length,
+        exemptionList: buildExemptions(props).owned,   // [{ name, from }] 2027 이관 확인용
         months,
     };
 }
@@ -215,6 +216,9 @@ export default async function handler(req, res) {
 
         // ---------- 면제권 사용 ("사용했어요 면제권"으로 이동) ----------
         if (req.method === 'POST' && req.body?.action === 'useExemption') {
+            // 2026 남은 면제권은 2027 출첵(와글 DB)으로 옮겼어요. 두 번 쓰이지 않게 여기선 막음
+            return res.status(409).json({ error: '2026 면제권은 2027 출첵으로 옮겼어요. 2027년 화면에서 사용해주세요.' });
+            // eslint-disable-next-line no-unreachable
             const { name, ticket, from } = req.body;
             const srcProp = EXEMPTION_FROM[from];
             if (!name || !name.trim()) return res.status(400).json({ error: '와글러 이름을 선택해주세요.' });
