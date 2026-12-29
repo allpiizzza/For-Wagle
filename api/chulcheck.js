@@ -98,6 +98,7 @@ function buildListRow(page) {
         name: pageName(page),
         point: formulaValue(props['2026 포인트']),
         exemptions: buildExemptions(props).owned.length,
+        exemptionList: buildExemptions(props).owned,   // [{ name, from }] 2027 이관 확인용
         months,
     };
 }
