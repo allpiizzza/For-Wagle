@@ -33,11 +33,11 @@
 
 세 DB 모두 Integration과 연결(공유)해줘야 하고, 각각 URL에서 ID를 뽑아서
 Vercel 환경변수에 넣어주면 돼요:
-- `NOTION_WAGLER_DB_ID` = 와글러 DB의 ID
-- `NOTION_QUEST_DB_ID` = 퀘스트 DB의 ID
-- `NOTION_DATABASE_ID` = 기억구슬 DB의 ID
-- `NOTION_FORTUNE_QUOTES_DB_ID` = 운세 인용문 DB의 ID
-- `NOTION_FORTUNE_ITEMS_DB_ID` = 운세 아이템 DB의 ID
+- `NOTION_INSIDE_WAGLER_DB` = 와글러 DB의 ID
+- `NOTION_INSIDE_QUEST_DB` = 퀘스트 DB의 ID
+- `NOTION_INSIDE_BALL_DB` = 기억구슬 DB의 ID
+- `NOTION_INSIDE_FORTUNE_QUOTES_DB` = 운세 인용문 DB의 ID
+- `NOTION_INSIDE_FORTUNE_ITEMS_DB` = 운세 아이템 DB의 ID
 
 롤업 속성은 따로 안 만드셔도 돼요 — 점수 합산은 서버에서 매번 계산해서 보여줘요.
 
@@ -77,9 +77,9 @@ GitHub에 새 레포를 만들고, 아래 구조로 그대로 push하세요.
 2. 프레임워크는 자동 감지 안 되면 "Other"로 두면 됨 (설정 건드릴 것 없음)
 3. Environment Variables에 추가:
     - `NOTION_TOKEN` = 4번에서 복사한 시크릿
-    - `NOTION_DATABASE_ID` = 기억구슬 DB ID
-    - `NOTION_QUEST_DB_ID` = 퀘스트 DB ID
-    - `NOTION_WAGLER_DB_ID` = 와글러 DB ID
+    - `NOTION_INSIDE_BALL_DB` = 기억구슬 DB ID
+    - `NOTION_INSIDE_QUEST_DB` = 퀘스트 DB ID
+    - `NOTION_INSIDE_WAGLER_DB` = 와글러 DB ID
 4. Deploy 클릭 → 끝나면 `https://프로젝트명.vercel.app` 하나로 프론트/API 다 열림
 
 각 페이지의 API 호출은 이미 상대경로(`/api/...`)로 설정돼 있어서 따로 URL을 바꿔줄 필요 없어요.

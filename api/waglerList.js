@@ -57,10 +57,10 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=59');
 
     const NOTION_TOKEN = process.env.NOTION_TOKEN;
-    const WAGLER_DB_ID = process.env.NOTION_WAGLER_DB_ID;
+    const WAGLER_DB_ID = process.env.NOTION_INSIDE_WAGLER_DB;
 
     if (!NOTION_TOKEN || !WAGLER_DB_ID) {
-        return res.status(500).json({ error: '서버에 NOTION_TOKEN / NOTION_WAGLER_DB_ID 환경변수가 설정되지 않았어요.' });
+        return res.status(500).json({ error: '서버에 NOTION_TOKEN / NOTION_INSIDE_WAGLER_DB 환경변수가 설정되지 않았어요.' });
     }
 
     const headers = {

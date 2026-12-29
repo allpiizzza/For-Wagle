@@ -114,11 +114,11 @@ export default async function handler(req, res) {
   }
 
   const NOTION_TOKEN = process.env.NOTION_TOKEN;
-  const DATABASE_ID = process.env.NOTION_DATABASE_ID;
-  const WAGLER_DB_ID = process.env.NOTION_WAGLER_DB_ID;
+  const DATABASE_ID = process.env.NOTION_INSIDE_BALL_DB;
+  const WAGLER_DB_ID = process.env.NOTION_INSIDE_WAGLER_DB;
 
   if (!NOTION_TOKEN || !DATABASE_ID || !WAGLER_DB_ID) {
-    return res.status(500).json({ error: '서버에 NOTION_TOKEN / NOTION_DATABASE_ID / NOTION_WAGLER_DB_ID 환경변수가 설정되지 않았어요.' });
+    return res.status(500).json({ error: '서버에 NOTION_TOKEN / NOTION_INSIDE_BALL_DB / NOTION_INSIDE_WAGLER_DB 환경변수가 설정되지 않았어요.' });
   }
 
   const headers = {

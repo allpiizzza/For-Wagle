@@ -56,12 +56,12 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=59');
 
     const NOTION_TOKEN = process.env.NOTION_TOKEN;
-    const QUOTES_DB_ID = process.env.NOTION_FORTUNE_QUOTES_DB_ID;
-    const ITEMS_DB_ID = process.env.NOTION_FORTUNE_ITEMS_DB_ID;
+    const QUOTES_DB_ID = process.env.NOTION_INSIDE_FORTUNE_QUOTES_DB;
+    const ITEMS_DB_ID = process.env.NOTION_INSIDE_FORTUNE_ITEMS_DB;
 
     if (!NOTION_TOKEN || !QUOTES_DB_ID || !ITEMS_DB_ID) {
         return res.status(500).json({
-            error: '서버에 NOTION_TOKEN / NOTION_FORTUNE_QUOTES_DB_ID / NOTION_FORTUNE_ITEMS_DB_ID 환경변수가 설정되지 않았어요.',
+            error: '서버에 NOTION_TOKEN / NOTION_INSIDE_FORTUNE_QUOTES_DB / NOTION_INSIDE_FORTUNE_ITEMS_DB 환경변수가 설정되지 않았어요.',
         });
     }
 
