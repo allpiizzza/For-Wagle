@@ -44,9 +44,10 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 ### 2027 출석체크 저장 (서버 전용 키)
 
 - 보기는 출첵 페이지가 공개 키로 `club.attendance_board / attendance_member / attendance_names` 를 바로 읽습니다.
-- 저장·면제권 사용은 `api/attendance.js` (Vercel 서버 함수)만 합니다. 서버 전용 키로 `club.attendance_save / attendance_use_exemption` 을 부릅니다.
+- 저장·면제권 사용은 `api/attendance.js` (Vercel 서버 함수)만 합니다. 저장 규칙(입력 검사, 한 달 기록 덮어쓰기, 총대, 30점마다 포인트 면제권 발급, 면제권 사용)은 전부 이 TS 코드에 있고, 서버 전용 키로 club 테이블에 직접 씁니다.
+- DB 에는 테이블·제약·권한만 둡니다. 면제권이 두 번 나가는 건 `exemptions` 의 `unique(member_id, name)` 와 이름 모양 제약(`20261229001600`)이 막습니다.
 - Vercel 프로젝트 → Settings → Environment Variables 에 `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys 의 Secret key, `sb_secret_...`)를 넣어야 저장됩니다. 이 키는 코드나 브라우저에 절대 넣지 않습니다. `SUPABASE_URL` 은 없으면 for_wagle 주소를 씁니다.
-- `migrations/20261229001200_club_attendance_write_server_only.sql` 은 서버 저장이 되는 걸 확인한 뒤에 적용합니다. 적용하면 공개 키로는 저장 함수를 못 부릅니다.
+- 예전 PL/pgSQL 쓰기 함수(`attendance_save`, `attendance_use_exemption`)는 `20261229001700` 에서 지웁니다. 새 `/api/attendance` 가 배포된 다음에 적용합니다.
 
 ## 처음 세팅 (새 Supabase 프로젝트에 올릴 때)
 

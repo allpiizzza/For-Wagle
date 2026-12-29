@@ -2,7 +2,7 @@
 // - 2026년 : 노션 출석체크 DB → /api/chulcheck (지금까지와 똑같이 보기·저장 가능)
 // - 2027년부터 : 와글 Supabase DB (for_wagle 프로젝트 club 스키마) → 노션 때처럼 이름 골라 보기·저장
 //   보기 : 브라우저가 공개 키로 club.attendance_board / attendance_member / attendance_names 를 바로 읽음
-//   저장 : /api/attendance (서버 전용 키) → club.attendance_save / attendance_use_exemption
+//   저장 : /api/attendance (서버 전용 키). 저장 규칙은 그 서버 코드에 있고 club 테이블에 직접 씀
 //   둘 다 노션 API 와 같은 모양으로 돌려줌
 // - 공개(publishable) 키는 브라우저에 있어도 되는 키. 읽기 함수만 열려 있고 쓰기는 막혀 있음
 // 의존: supabase-js v2 (CDN, 2027년을 고를 때만 사용)
