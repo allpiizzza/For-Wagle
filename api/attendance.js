@@ -247,9 +247,22 @@ function memberPoint(memberId, year, ctx, exemptions) {
     return rawPoint(recs, ctx.rules) - POINTS_PER_EXEMPTION * issued;
 }
 
-export async function namesView(db) {
-    const rows = await db.call('GET', 'members?select=name&status=eq.active');
-    return { names: (rows || []).map((r) => r.name).sort(byName) };
+// 명단 + 그해 점수 규칙 (출첵 화면 위쪽 "포인트 규칙" 설명용)
+export async function namesView(db, year) {
+    const [rows, rules] = await Promise.all([
+        db.call('GET', 'members?select=name&status=eq.active'),
+        db.call('GET', `attendance_point_rules?select=label,points,per_count,max_points,sort_order&year=eq.${year}&order=sort_order.asc`),
+    ]);
+    return {
+        names: (rows || []).map((r) => r.name).sort(byName),
+        rules: (rules || []).map((r) => ({
+            label: r.label,
+            points: Number(r.points),
+            per: r.per_count,
+            max: r.max_points === null ? null : Number(r.max_points),
+        })),
+        perExemption: POINTS_PER_EXEMPTION,
+    };
 }
 
 export async function memberView(db, year, name) {
@@ -393,7 +406,7 @@ export default async function handler(req, res) {
             const year = cleanYear(q.year);
             if (q.list) return res.status(200).json(await boardView(db, year));
             if (q.name) return res.status(200).json(await memberView(db, year, cleanName(q.name)));
-            return res.status(200).json(await namesView(db));
+            return res.status(200).json(await namesView(db, year));
         }
 
         if (body.action === 'useExemption') {
