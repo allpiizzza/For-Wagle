@@ -211,7 +211,7 @@ on conflict do nothing;
 
 insert into club.attendance_items (year, month, category, name, sort_order)
 select 2027, null, 'offline', v.name, v.ord from (values
-    ('책밥1', 1), ('책밥2', 2), ('책밥3', 3), ('책밥4', 4), ('책밥5', 5), ('페이지', 6), ('일반토론', 7), ('와글시네마', 8), ('퇴책1', 9), ('퇴책2', 10), ('퇴책3', 11), ('퇴책4', 12), ('퇴책5', 13), ('비출첵모임1', 14), ('비출첵모임2', 15), ('비출첵모임3', 16), ('비출첵모임4', 17), ('온라인 책밥1', 18), ('온라인 책밥2', 19), ('온라인 책밥3', 20), ('온라인 책밥4', 21), ('온라인 퇴책1', 22), ('온라인 퇴책2', 23), ('온라인 퇴책3', 24), ('온라인 퇴책4', 25), ('체험판1', 26), ('휴식기', 27)) v(name, ord)
+    ('책밥1', 1), ('책밥2', 2), ('책밥3', 3), ('책밥4', 4), ('책밥5', 5), ('페이지', 6), ('일반토론', 7), ('와글시네마', 8), ('퇴책1', 9), ('퇴책2', 10), ('퇴책3', 11), ('퇴책4', 12), ('퇴책5', 13), ('비출첵모임1', 14), ('비출첵모임2', 15), ('비출첵모임3', 16), ('비출첵모임4', 17), ('체험판1', 26), ('휴식기', 27)) v(name, ord)
 on conflict do nothing;
 insert into club.attendance_items (year, month, category, name, sort_order)
 select 2027, null, 'activity', v.name, v.ord from (values
@@ -303,7 +303,7 @@ update club.attendance_items set rule_code = case
         when name = '독서기부 3등' then 'don3'
         when name = '토론 책 선정' then 'pick'
         when name ~ '^책 대여 지원' then 'lend'
-        else null   -- 퇴책, 온라인 퇴책, 온라인 책밥 = 0점
+        else null   -- 퇴책 = 0점
     end
  where year = 2027
-   and (name ~ '^(독서기부|토론 책 선정|책 대여 지원)' or name ~ '^(퇴책|온라인 퇴책|온라인 책밥)');
+   and (name ~ '^(독서기부|토론 책 선정|책 대여 지원)' or name ~ '^퇴책');
