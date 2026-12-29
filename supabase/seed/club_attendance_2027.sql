@@ -99,7 +99,7 @@ select p.program_id, v.held_on, v.title, v.short_title, v.author, v.pages, v.pub
   from club.programs p cross join (values
     ('2027-01-03'::date, '롱 워크', null, '스티븐 킹', 440, '황금가지'),
     ('2027-03-14'::date, '사일런트 페이션트', null, '알렉스 마이클리디스', 416, '해냄'),
-    ('2027-04-18'::date, '히든 픽처스', null, '제이슨 르쿨락', 432, '문학수첩'),
+    ('2027-04-18'::date, '히든 픽쳐스', null, '제이슨 르쿨락', 432, '문학수첩'),
     ('2027-08-01'::date, '우리는 언제나 성에 살았다', null, '셜리 잭슨', 324, '엘릭시르'),
     ('2027-11-14'::date, '폐허', null, '스콧 스미스', 532, '비채')) v(held_on, title, short_title, author, pages, publisher)
  where p.year = 2027 and p.name = '오싹한 게 딱 좋아'
@@ -150,7 +150,8 @@ select p.program_id, v.held_on, v.title, v.short_title, v.author, v.pages, v.pub
   from club.programs p cross join (values
     ('2027-01-03'::date, '찬란한 멸종', null, '이정모', 352, '다산북스'),
     ('2027-04-04'::date, '수학이 생명의 언어라면', null, '김재경', 244, '동아시아'),
-    ('2027-07-04'::date, '지능의 기원', null, '맥스 베넷', 536, '더퀘스트'),
+    ('2027-07-04'::date, '지능의 기원 1', null, '맥스 베넷', 536, '더퀘스트'),
+    ('2027-07-18'::date, '지능의 기원 2', null, '맥스 베넷', 536, '더퀘스트'),
     ('2027-09-05'::date, '나는 풍요로웠고, 지구는 달라졌다', null, '호프 자런', 276, '김영사')) v(held_on, title, short_title, author, pages, publisher)
  where p.year = 2027 and p.name = '자연과학 맛보기: 300~400번대 책장 사이'
 on conflict (program_id, held_on, title) do nothing;
