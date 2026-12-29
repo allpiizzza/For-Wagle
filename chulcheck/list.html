@@ -277,7 +277,7 @@
             .hero-icon { animation: none; }
         }
 
-        /* 폰: 표 대신 카드 (이름·포인트 한 줄, 그 아래 0이 아닌 항목만 아이콘+숫자) */
+        /* 폰: 표 대신 카드 (이름·활동 점수 한 줄, 그 아래 0이 아닌 항목만 아이콘+숫자) */
         @media (max-width: 680px) {
             body { padding: 12px; }
             .hero { padding-left: 18px; padding-right: 18px; }
@@ -356,7 +356,7 @@
             <div class="month-tabs" id="monthTabs"></div>
             <select class="sort" id="sort" onchange="render()">
                 <option value="name">이름순</option>
-                <option value="point">포인트순</option>
+                <option value="point">활동순</option>
                 <option value="penalty">패널티순</option>
             </select>
         </div>
@@ -433,6 +433,14 @@
         return out;
     }
 
+    // 관리자용 참여도: 선택한 달(또는 전체)의 오프라인·온라인 참여 1번 = 1점, 상한 없음
+    // 휴식기는 참여가 아니라서 빼요. 포인트(규칙·상한·면제권)와는 따로 셈
+    const NOT_ACTIVITY = new Set(['휴식기']);
+    function activityScore(row) {
+        return ['offline', 'online'].reduce((n, key) =>
+            n + tagsOf(row, key).filter(t => !NOT_ACTIVITY.has(t.text)).length, 0);
+    }
+
     // 탭 줄 양 끝에 더 있으면 흐리게
     function updateTabFade(tabs) {
         const more = tabs.scrollWidth - tabs.clientWidth;
@@ -458,12 +466,12 @@
         const rows = data.rows.map(row => {
             const counts = {};
             COLS.forEach(c => { counts[c.key] = tagsOf(row, c.key).length; });
-            return { row, counts };
+            return { row, counts, score: activityScore(row) };
         });
 
         const sort = document.getElementById('sort').value;
         rows.sort((a, b) => {
-            if (sort === 'point') return (b.row.point ?? -Infinity) - (a.row.point ?? -Infinity);
+            if (sort === 'point') return b.score - a.score;
             if (sort === 'penalty') return b.counts.penalty - a.counts.penalty;
             return 0; // 이름순은 서버에서 이미 정렬돼 옴
         });
@@ -480,10 +488,10 @@
             <div class="row-head">
                 <span>와글러</span>
                 ${COLS.map(c => `<span>${c.ico} ${c.label}</span>`).join('')}
-                <span>🎫 면제권</span><span>🏅 포인트</span><span></span>
+                <span>🎫 면제권</span><span>🙌 활동</span><span></span>
             </div>`;
 
-        const body = rows.map(({ row, counts }) => {
+        const body = rows.map(({ row, counts, score }) => {
             const open = openNames.has(row.name);
             const cells = COLS.map(c => `
                 <span class="cell ${c.key}${counts[c.key] ? '' : ' zero'}"><span class="ico">${c.ico}</span>${counts[c.key] || '-'}</span>`).join('');
@@ -494,7 +502,7 @@
                     <button class="row-main" onclick="toggleRow(this)" data-name="${escapeHtml(row.name)}">
                         <span class="name">${escapeHtml(row.name)}</span>
                         <span class="cells">${cells}${exCell}${anything ? '' : '<span class="empty-note">기록 없음</span>'}</span>
-                        <span class="point">${row.point == null ? '-' : Number(row.point).toLocaleString()}<span class="unit">점</span></span>
+                        <span class="point" title="온라인·오프라인 참여 1번에 1점">${score}<span class="unit">점</span></span>
                         <span class="caret">▼</span>
                     </button>
                     ${open ? renderDetail(row) : ''}
