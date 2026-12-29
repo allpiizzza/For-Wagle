@@ -393,6 +393,9 @@
         @media (prefers-reduced-motion: reduce) {
             .spine, .info { animation: none; transition: none; }
         }
+        .state-msg { padding: 48px 16px; text-align: center; color: #94a3b8; font-size: 0.9rem; line-height: 1.7; }
+        .state-msg.error { color: #b91c1c; }
+        .state-msg .retry { margin-top: 10px; padding: 8px 16px; border: 1px solid #e2e8f0; border-radius: 999px; background: #fff; color: #334155; font: inherit; font-weight: 700; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -419,117 +422,11 @@
 </div>
 
 <script>
-    // ===== 일정 데이터: [날짜, 책 제목, 작가, 쪽수, 출판사, (책등에 쓸 짧은 제목)] =====
-    const PROGRAMS = [
-        { name: '그리스 고전', host: '임유월', sessions: [
-            ['2027-01-10', '일리아스 (~12권)', '호메로스', 424, '현대지성, 숲', '일리아스 1'],
-            ['2027-02-14', '일리아스 (~24권)', '호메로스', 424, '현대지성, 숲', '일리아스 2'],
-            ['2027-04-11', '오뒷세이아 (전반부 ~제12권)', '호메로스', 336, '현대지성, 을유문화사, 숲', '오뒷세이아 1'],
-            ['2027-05-16', '오뒷세이아 (후반부 ~제24권)', '호메로스', 336, '현대지성, 을유문화사, 숲', '오뒷세이아 2'],
-            ['2027-10-10', '오레스테이아 3부작', '아이스퀼로스', 272, '을유문화사'],
-        ]},
-        { name: '눈물을 마시는 새', host: '구마', sessions: [
-            ['2027-01-31', '눈물을 마시는 새 1', '이영도', 581, '황금가지'],
-            ['2027-02-28', '눈물을 마시는 새 2', '이영도', 627, '황금가지'],
-            ['2027-03-28', '눈물을 마시는 새 3', '이영도', 474, '황금가지'],
-            ['2027-04-25', '눈물을 마시는 새 4', '이영도', 444, '황금가지'],
-        ]},
-        { name: '대하잡숴', host: '따란', sessions: [
-            ['2027-01-17', '지리산 1', '이병주', 322, '한길사'],
-            ['2027-02-21', '지리산 2', '이병주', 343, '한길사'],
-            ['2027-03-21', '지리산 3', '이병주', 328, '한길사'],
-            ['2027-04-18', '지리산 4', '이병주', 358, '한길사'],
-            ['2027-05-16', '지리산 5', '이병주', 342, '한길사'],
-            ['2027-06-20', '지리산 6', '이병주', 339, '한길사'],
-            ['2027-07-18', '지리산 7', '이병주', 393, '한길사'],
-        ]},
-        { name: '롱롱죽겠지2027', host: '에스', sessions: [
-            ['2027-03-07', '유리알 유희 1', '헤르만 헤세', 420, '민음사'],
-            ['2027-03-21', '유리알 유희 2', '헤르만 헤세', 353, '민음사'],
-            ['2027-06-06', '백년의 고독 1', '가브리엘 가르시아 마르케스', 297, '민음사'],
-            ['2027-06-20', '백년의 고독 2', '가브리엘 가르시아 마르케스', 331, '민음사'],
-            ['2027-08-01', '93년 (상)', '빅토르 위고', 288, '열린책들'],
-            ['2027-08-15', '93년 (하)', '빅토르 위고', 360, '열린책들'],
-            ['2027-10-03', '여인의 초상 (상)', '헨리 제임스', 520, '열린책들, 민음사'],
-            ['2027-10-17', '여인의 초상 (하)', '헨리 제임스', 544, '열린책들, 민음사'],
-        ]},
-        { name: '벌거벗은한국사', host: '써니', sessions: [
-            ['2027-03-28', '벌거벗은 한국사 : 고려편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 320, '프런트페이지', '고려편'],
-            ['2027-04-25', '벌거벗은 한국사 : 조선편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 304, '프런트페이지', '조선편'],
-            ['2027-05-30', '벌거벗은 한국사 : 근현대편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 288, '프런트페이지', '근현대편'],
-            ['2027-06-27', '벌거벗은 한국사 : 인물편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 320, '프런트페이지', '인물편'],
-            ['2027-07-25', '벌거벗은 한국사 : 사건편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 312, '프런트페이지', '사건편'],
-            ['2027-08-29', '벌거벗은 한국사 : 권력편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 344, '프런트페이지', '권력편'],
-            ['2027-09-26', '벌거벗은 한국사 : 영웅편', 'tvN STORY 〈벌거벗은 한국사〉 제작팀', 312, '프런트페이지', '영웅편'],
-        ]},
-        { name: '사랑에빠진게죄는아니잖아', host: '수리', sessions: [
-            ['2027-02-14', '데미지', '조세핀 하트', 268, '녹색광선'],
-            ['2027-05-09', '마담 보바리', '구스타브 플로베르', 557, '민음사, 문학동네, 열린책들'],
-            ['2027-07-11', '테레즈 라캥', '에밀 졸라', 360, '문학동네'],
-            ['2027-09-12', '위험한 관계', '쇼데를로 드 라클로', 560, '문학과지성사'],
-            ['2027-12-12', '피아노 치는 여자', '엘프리데 옐리네크', 400, '문학동네'],
-        ]},
-        { name: '오싹한 게 딱 좋아', host: '주니', sessions: [
-            ['2027-01-03', '롱 워크', '스티븐 킹', 440, '황금가지'],
-            ['2027-03-14', '사일런트 페이션트', '알렉스 마이클리디스', 416, '해냄'],
-            ['2027-04-18', '히든 픽처스', '제이슨 르쿨락', 432, '문학수첩'],
-            ['2027-08-01', '우리는 언제나 성에 살았다', '셜리 잭슨', 324, '엘릭시르'],
-            ['2027-11-14', '폐허', '스콧 스미스', 532, '비채'],
-        ]},
-        { name: '요즘 사회학', host: '모모', sessions: [
-            ['2027-02-21', '무수면 사회', '김찬호', 300, '21세기북스'],
-            ['2027-04-04', '이 일에는 이름이 없다', '김희경', 256, '웨일북'],
-            ['2027-08-22', '혼자 죽는 사회', '송인주', 276, '김영사'],
-            ['2027-11-21', '예측된 미래', '모나 슬론', 320, '에코리브르'],
-        ]},
-        { name: '은하수를여행하는히치하이커를위한 안내서', host: '난수', sessions: [
-            ['2027-05-30', '은하수를 여행하는 히치하이커를 위한 안내서 1', '더글러스 애덤스', 295, '책세상', '안내서 1'],
-            ['2027-06-27', '은하수를 여행하는 히치하이커를 위한 안내서 2', '더글러스 애덤스', 312, '책세상', '안내서 2'],
-            ['2027-07-25', '은하수를 여행하는 히치하이커를 위한 안내서 3', '더글러스 애덤스', 308, '책세상', '안내서 3'],
-            ['2027-08-29', '은하수를 여행하는 히치하이커를 위한 안내서 4', '더글러스 애덤스', 294, '책세상', '안내서 4'],
-            ['2027-09-26', '은하수를 여행하는 히치하이커를 위한 안내서 5', '더글러스 애덤스', 351, '책세상', '안내서 5'],
-            ['2027-10-31', '은하수를 여행하는 히치하이커를 위한 안내서 6', '더글러스 애덤스', 493, '책세상', '안내서 6'],
-        ]},
-        { name: '이상한 사람들, 이상한 믿음들', host: '제임스', sessions: [
-            ['2027-04-11', '컬티시 : 광신의 언어학', '어맨다 몬텔', 344, '아르테'],
-            ['2027-06-13', '믿음의 탄생', '마이클 셔머', 501, '지식갤러리'],
-            ['2027-08-15', '과학이라는 헛소리', '박재용', 300, 'MID'],
-            ['2027-10-24', '그들의 생각을 바꾸는 방법', '데이비드 맥레이니', 444, '웅진지식하우스'],
-        ]},
-        { name: '자연과학 맛보기: 300~400번대 책장 사이', host: '써니', sessions: [
-            ['2027-01-03', '찬란한 멸종', '이정모', 352, '다산북스'],
-            ['2027-04-04', '수학이 생명의 언어라면', '김재경', 244, '동아시아'],
-            ['2027-07-04', '지능의 기원', '맥스 베넷', 536, '더퀘스트'],
-            ['2027-09-05', '나는 풍요로웠고, 지구는 달라졌다', '호프 자런', 276, '김영사'],
-        ]},
-        { name: '중화권 첩보 추리 스릴러', host: '임유월', sessions: [
-            ['2027-05-02', '암호 해독자', '마이자', 424, '민음사'],
-            ['2027-06-06', '바츠먼의 변호인', '탕푸루이', 500, '글항아리'],
-            ['2027-09-19', '풍기농서', '마보융', 656, '알에이치코리아'],
-            ['2027-12-19', '마천대루', '천쉐', 484, '인플루엔셜'],
-        ]},
-        { name: '해리포터', host: '동글', sessions: [
-            ['2027-01-31', '해리포터와 불사조 기사단 3', 'J.K. 롤링', 288, '문학수첩'],
-            ['2027-02-28', '해리포터와 불사조 기사단 4', 'J.K. 롤링', 320, '문학수첩'],
-            ['2027-03-28', '해리포터와 불사조 기사단 5', 'J.K. 롤링', 288, '문학수첩'],
-            ['2027-04-25', '해리포터와 혼혈 왕자 1', 'J.K. 롤링', 256, '문학수첩'],
-            ['2027-05-30', '해리포터와 혼혈 왕자 2', 'J.K. 롤링', 272, '문학수첩'],
-            ['2027-06-27', '해리포터와 혼혈 왕자 3', 'J.K. 롤링', 248, '문학수첩'],
-            ['2027-07-25', '해리포터와 혼혈 왕자 4', 'J.K. 롤링', 224, '문학수첩'],
-            ['2027-08-29', '해리포터와 죽음의 성물 1', 'J.K. 롤링', 312, '문학수첩'],
-            ['2027-09-26', '해리포터와 죽음의 성물 2', 'J.K. 롤링', 288, '문학수첩'],
-            ['2027-10-31', '해리포터와 죽음의 성물 3', 'J.K. 롤링', 288, '문학수첩'],
-            ['2027-11-28', '해리포터와 죽음의 성물 4', 'J.K. 롤링', 296, '문학수첩'],
-            ['2027-12-26', '해리포터와 저주받은 아이 1, 2부', 'J.K. 롤링', 496, '문학수첩', '저주받은 아이'],
-        ]},
-        { name: '환대입문학', host: '영원', sessions: [
-            ['2027-01-17', '손절사회', '이승연', 384, '어크로스'],
-            ['2027-03-14', '대성당', '레이먼드 카버', 348, '문학동네'],
-            ['2027-05-02', '타인의 고통', '수전 손택', 253, '이후'],
-            ['2027-08-08', '빌러비드', '토니 모리슨', 468, '문학동네'],
-            ['2027-11-07', '사람, 장소, 환대', '김현경', 297, '문학과지성사'],
-        ]},
-    ];
+    // ===== 일정 데이터: 와글 DB (club.programs / club.program_sessions) 에서 /api/programs 로 불러옴 =====
+    // 모양: [{ name, host, sessions: [[날짜, 책 제목, 작가, 쪽수, 출판사, (책등에 쓸 짧은 제목)]] }]
+    // 일정이 바뀌면 DB만 고치면 출첵 항목과 이 공지가 같이 바뀜
+    const PROGRAM_YEAR = 2027;
+    let PROGRAMS = [];
 
     // 프로그램별 책 색
     const COLORS = ['#c2410c', '#0f766e', '#1e40af', '#9f1239', '#6d28d9', '#a16207', '#15803d',
@@ -559,50 +456,59 @@
         return title.replace(/^해리포터와 /, '').replace(/\s*\([^)]{3,}\)/, '');
     }
 
-    // 데이터 정리
-    const shelves = PROGRAMS.map((p, pi) => {
-        const books = p.sessions.map(([ds, title, author, pages, pub, short], i) => {
-            const date = parseDate(ds);
-            return { date, title, author, pages, pub, short, i, state: date < today ? 'read' : 'todo' };
-        });
-        const next = books.find(b => b.state === 'todo');
-        if (next) next.state = 'next';
-        return { name: p.name, host: p.host, color: COLORS[pi % COLORS.length], books, next };
-    });
-
-    // 그리기
-    let totalLeft = 0;
     const root = document.getElementById('programs');
-    root.innerHTML = shelves.map((s, si) => {
-        const read = s.books.filter(b => b.state === 'read').length;
-        totalLeft += s.books.length - read;
-        const done = read === s.books.length;
-        const spines = s.books.map(b => `
-            <button type="button" class="spine ${b.state}" style="--h:${spineHeight(b.pages)}px;--i:${b.i}"
-                data-shelf="${si}" data-book="${b.i}" aria-label="${esc(b.title)}" aria-pressed="false">
-                ${b.state === 'next' ? `<span class="spine-pin">${daysLeft(b.date) === 0 ? 'TODAY' : 'NEXT'}</span>` : ''}
-                <span class="spine-title"><span>${upright(esc(b.short || spineLabel(b.title)))}</span></span>
-                ${b.state === 'read' ? '<span class="spine-check">✓</span>' : ''}
-            </button>`).join('');
-        return `<section class="shelf" style="--c:${s.color}">
-            <div class="shelf-head">
-                <span class="shelf-name">${esc(s.name)}${s.host ? `<span class="host">총대 ${esc(s.host)}</span>` : ''}<span class="shelf-hint">밀어서 보기 →</span></span>
-                <span class="shelf-count${done ? ' done' : ''}">${done ? '완주 🎉' : `${read} / ${s.books.length}권`}</span>
-            </div>
-            <div class="shelf-wrap">
-                <div class="shelf-scroll">
-                    <div class="shelf-inner">
-                        <div class="books">${spines}</div>
-                        <div class="plank"></div>
+    let shelves = [];
+
+    function draw() {
+        // 데이터 정리
+        shelves = PROGRAMS.map((p, pi) => {
+            const books = p.sessions.map(([ds, title, author, pages, pub, short], i) => {
+                const date = parseDate(ds);
+                return { date, title, author, pages, pub, short, i, state: date < today ? 'read' : 'todo' };
+            });
+            const next = books.find(b => b.state === 'todo');
+            if (next) next.state = 'next';
+            return { name: p.name, host: p.host, color: COLORS[pi % COLORS.length], books, next };
+        });
+
+        // 그리기
+        let totalLeft = 0;
+        root.innerHTML = shelves.map((s, si) => {
+            const read = s.books.filter(b => b.state === 'read').length;
+            totalLeft += s.books.length - read;
+            const done = read === s.books.length;
+            const spines = s.books.map(b => `
+                <button type="button" class="spine ${b.state}" style="--h:${spineHeight(b.pages)}px;--i:${b.i}"
+                    data-shelf="${si}" data-book="${b.i}" aria-label="${esc(b.title)}" aria-pressed="false">
+                    ${b.state === 'next' ? `<span class="spine-pin">${daysLeft(b.date) === 0 ? 'TODAY' : 'NEXT'}</span>` : ''}
+                    <span class="spine-title"><span>${upright(esc(b.short || spineLabel(b.title)))}</span></span>
+                    ${b.state === 'read' ? '<span class="spine-check">✓</span>' : ''}
+                </button>`).join('');
+            return `<section class="shelf" style="--c:${s.color}">
+                <div class="shelf-head">
+                    <span class="shelf-name">${esc(s.name)}${s.host ? `<span class="host">총대 ${esc(s.host)}</span>` : ''}<span class="shelf-hint">밀어서 보기 →</span></span>
+                    <span class="shelf-count${done ? ' done' : ''}">${done ? '완주 🎉' : `${read} / ${s.books.length}권`}</span>
+                </div>
+                <div class="shelf-wrap">
+                    <div class="shelf-scroll">
+                        <div class="shelf-inner">
+                            <div class="books">${spines}</div>
+                            <div class="plank"></div>
+                        </div>
                     </div>
                 </div>
-            </div>
-            <div class="info" aria-live="polite"></div>
-        </section>`;
-    }).join('');
+                <div class="info" aria-live="polite"></div>
+            </section>`;
+        }).join('');
 
-    document.getElementById('summary-info').textContent =
-        `프로그램 ${PROGRAMS.length}개 · 남은 모임 ${totalLeft}회`;
+        document.getElementById('summary-info').textContent =
+            `프로그램 ${PROGRAMS.length}개 · 남은 모임 ${totalLeft}회`;
+
+        // 처음엔 각 칸의 "다음 책"을 펼쳐둠
+        shelves.forEach((s, si) => { if (s.next) select(si, s.next.i); });
+        updateScrollable();
+        fitSpines();
+    }
 
     // 책 선택 → 정보 카드
     function select(si, bi) {
@@ -641,9 +547,6 @@
         if (btn) select(+btn.dataset.shelf, +btn.dataset.book);
     });
 
-    // 처음엔 각 칸의 "다음 책"을 펼쳐둠
-    shelves.forEach((s, si) => { if (s.next) select(si, s.next.i); });
-
     // 책장이 넘치는 칸: 힌트 표시 + 다음 책이 보이게 스크롤
     function updateScrollable() {
         root.querySelectorAll('.shelf').forEach((shelfEl, si) => {
@@ -661,7 +564,6 @@
             sc.onscroll = setMore;
         });
     }
-    updateScrollable();
     window.addEventListener('resize', updateScrollable);
 
     // 세로쓰기에서 숫자(1, 10, 1/2)는 눕지 않고 똑바로 서게
@@ -680,10 +582,30 @@
             }
         });
     }
-    fitSpines();
     if (document.fonts) document.fonts.ready.then(fitSpines);
     let fitTimer;
     window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitSpines, 150); });
+
+    // ---------- 불러오기 ----------
+    async function load() {
+        root.innerHTML = '<div class="state-msg">📚 프로그램 불러오는 중…</div>';
+        document.getElementById('summary-info').textContent = '';
+        try {
+            const res = await fetch(`/api/programs?year=${PROGRAM_YEAR}`);
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || '불러오기 실패');
+            PROGRAMS = data.programs || [];
+            if (!PROGRAMS.length) {
+                root.innerHTML = '<div class="state-msg">아직 등록된 프로그램이 없어요.</div>';
+                return;
+            }
+            draw();
+        } catch (err) {
+            root.innerHTML = `<div class="state-msg error">프로그램을 불러오지 못했어요 😢<br>
+                <button type="button" class="retry" onclick="load()">다시 불러오기</button></div>`;
+        }
+    }
+    load();
 
     // 새로고침하면 항상 맨 위에서 시작
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
