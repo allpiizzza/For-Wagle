@@ -292,9 +292,14 @@
         .ticker.moving .ticker-track {
             animation: ticker var(--dur, 30s) linear infinite;
         }
-        .ticker.moving:hover .ticker-track,
         .ticker.paused .ticker-track {
             animation-play-state: paused;
+        }
+        /* 마우스가 있는 기기만 올리면 멈춤. 휴대폰은 터치 뒤에도 hover가 남아서 다시 눌러도 안 흐르던 문제 */
+        @media (hover: hover) and (pointer: fine) {
+            .ticker.moving:hover .ticker-track {
+                animation-play-state: paused;
+            }
         }
         @keyframes ticker {
             from { transform: translateX(0); }
