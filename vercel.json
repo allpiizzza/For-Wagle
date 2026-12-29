@@ -1,5 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/attendance.js": { "regions": ["syd1"] },
+    "api/programs.js": { "regions": ["syd1"] }
+  },
   "redirects": [
     {
       "source": "/chulcheck.html",
