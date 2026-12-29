@@ -542,7 +542,7 @@
     let record = null;   // 서버에서 받은 원본 (저장 성공 시 갱신)
     let draft = null;    // 화면에서 고치는 중인 값
     let currentMonth = null; // 'ex'면 면제권 탭. 기록을 받은 뒤 그해 달 목록으로 정함
-    const exemptionLabel = (from) => from === 'point' ? `${year} 포인트 면제권` : '받았어요 면제권';
+    const exemptionLabel = (from) => from === 'point' ? `${year} 포인트 면제권` : from === 'carried' ? '2026에서 넘어온 면제권' : '받았어요 면제권';
     const readonly = () => !!record?.readonly;
 
     // 올해면 이번 달, 앞으로 올 해면 첫 달, 지난 해면 마지막 달
