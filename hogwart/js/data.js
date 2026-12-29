@@ -241,10 +241,16 @@
       g = document.createElement('div'); g.id = 'hw-gate'; g.className = 'hw-gate'; document.body.appendChild(g);
     }
     g.innerHTML = `<div class="box">${html}</div>`;
+    // 입학 전(로그인·신청 화면)에는 탭 제목에도 '호그와트'를 안 보여줌
+    if (!g.dataset.title) g.dataset.title = document.title;
+    document.title = '입학확인';
     return g;
   }
   const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function closeGate() { const g = document.getElementById('hw-gate'); if (g) g.remove(); }
+  function closeGate() {
+    const g = document.getElementById('hw-gate');
+    if (g) { if (g.dataset.title) document.title = g.dataset.title; g.remove(); }
+  }
 
   async function gate() {
     for (;;) {
@@ -254,7 +260,7 @@
           gateBox(`<div class="ic">🦉</div><h2>로그인이 필요해요</h2><p>로비에서 구글 계정으로 로그인한 뒤 다시 열어주세요.</p><a class="b" href="${CFG.LOBBY}" target="_top">로비로 가기</a>`);
           return false;
         }
-        const g = gateBox(`<div class="ic">🦉</div><h2>호그와트 입학 확인</h2><p>와글 멤버만 들어올 수 있어요.<br>구글 계정으로 로그인해 주세요.</p>
+        const g = gateBox(`<div class="ic">🦉</div><h2>입학확인</h2><p>와글 멤버만 들어올 수 있어요.<br>구글 계정으로 로그인해 주세요.</p>
           <button id="gGo">🔑 구글로 로그인</button><div class="err" id="gErr"></div>`);
         g.querySelector('#gGo').onclick = async () => { try { await signIn(); } catch (e) { g.querySelector('#gErr').textContent = e.message; } };
         return false;   // 로그인하면 페이지가 다시 열림
@@ -275,7 +281,7 @@
       }
       // 신청서: 와글에서 쓰는 닉네임만 적는다
       const prev = a.request ? a.request.display_name || '' : '';
-      const g = gateBox(`<div class="ic">✉️</div><h2>호그와트 입학 신청</h2>
+      const g = gateBox(`<div class="ic">✉️</div><h2>입학 신청</h2>
         <p>${a.request && a.request.status === 'rejected' ? '이전 신청이 반려됐어요. 다시 신청해 주세요.<br>' : ''}와글에서 쓰는 닉네임을 적어주세요. 운영진이 승인하면 들어올 수 있어요.</p>
         <label for="gName">와글 닉네임</label><input id="gName" maxlength="20" placeholder="예: 초록" value="${escH(prev)}">
         <button id="gSend">입학 신청</button><button class="ghost" id="gOut">로그아웃</button><div class="err" id="gErr"></div>`);
