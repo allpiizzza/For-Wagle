@@ -1,6 +1,8 @@
 // api/attendance.js
-// Vercel Serverless Function - 2027년부터 와글 DB 출석체크 저장 (보기는 브라우저가 공개 키로 직접 읽음)
+// Vercel Serverless Function - 2027년부터 와글 DB 출석체크 보기·저장
+// 포인트는 점수 규칙 표(club.attendance_point_rules)로 여기서 계산함 (한 달 최대 점수 포함)
 //
+// 보기 : 출첵 페이지 → GET /api/attendance?year=&(list=1 | name=) → 명단·전체 현황·한 사람 기록
 // 저장 흐름: 출첵 페이지 → POST /api/attendance → (서버 전용 키로) club 테이블에 직접 씀
 // - 브라우저의 공개(publishable) 키로는 DB에 쓸 수 없게 막아두고, 쓰기는 이 서버 함수만 함
 // - 저장 규칙은 전부 여기 있음: 입력 검사, 명단·항목표 확인, 한 달 기록 덮어쓰기, 총대,
@@ -21,7 +23,7 @@ const MAX_CHONGDAE = 10;
 
 function setCors(res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
 
@@ -139,16 +141,46 @@ async function loadItems(db, year, month) {
         `&year=eq.${year}&or=(month.eq.${month},month.is.null)&order=sort_order.asc,name.asc`);
 }
 
-// 포인트 = 그해 고른 항목 점수 합계(패널티 제외) - 30 × 그해 포인트 면제권 수
+// ---------------------------------------------------------------------
+// 포인트 계산 (점수 규칙 club.attendance_point_rules)
+// - 항목마다 rule_code 로 규칙 묶음에 속함. rule_code 가 없으면 0점 (총대·패널티 등)
+// - 한 달에 묶음별로: floor(고른 수 / per_count) × points, max_points 가 있으면 그 이상 안 줌
+// - 그해 포인트 = 달마다 더한 합계 - 30 × 그해 포인트 면제권 수
+// ---------------------------------------------------------------------
+async function loadRules(db, year) {
+    const rows = await db.call('GET',
+        `attendance_point_rules?select=code,points,per_count,max_points&year=eq.${year}`);
+    return new Map((rows || []).map((r) => [r.code, r]));
+}
+
+// records: [{ month, rule_code }]
+export function rawPoint(records, rules) {
+    const counts = new Map();   // "month|rule" → 고른 수
+    for (const r of records) {
+        if (!r.rule_code || !rules.has(r.rule_code)) continue;
+        const k = `${r.month}|${r.rule_code}`;
+        counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    let sum = 0;
+    for (const [k, n] of counts) {
+        const rule = rules.get(k.split('|')[1]);
+        let pts = Math.floor(n / Number(rule.per_count || 1)) * Number(rule.points);
+        if (rule.max_points !== null && rule.max_points !== undefined) pts = Math.min(pts, Number(rule.max_points));
+        sum += pts;
+    }
+    return sum;
+}
+
+export const POINTS_PER_EXEMPTION = 30;
+
 async function pointOf(db, memberId, year) {
-    const recs = await db.call('GET',
-        `attendance_records?select=attendance_items(points,category)&member_id=eq.${memberId}&year=eq.${year}`);
-    const sum = (recs || []).reduce((acc, r) => {
-        const it = r.attendance_items;
-        return it && it.category !== 'penalty' ? acc + Number(it.points || 0) : acc;
-    }, 0);
-    const ex = await db.call('GET', `exemptions?select=name&member_id=eq.${memberId}&year=eq.${year}&source=eq.point`);
-    return { point: sum - 30 * ex.length, pointNames: ex.map((e) => e.name) };
+    const [recs, rules, ex] = await Promise.all([
+        db.call('GET', `attendance_records?select=month,attendance_items(rule_code)&member_id=eq.${memberId}&year=eq.${year}`),
+        loadRules(db, year),
+        db.call('GET', `exemptions?select=name&member_id=eq.${memberId}&year=eq.${year}&source=eq.point`),
+    ]);
+    const raw = rawPoint((recs || []).map((r) => ({ month: r.month, rule_code: r.attendance_items?.rule_code })), rules);
+    return { point: raw - POINTS_PER_EXEMPTION * ex.length, pointNames: ex.map((e) => e.name) };
 }
 
 // 한 분류를 보낸 상태로 맞춤: 새로 고른 건 넣고(이미 있으면 그대로), 빠진 건 지움.
@@ -172,7 +204,7 @@ async function syncCategory(db, { memberId, year, month, allIds, keepIds }) {
 // 동시에 두 번 저장돼도 같은 번호를 만들게 되므로 DB 의 unique(member_id, name) 가 두 번째를 막음
 async function issuePointExemptions(db, memberId, year) {
     const { point, pointNames } = await pointOf(db, memberId, year);
-    const count = Math.floor(point / 30);
+    const count = Math.floor(point / POINTS_PER_EXEMPTION);
     if (count <= 0) return [];
     const re = new RegExp(`^${year} 포인트 면제권 (\\d+)$`);
     const maxNo = pointNames.reduce((m, n) => Math.max(m, Number(n.match(re)?.[1] || 0)), 0);
@@ -186,9 +218,124 @@ async function issuePointExemptions(db, memberId, year) {
     return (inserted || []).map((r) => r.name);
 }
 
-// 저장 화면에 돌려줄 한 사람 기록 (보기 함수 attendance_member 를 그대로 씀)
-async function memberView(db, year, name) {
-    return db.call('POST', 'rpc/attendance_member', { body: { p_year: year, p_name: name } });
+// ---------------------------------------------------------------------
+// 보기 (예전 DB 함수 attendance_board / attendance_member / attendance_names 와 같은 모양)
+// ---------------------------------------------------------------------
+const VIEW_CATS = ['offline', 'online', 'activity', 'penalty'];
+const byOrder = (a, b) => (a.sort_order - b.sort_order) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+async function loadYear(db, year, { memberIds } = {}) {
+    const recFilter = memberIds ? `&member_id=${db.inList(memberIds)}` : '';
+    const [items, rules, records] = await Promise.all([
+        db.call('GET', `attendance_items?select=item_id,month,category,name,sort_order,is_active,rule_code&year=eq.${year}`),
+        loadRules(db, year),
+        db.call('GET', `attendance_records?select=member_id,item_id,month&year=eq.${year}${recFilter}`),
+    ]);
+    return { items: items || [], rules, records: records || [] };
+}
+
+function itemMonths(items) {
+    return [...new Set(items.filter((i) => i.month !== null).map((i) => i.month))].sort((a, b) => a - b);
+}
+
+function memberPoint(memberId, year, ctx, exemptions) {
+    const itemById = new Map(ctx.items.map((i) => [i.item_id, i]));
+    const recs = ctx.records.filter((r) => r.member_id === memberId)
+        .map((r) => ({ month: r.month, rule_code: itemById.get(r.item_id)?.rule_code }));
+    const issued = exemptions.filter((e) => e.member_id === memberId && e.year === year && e.source === 'point').length;
+    return rawPoint(recs, ctx.rules) - POINTS_PER_EXEMPTION * issued;
+}
+
+// 명단 + 그해 점수 규칙 (출첵 화면 위쪽 "포인트 규칙" 설명용)
+export async function namesView(db, year) {
+    const [rows, rules] = await Promise.all([
+        db.call('GET', 'members?select=name&status=eq.active'),
+        db.call('GET', `attendance_point_rules?select=label,points,per_count,max_points,sort_order&year=eq.${year}&order=sort_order.asc`),
+    ]);
+    return {
+        names: (rows || []).map((r) => r.name).sort(byName),
+        rules: (rules || []).map((r) => ({
+            label: r.label,
+            points: Number(r.points),
+            per: r.per_count,
+            max: r.max_points === null ? null : Number(r.max_points),
+        })),
+        perExemption: POINTS_PER_EXEMPTION,
+    };
+}
+
+export async function memberView(db, year, name) {
+    const rows = await db.call('GET', `members?select=member_id,name&name=eq.${db.q(name)}`);
+    if (!rows?.length) throw new BadRequest('출석체크 명단에 없는 이름이에요.');
+    const { member_id: mid } = rows[0];
+    const [ctx, exemptions] = await Promise.all([
+        loadYear(db, year, { memberIds: [mid] }),
+        db.call('GET', `exemptions?select=member_id,year,name,source,used_at&member_id=eq.${mid}`),
+    ]);
+    const picked = new Set(ctx.records.map((r) => `${r.item_id}|${r.month}`));
+    const months = {};
+    for (const mo of itemMonths(ctx.items)) {
+        const usable = ctx.items.filter((i) => i.is_active && (i.month === mo || i.month === null)).sort(byOrder);
+        const m = {};
+        for (const cat of VIEW_CATS) {
+            const opts = usable.filter((i) => i.category === cat);
+            m[cat] = opts.length ? {
+                options: opts.map((i) => i.name),
+                selected: opts.filter((i) => picked.has(`${i.item_id}|${mo}`)).map((i) => i.name),
+            } : null;
+        }
+        m.chongdae = usable.filter((i) => i.category === 'chongdae').map((i) => picked.has(`${i.item_id}|${mo}`));
+        months[String(mo)] = m;
+    }
+    const ex = exemptions || [];
+    return {
+        year,
+        name: rows[0].name,
+        readonly: false,
+        point: memberPoint(mid, year, ctx, ex),
+        months,
+        exemptions: {
+            owned: ex.filter((e) => !e.used_at)
+                .sort((a, b) => (a.year - b.year) || byName(a.name, b.name))
+                .map((e) => ({ name: e.name, from: e.source })),
+            used: ex.filter((e) => e.used_at)
+                .sort((a, b) => byName(a.used_at, b.used_at))
+                .map((e) => e.name),
+        },
+    };
+}
+
+export async function boardView(db, year) {
+    const [ctx, members, exemptions] = await Promise.all([
+        loadYear(db, year),
+        db.call('GET', 'members?select=member_id,name,status'),
+        db.call('GET', 'exemptions?select=member_id,year,source,used_at'),
+    ]);
+    const itemById = new Map(ctx.items.map((i) => [i.item_id, i]));
+    const withRecords = new Set(ctx.records.map((r) => r.member_id));
+    const mem = (members || []).filter((m) => m.status === 'active' || withRecords.has(m.member_id))
+        .sort((a, b) => byName(a.name, b.name));
+    const months = [...new Set([...itemMonths(ctx.items), ...ctx.records.map((r) => r.month)])].sort((a, b) => a - b);
+    const ex = exemptions || [];
+    const rows = mem.map((m) => {
+        const mine = ctx.records.filter((r) => r.member_id === m.member_id);
+        const perMonth = {};
+        for (const mo of months) {
+            const its = mine.filter((r) => r.month === mo).map((r) => itemById.get(r.item_id)).filter(Boolean).sort(byOrder);
+            const cell = {};
+            for (const cat of VIEW_CATS) cell[cat] = its.filter((i) => i.category === cat).map((i) => i.name);
+            cell.chongdae = its.filter((i) => i.category === 'chongdae').length;
+            perMonth[String(mo)] = cell;
+        }
+        return {
+            name: m.name,
+            point: memberPoint(m.member_id, year, ctx, ex),
+            exemptions: ex.filter((e) => e.member_id === m.member_id && !e.used_at).length,
+            months: perMonth,
+        };
+    });
+    return { year, months, rows };
 }
 
 export async function saveRecord(db, args) {
@@ -240,8 +387,8 @@ export async function useExemption(db, { year, name, ticket }) {
 export default async function handler(req, res) {
     setCors(res);
     if (req.method === 'OPTIONS') return res.status(200).end();
-    if (req.method !== 'POST') {
-        res.setHeader('Allow', ['POST', 'OPTIONS']);
+    if (req.method !== 'POST' && req.method !== 'GET') {
+        res.setHeader('Allow', ['GET', 'POST', 'OPTIONS']);
         return res.status(405).json({ error: `허용되지 않는 메서드: ${req.method}` });
     }
 
@@ -252,6 +399,16 @@ export default async function handler(req, res) {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const db = makeDb({ url, key });
     try {
+        // 보기: GET ?year=2027 → 명단 / &list=1 → 전체 현황 / &name= → 한 사람 기록
+        if (req.method === 'GET') {
+            res.setHeader('Cache-Control', 'no-store');
+            const q = req.query || {};
+            const year = cleanYear(q.year);
+            if (q.list) return res.status(200).json(await boardView(db, year));
+            if (q.name) return res.status(200).json(await memberView(db, year, cleanName(q.name)));
+            return res.status(200).json(await namesView(db, year));
+        }
+
         if (body.action === 'useExemption') {
             const view = await useExemption(db, useExemptionArgs(body));
             return res.status(200).json({ ok: true, point: view.point, exemptions: view.exemptions });

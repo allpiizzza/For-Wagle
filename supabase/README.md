@@ -41,13 +41,17 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
 남은 일은 아래 2·3·5·6번입니다 (Google 로그인 켜기, 리다이렉트 주소, 첫 관리자, 배정) + Exposed schemas 에 `club`, `event` 추가.
 
-### 2027 출석체크 저장 (서버 전용 키)
+### 2027 출석체크 (서버 전용 키)
 
-- 보기는 출첵 페이지가 공개 키로 `club.attendance_board / attendance_member / attendance_names` 를 바로 읽습니다.
-- 저장·면제권 사용은 `api/attendance.js` (Vercel 서버 함수)만 합니다. 저장 규칙(입력 검사, 한 달 기록 덮어쓰기, 총대, 30점마다 포인트 면제권 발급, 면제권 사용)은 전부 이 TS 코드에 있고, 서버 전용 키로 club 테이블에 직접 씁니다.
+- 보기·저장 모두 `api/attendance.js` (Vercel 서버 함수)만 합니다. 브라우저는 DB 에 직접 닿지 않습니다.
+  - `GET /api/attendance?year=2027` 명단, `&list=1` 전체 현황, `&name=` 한 사람 기록
+  - `POST /api/attendance` 한 달 저장 / `{ action: 'useExemption' }` 면제권 사용
+- 점수는 `club.attendance_point_rules` (연도별 규칙 표)로 서버 코드가 계산합니다. 항목은 `attendance_items.rule_code` 로 규칙에 연결되고, 없으면 0점(총대·패널티 등).
+  - 한 달에 묶음별로 `floor(고른 수 / per_count) × points`, `max_points` 가 있으면 그 이상 안 줌
+  - 그해 포인트 = 합계 - 30 × 포인트 면제권 수. 30점마다 `YYYY 포인트 면제권 N` 발급
 - DB 에는 테이블·제약·권한만 둡니다. 면제권이 두 번 나가는 건 `exemptions` 의 `unique(member_id, name)` 와 이름 모양 제약(`20261229001600`)이 막습니다.
-- Vercel 프로젝트 → Settings → Environment Variables 에 `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys 의 Secret key, `sb_secret_...`)를 넣어야 저장됩니다. 이 키는 코드나 브라우저에 절대 넣지 않습니다. `SUPABASE_URL` 은 없으면 for_wagle 주소를 씁니다.
-- 예전 PL/pgSQL 쓰기 함수(`attendance_save`, `attendance_use_exemption`)는 `20261229001700` 에서 지웁니다. 새 `/api/attendance` 가 배포된 다음에 적용합니다.
+- Vercel 프로젝트 → Settings → Environment Variables 에 `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys 의 Secret key, `sb_secret_...`)를 넣어야 동작합니다. 이 키는 코드나 브라우저에 절대 넣지 않습니다. `SUPABASE_URL` 은 없으면 for_wagle 주소를 씁니다.
+- `20261229001900` (SQL 보기 함수 삭제)은 새 `/api/attendance` 가 배포된 다음에 적용합니다.
 
 ## 처음 세팅 (새 Supabase 프로젝트에 올릴 때)
 

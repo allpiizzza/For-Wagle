@@ -2,8 +2,8 @@
 --  초기 데이터 : 2027 온라인 프로그램 + 출석체크 항목표
 --  실행 순서 : migrations → seed/hogwart_2027.sql(멤버 명단) → 이 파일. 여러 번 실행해도 됨
 --  프로그램 목록은 notice/2027program.html 의 PROGRAMS 에서 생성 (tools 없이 손으로 고쳐도 됨)
---  항목표는 2026 노션 출첵 DB 의 12월 옵션을 기준으로 함. 한 번만 쓴 장난 항목·특정 달 행사(캠프 등)는 뺌
---  points 는 아직 미정이라 비워 둠 (TODO: 노션 출첵 페이지 상단 점수표 기준으로 채우기)
+--  항목표는 2026 노션 출첵 DB 의 7~12월 옵션을 합친 것. 한 번만 쓴 장난 항목·특정 달 행사(캠프 등)는 뺌
+--  점수는 맨 아래 "점수 규칙" (attendance_point_rules + rule_code). 2026-12-29 JJ가 정한 규칙
 -- =====================================================================
 begin;
 
@@ -211,7 +211,7 @@ on conflict do nothing;
 
 insert into club.attendance_items (year, month, category, name, sort_order)
 select 2027, null, 'offline', v.name, v.ord from (values
-    ('책밥1', 1), ('책밥2', 2), ('책밥3', 3), ('책밥4', 4), ('책밥5', 5), ('페이지', 6), ('일반토론', 7), ('와글시네마', 8), ('퇴책1', 9), ('퇴책2', 10), ('퇴책3', 11), ('퇴책4', 12), ('퇴책5', 13), ('비출첵모임1', 14), ('비출첵모임2', 15), ('비출첵모임3', 16), ('비출첵모임4', 17), ('온라인 책밥1', 18), ('온라인 책밥2', 19), ('온라인 책밥3', 20), ('온라인 책밥4', 21), ('온라인 퇴책1', 22), ('온라인 퇴책2', 23), ('온라인 퇴책3', 24), ('온라인 퇴책4', 25), ('체험판1', 26), ('휴식기', 27)) v(name, ord)
+    ('책밥1', 1), ('책밥2', 2), ('책밥3', 3), ('책밥4', 4), ('책밥5', 5), ('페이지', 6), ('일반토론', 7), ('와글시네마', 8), ('퇴책1', 9), ('퇴책2', 10), ('퇴책3', 11), ('퇴책4', 12), ('퇴책5', 13), ('비출첵모임1', 14), ('비출첵모임2', 15), ('비출첵모임3', 16), ('비출첵모임4', 17), ('체험판1', 26), ('휴식기', 27)) v(name, ord)
 on conflict do nothing;
 insert into club.attendance_items (year, month, category, name, sort_order)
 select 2027, null, 'activity', v.name, v.ord from (values
@@ -227,3 +227,83 @@ select 2027, null, 'penalty', v.name, v.ord from (values
 on conflict do nothing;
 
 commit;
+
+
+-- ---------------------------------------------------------------------
+-- 점수 규칙 (migrations/20261229001800 과 같은 내용. 새 프로젝트에선 항목이 시드에서 들어오므로 여기서도 연결)
+-- ---------------------------------------------------------------------
+insert into club.attendance_point_rules (year, code, label, points, per_count, max_points, sort_order) values
+    (2027, 'sincere',  '성실상',                             1, 1, null, 1),
+    (2027, 'all',      '한 달 일정 ALL참석',                  3, 1, null, 2),
+    (2027, 'rec2',     '책추천 2명',                          1, 1, null, 3),
+    (2027, 'rec3',     '책추천 3명',                          2, 1, null, 4),
+    (2027, 'rec5',     '책추천 5명',                          3, 1, null, 5),
+    (2027, 'like5',    '책후기 따봉 5개',                     1, 1, null, 6),
+    (2027, 'like7',    '책후기 따봉 7개',                     2, 1, null, 7),
+    (2027, 'like10',   '책후기 따봉 10개',                    3, 1, null, 8),
+    (2027, 'online',   '온라인 프로그램 1개',                 1, 1, 3,    9),
+    (2027, 'insta',    '인스타그램 피드 5회 이상',            1, 1, 2,    10),
+    (2027, 'sarak',    '와글 사락 피드 업로드',               1, 1, 3,    11),
+    (2027, 'lend',     '책 대여 지원 2회',                    1, 2, 2,    12),
+    (2027, 'offline',  '오프라인 모임 1개',                   1, 1, 3,    13),
+    (2027, 'idea',     '모임·책밥 아이디어, 새 장소 채택',    2, 1, 4,    14)
+on conflict (year, code) do update
+    set label = excluded.label, points = excluded.points, per_count = excluded.per_count,
+        max_points = excluded.max_points, sort_order = excluded.sort_order;
+
+-- 새 항목 (활동, 매달). 이름 끝의 a/b/c 는 화면에서 한 줄로 묶임
+insert into club.attendance_items (year, month, category, name, sort_order, rule_code) values
+    (2027, null, 'activity', '인스타 피드 5회 a',      27, 'insta'),
+    (2027, null, 'activity', '인스타 피드 5회 b',      28, 'insta'),
+    (2027, null, 'activity', '와글 사락 피드 a',       29, 'sarak'),
+    (2027, null, 'activity', '와글 사락 피드 b',       30, 'sarak'),
+    (2027, null, 'activity', '와글 사락 피드 c',       31, 'sarak'),
+    (2027, null, 'activity', '아이디어·장소 채택 a',   32, 'idea'),
+    (2027, null, 'activity', '아이디어·장소 채택 b',   33, 'idea')
+on conflict do nothing;
+
+-- 기존 항목을 규칙에 연결
+update club.attendance_items set rule_code = case
+        when category = 'online' then 'online'
+        when category = 'offline' and name !~ '^(체험판|휴식기)' then 'offline'
+        when name = '성실상' then 'sincere'
+        when name = 'ALL참석' then 'all'
+        when name ~ '^책추천 2명' then 'rec2'
+        when name ~ '^책추천 3명' then 'rec3'
+        when name ~ '^책추천 5명' then 'rec5'
+        when name ~ '^책따봉 5개' then 'like5'
+        when name ~ '^책따봉 7개' then 'like7'
+        when name ~ '^책따봉 10개' then 'like10'
+        when name ~ '^책 대여 지원' then 'lend'
+        when name ~ '^인스타 피드' then 'insta'
+        when name ~ '^와글 사락 피드' then 'sarak'
+        when name ~ '^아이디어·장소 채택' then 'idea'
+        else null   -- 총대, 패널티, 독서기부, 체험판, 휴식기 = 0점
+    end
+ where year = 2027;
+
+-- 점수 규칙 보완 (migrations/20261229001850 과 같은 내용)
+insert into club.attendance_point_rules (year, code, label, points, per_count, max_points, sort_order) values
+    (2027, 'pick', '토론 책 선정',   1,  1, null, 15),
+    (2027, 'don1', '독서기부 1등',  10,  1, null, 16),
+    (2027, 'don2', '독서기부 2등',   5,  1, null, 17),
+    (2027, 'don3', '독서기부 3등',   3,  1, null, 18)
+on conflict (year, code) do update
+    set label = excluded.label, points = excluded.points, per_count = excluded.per_count,
+        max_points = excluded.max_points, sort_order = excluded.sort_order;
+
+insert into club.attendance_items (year, month, category, name, sort_order, rule_code) values
+    (2027, null, 'activity', '책 대여 지원 d', 26, 'lend'),
+    (2027, null, 'activity', '토론 책 선정',   34, 'pick')
+on conflict do nothing;
+
+update club.attendance_items set rule_code = case
+        when name = '독서기부 1등' then 'don1'
+        when name = '독서기부 2등' then 'don2'
+        when name = '독서기부 3등' then 'don3'
+        when name = '토론 책 선정' then 'pick'
+        when name ~ '^책 대여 지원' then 'lend'
+        else null   -- 퇴책 = 0점
+    end
+ where year = 2027
+   and (name ~ '^(독서기부|토론 책 선정|책 대여 지원)' or name ~ '^퇴책');

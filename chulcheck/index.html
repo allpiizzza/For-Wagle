@@ -148,6 +148,34 @@
         .pick-row { display: flex; gap: 8px; }
         .pick-row #cYear { flex: 0 0 112px; color: #1d4ed8; background-color: #eff6ff; border-color: #bfdbfe; font-weight: 800; }
         .pick-row #cName { flex: 1; min-width: 0; }
+        .rules-box {
+            margin-top: 12px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            font-size: 0.8rem;
+            color: #475569;
+        }
+        .rules-box summary {
+            cursor: pointer;
+            list-style: none;
+            padding: 10px 14px;
+            font-weight: 700;
+            color: #1e40af;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            word-break: keep-all;
+        }
+        .rules-box summary::-webkit-details-marker { display: none; }
+        .rules-box summary .hint { font-weight: 600; color: #64748b; font-size: 0.74rem; white-space: nowrap; }
+        .rules-box summary .hint::after { content: ' ▾'; }
+        .rules-box[open] summary .hint::after { content: ' ▴'; }
+        .rules-box ul { list-style: none; margin: 0; padding: 0 14px 6px; display: grid; gap: 4px 16px; }
+        .rules-box li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; word-break: keep-all; }
+        .rules-box li b { color: #1d4ed8; white-space: nowrap; }
+        .rules-box li small { color: #94a3b8; font-weight: 600; margin-left: 4px; }
+        .rules-box .rules-foot { padding: 6px 14px 12px; color: #64748b; font-size: 0.76rem; line-height: 1.5; word-break: keep-all; }
         .readonly-note {
             margin-top: 10px;
             padding: 9px 12px;
@@ -445,6 +473,7 @@
 
         /* PC: 카드를 넓게 쓰고, 항목 상자를 두 단으로 */
         @media (min-width: 900px) {
+            .rules-box ul { grid-template-columns: 1fr 1fr; }
             body { padding: 32px; }
             .container { max-width: 980px; }
             .hero { padding: 22px 36px 34px; }
@@ -461,7 +490,6 @@
         }
     </style>
     <script src="/js/common.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
     <script src="/js/chulcheckData.js"></script>
 </head>
 <body>
@@ -485,6 +513,7 @@
                 <option value="" disabled selected>명단 불러오는 중...</option>
             </select>
         </div>
+        <details class="rules-box" id="cRules" style="display:none;"></details>
 
         <div id="recordArea" style="display:none;">
             <div class="point-card" id="cPoint"></div>
@@ -545,6 +574,7 @@
         const select = document.getElementById('cName');
         try {
             const data = await ChulData.names(year);
+            renderRules(data);
 
             select.innerHTML = '<option value="" disabled selected>이름을 선택하세요</option>' +
                 data.names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
@@ -590,6 +620,21 @@
         } catch (err) {
             setStatus(err.message, 'error');
         }
+    }
+
+    // 그해 점수 규칙 (DB 의 규칙 표에서 옴. 2026 노션은 규칙 없음 → 숨김)
+    function renderRules(data) {
+        const box = document.getElementById('cRules');
+        const rules = data.rules || [];
+        if (!rules.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        const per = data.perExemption || 30;
+        box.innerHTML = `
+            <summary><span>📌 ${year} 포인트 규칙 · ${per}점마다 면제권 1장</span><span class="hint">자세히</span></summary>
+            <ul>${rules.map(r => `
+                <li><span>${escapeHtml(r.label)}</span><b>${r.points}점${r.max != null ? `<small>한 달 최대 ${r.max}점</small>` : ''}</b></li>`).join('')}
+            </ul>
+            <div class="rules-foot">총대·패널티·퇴책은 점수에 들어가지 않아요. 포인트가 ${per}점이 될 때마다 면제권 1장이 자동으로 나오고, 그만큼 포인트에서 ${per}점이 빠져요.</div>`;
+        box.style.display = '';
     }
 
     function renderPoint(point) {
