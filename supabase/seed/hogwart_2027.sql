@@ -12,12 +12,13 @@
 --  TODO 표시는 회의에서 아직 정하지 않은 값
 -- =====================================================================
 
+set search_path = club, event, public, extensions;
 begin;
 
 -- ---------------------------------------------------------------------
 -- 1. 이벤트 + 규칙
 -- ---------------------------------------------------------------------
-insert into public.events (code, name, description, starts_on, ends_on, status, settings)
+insert into event.events (code, name, description, starts_on, ends_on, status, settings)
 values ('hogwart-2027', '호그와트 독서모임',
         '6월 볼드모트를 어느 기숙사가 먼저 처치하나. 쿠폰은 기숙사 공용, 지팡이는 개인 성장',
         '2027-01-01', '2027-06-30', 'active',
@@ -43,9 +44,9 @@ on conflict (code) do nothing;
 -- ---------------------------------------------------------------------
 -- 2. 기숙사
 -- ---------------------------------------------------------------------
-insert into public.teams (event_id, code, name, icon, color, color_light, sort_order)
+insert into event.teams (event_id, code, name, icon, color, color_light, sort_order)
 select e.event_id, t.code, t.name, t.icon, t.color, t.light, t.ord
-  from public.events e
+  from event.events e
  cross join (values
     ('gryffindor', '그리핀도르', '🦁', '#7a1419', '#f87171', 1),
     ('slytherin',  '슬리데린',   '🐍', '#123d30', '#34d399', 2),
@@ -60,9 +61,9 @@ on conflict (event_id, code) do nothing;
 -- 3. 코드표 — 능력치 5종
 --    6월 볼드모트 처치 때 능력치별 가산점 (예: 저주강화 30점 이상이면 데미지 추가) — TODO 처치 규칙
 -- ---------------------------------------------------------------------
-insert into public.event_options (event_id, kind, code, label, icon, color, sort_order)
+insert into event.event_options (event_id, kind, code, label, icon, color, sort_order)
 select e.event_id, 'stat', s.code, s.label, s.icon, s.color, s.ord
-  from public.events e
+  from event.events e
  cross join (values
     ('mana',    '기본 마력', '🔮', '#fbbf24', 1),
     ('curse',   '저주 강화', '💀', '#c084fc', 2),
@@ -80,9 +81,9 @@ on conflict (event_id, kind, code) do nothing;
 --    점수·쿠폰이 없는 능력은 운영진 처리 (면역, 자가해제 등)
 --    능력 점수 월 합계 상한 8점 (settings.stats.ability_monthly_cap)
 -- ---------------------------------------------------------------------
-insert into public.event_options (event_id, kind, code, label, icon, description, config, sort_order)
+insert into event.event_options (event_id, kind, code, label, icon, description, config, sort_order)
 select e.event_id, o.kind, o.code, o.label, o.icon, o.description, o.config::jsonb, o.ord
-  from public.events e
+  from event.events e
  cross join (values
     ('trait_a', 'willow', '버드나무', '🌿', '유연함 · 성장 · 잠재력 — 갈수록 커지는 지팡이. 꾸준히 하면 강해지는 사람용', $j$
      {"abilities": [
@@ -154,9 +155,9 @@ on conflict (event_id, kind, code) do nothing;
 -- ---------------------------------------------------------------------
 -- 5. 활동 종류 = 쿠폰 받는 방법 (기획서 2차 피드백)
 -- ---------------------------------------------------------------------
-insert into public.activity_types (event_id, code, label, icon, hint, coupon_delta, self_report, daily_limit, is_system, sort_order)
+insert into event.activity_types (event_id, code, label, icon, hint, coupon_delta, self_report, daily_limit, is_system, sort_order)
 select e.event_id, a.code, a.label, a.icon, a.hint, a.coupon, a.self_report, a.daily_limit, a.is_system, a.ord
-  from public.events e
+  from event.events e
  cross join (values
     ('online_pro',     '온라인 프로',              '💻', null,                             2, true,  1::int,    false, 1),
     ('offline_pro',    '오프라인 프로 (모든 종류)', '🏰', null,                             3, true,  1,         false, 2),
@@ -177,11 +178,11 @@ on conflict (event_id, code) do nothing;
 -- 6. 아이템 — 위즐리 자매 장난감 가게 (상점 물품 2차 피드백) + 보상 증표
 --    price null = 가격 미정 / on_sale false = 준비중·보류
 -- ---------------------------------------------------------------------
-insert into public.items (event_id, kind, category, name, name_en, description, price, on_sale, stock_limit,
+insert into event.items (event_id, kind, category, name, name_en, description, price, on_sale, stock_limit,
                           image_url, effect_type, effect, sort_order)
 select e.event_id, i.kind, i.category, i.name, i.name_en, i.description, i.price, i.on_sale, i.stock_limit,
        i.image_url, i.effect_type, i.effect::jsonb, i.ord
-  from public.events e
+  from event.events e
  cross join (values
     ('consumable', '허니듀크 & 폼프리 병동', '도비의 자유 양말', 'Dobby''s Sock',
      '이번 주 서브 미션 1회를 우리 기숙사원 1명이 성공할 수 있는 프리패스권. 온라인 프로 페널티에서도 자유',
@@ -251,18 +252,18 @@ on conflict (event_id, name) do nothing;
 --   sub   : 서브 미션 (지팡이 능력치 보상, 참가자가 직접 받기) — 체스판 미션2 44~47 (3월)
 -- ---------------------------------------------------------------------
 -- 메인 미션 보상은 기숙사 공용 버터맥주 쿠폰 (기획서 2차 피드백, JJ 확인 2026-12-20). 쿠폰 수 10은 임시값 — 관리실 미션 탭에서 수정
-insert into public.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_value,
+insert into event.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_value,
                              claim_limit, starts_at, ends_at, sort_order)
 select e.event_id, 'main', 'main-01', 1, '마법사의 체스판 영토점령전',
        '한 달 동안 체스판 칸을 점령하는 기숙사 대항전. 칸마다 완독 미션을 하고 점령. 1등 기숙사에게 버터맥주 쿠폰',
        'team', 'coupon', 10, 1, '2027-01-01 00:00+09', '2027-01-31 23:59:59+09', 1
-  from public.events e
+  from event.events e
  where e.code = 'hogwart-2027'
 on conflict (event_id, type, code) do nothing;
 
-insert into public.missions (event_id, type, code, title, description, scope, reward_kind, claim_limit, sort_order)
+insert into event.missions (event_id, type, code, title, description, scope, reward_kind, claim_limit, sort_order)
 select e.event_id, 'board', m.code, m.title, m.descr, m.scope, 'none', null, m.code::int
-  from public.events e
+  from event.events e
  cross join (values
     ('1',  '펜시브 기억 저장소', '에세이집 완독 후 후기 올리기', 'member'),
     ('2',  '아모르텐시아 연구소', '로맨스 소설 완독', 'member'),
@@ -326,10 +327,10 @@ select e.event_id, 'board', m.code, m.title, m.descr, m.scope, 'none', null, m.c
 on conflict (event_id, type, code) do nothing;
 
 -- 3월 서브 미션 (체스판 미션2 44~47). 점수·능력치는 회의에서 확정 → 확정 전이라 is_active=false
-insert into public.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_stat, reward_value,
+insert into event.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_stat, reward_value,
                              claim_limit, is_active, sort_order)
 select e.event_id, 'sub', m.code, 3, m.title, m.descr, 'member', 'stat', null, 1, 1, false, m.code::int
-  from public.events e
+  from event.events e
  cross join (values
     ('44', '천문탑 별빛 필사', '읽은 책에서 별, 달, 밤하늘이 나오는 문장을 필사해서 인증하기'),
     ('45', '꿈 해석 숙제', '읽은 책에서 꿈이 나오는 장면 찾아 인증하기'),
@@ -340,10 +341,10 @@ select e.event_id, 'sub', m.code, 3, m.title, m.descr, 'member', 'stat', null, 1
 on conflict (event_id, type, code) do nothing;
 
 -- 회의록에 나온 서브 미션 (서브 미션 보상 = 지팡이 능력치, 결투 클럽·쌍둥이 지팡이 = 기본마력)
-insert into public.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_stat, reward_value,
+insert into event.missions (event_id, type, code, month, title, description, scope, reward_kind, reward_stat, reward_value,
                              claim_limit, is_active, sort_order)
 select e.event_id, 'sub', m.code, m.month, m.title, m.descr, 'member', 'stat', m.stat, m.val, m.lim, m.active, m.ord
-  from public.events e
+  from event.events e
  cross join (values
     ('twin-wand', null::smallint, '쌍둥이 지팡이', '같은 심재끼리 월 1회 같은 책을 읽고 책후기를 남기면 기본마력 (점수 TODO)', 'mana', 2, 6, false, 101),
     ('duel-club', null::smallint, '결투 클럽', '기숙사별 같은 학년끼리 1주일간 프리덤 횟수 대결. 1~4등 순서대로 기본마력 +3/2/1/0 (관리실에서 순위대로 지급)', 'mana', 3, 1, false, 102)
@@ -356,7 +357,7 @@ on conflict (event_id, type, code) do nothing;
 -- 8. 멤버 (전역) — forWitches/ollivanders.html 초안의 28명
 --    TODO: 명단 최신화. 로그인 연결은 첫 로그인 후 관리실 > 멤버에서 승인
 -- ---------------------------------------------------------------------
-insert into public.members (name)
+insert into club.members (name)
 select n from unnest(array[
     '최미노', '밍보', '유재', '고래', '구마', '난수', '당근', '동글',
     '따란', '모모', '모아나', '새벽', '송', '수리', '스물', '신디',
@@ -366,21 +367,21 @@ select n from unnest(array[
 on conflict (name) do nothing;
 
 -- 기숙사 배정(뽑기 결과)은 관리실 > 기숙사 배정에서. 아래처럼 SQL 로 넣어도 됨
--- insert into public.event_participants (event_id, member_id, team_id, team_seq, event_role)
+-- insert into event.event_participants (event_id, member_id, team_id, team_seq, event_role)
 -- select e.event_id, m.member_id, t.team_id, v.seq, case when v.seq = 7 then 'manager' else 'player' end
 --   from (values ('gryffindor', '최미노', 1)) as v(team_code, member_name, seq)
---   join public.events e on e.code = 'hogwart-2027'
---   join public.teams t on t.event_id = e.event_id and t.code = v.team_code
---   join public.members m on m.name = v.member_name
+--   join event.events e on e.code = 'hogwart-2027'
+--   join event.teams t on t.event_id = e.event_id and t.code = v.team_code
+--   join club.members m on m.name = v.member_name
 -- on conflict (event_id, member_id) do nothing;
 
 
 -- ---------------------------------------------------------------------
 -- 9. 체스판 64칸 — 네 귀퉁이 2×2 는 각 기숙사 본진
 -- ---------------------------------------------------------------------
-insert into public.board_cells (event_id, coord, owner_team_id, is_base)
+insert into event.board_cells (event_id, coord, owner_team_id, is_base)
 select e.event_id, c.coord, t.team_id, t.team_id is not null
-  from public.events e
+  from event.events e
  cross join (select chr(64 + col) || r as coord from generate_series(1, 8) col, generate_series(1, 8) r) c
   left join (values
     ('A1', 'gryffindor'), ('A2', 'gryffindor'), ('B1', 'gryffindor'), ('B2', 'gryffindor'),
@@ -388,7 +389,7 @@ select e.event_id, c.coord, t.team_id, t.team_id is not null
     ('A7', 'ravenclaw'),  ('A8', 'ravenclaw'),  ('B7', 'ravenclaw'),  ('B8', 'ravenclaw'),
     ('G1', 'hufflepuff'), ('G2', 'hufflepuff'), ('H1', 'hufflepuff'), ('H2', 'hufflepuff')
   ) b(coord, team_code) on b.coord = c.coord
-  left join public.teams t on t.event_id = e.event_id and t.code = b.team_code
+  left join event.teams t on t.event_id = e.event_id and t.code = b.team_code
  where e.code = 'hogwart-2027'
 on conflict (event_id, coord) do nothing;
 

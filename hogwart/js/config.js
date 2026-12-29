@@ -5,8 +5,8 @@
    - EVENT_CODE : 이 페이지들이 보여줄 이벤트 (events.code). 다음 이벤트는 코드만 바꾸면 됨
    ===================================================================== */
 window.HW_CONFIG = {
-  SUPABASE_URL: 'https://dutjivcufmeofejiwfqo.supabase.co',
-  SUPABASE_KEY: 'sb_publishable_ufafxd5d6grVb1GSmtXzFQ_5zmPrzwx',
+  SUPABASE_URL: 'https://skpmxrgewpdmlvckzekh.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_1dV_gRdjg3NTWyBiD56t_A_BH-HESQ6',
   EVENT_CODE: 'hogwart-2027',
   LOBBY: 'index.html',
 };

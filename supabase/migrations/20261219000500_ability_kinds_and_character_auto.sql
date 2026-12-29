@@ -11,15 +11,15 @@
 --  점수·쿠폰이 모두 없으면 운영진이 처리하는 능력 (면역 등) — 직접 받기 불가
 -- =====================================================================
 
-create or replace function public.claim_ability(p_event bigint, p_kind text, p_code text, p_ability text, p_stat text,
+create or replace function event.claim_ability(p_event bigint, p_kind text, p_code text, p_ability text, p_stat text,
                                                 p_memo text default null)
 returns bigint
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = club, event, extensions as $$
 declare
-    me     bigint := public.my_member_id();
-    p      public.event_participants;
-    ch     public.characters%rowtype;
-    opt    public.event_options%rowtype;
+    me     bigint := club.my_member_id();
+    p      event.event_participants;
+    ch     event.characters%rowtype;
+    opt    event.event_options%rowtype;
     ab     jsonb;
     via    jsonb;
     via_key text;
@@ -33,17 +33,17 @@ declare
     mon    text;
     rolled boolean := false;
 begin
-    p := public.assert_player(p_event);
+    p := event.assert_player(p_event);
     if p_kind not in ('trait_a', 'trait_b') then raise exception '속성 종류가 잘못됐어요'; end if;
-    select * into ch from public.characters where event_id = p_event and member_id = me;
+    select * into ch from event.characters where event_id = p_event and member_id = me;
     if not found then raise exception '아직 캐릭터(지팡이)가 없어요'; end if;
-    select * into opt from public.event_options where event_id = p_event and kind = p_kind and code = p_code;
+    select * into opt from event.event_options where event_id = p_event and kind = p_kind and code = p_code;
     if not found then raise exception '없는 속성이에요'; end if;
     select value into ab from jsonb_array_elements(coalesce(opt.config -> 'abilities', '[]'::jsonb)) where value ->> 'code' = p_ability;
     if ab is null then raise exception '없는 능력이에요'; end if;
 
-    ms  := public.event_month_start(p_event);
-    mon := extract(month from now() at time zone public.event_tz(p_event))::int::text;
+    ms  := event.event_month_start(p_event);
+    mon := extract(month from now() at time zone event.event_tz(p_event))::int::text;
     cpn := coalesce((ab ->> 'coupon')::int, 0);
     if jsonb_typeof(ab -> 'dice') = 'array' and jsonb_array_length(ab -> 'dice') > 0 then
         pts := (ab -> 'dice' ->> floor(random() * jsonb_array_length(ab -> 'dice'))::int)::int;
@@ -52,25 +52,25 @@ begin
         pts := coalesce((ab -> 'points_by_month' ->> mon)::int, (ab ->> 'points')::int, 0);
     end if;
     if pts <= 0 and cpn <= 0 and not rolled then raise exception '직접 받는 능력이 아니에요 (운영진이 처리)'; end if;
-    if (pts > 0 or rolled) and cpn = 0 and not public.is_stat(p_event, p_stat) then raise exception '능력치를 골라주세요'; end if;
+    if (pts > 0 or rolled) and cpn = 0 and not event.is_stat(p_event, p_stat) then raise exception '능력치를 골라주세요'; end if;
 
     -- 내 속성이 아니면 '빌리기' 능력으로만
     if (p_kind = 'trait_a' and ch.trait_a is distinct from p_code) or (p_kind = 'trait_b' and ch.trait_b is distinct from p_code) then
         select b.value, o.kind || ':' || o.code || ':' || (b.value ->> 'code') into via, via_key
-          from public.event_options o, jsonb_array_elements(coalesce(o.config -> 'abilities', '[]'::jsonb)) b
+          from event.event_options o, jsonb_array_elements(coalesce(o.config -> 'abilities', '[]'::jsonb)) b
          where o.event_id = p_event
            and ((o.kind = 'trait_a' and o.code = ch.trait_a) or (o.kind = 'trait_b' and o.code = ch.trait_b))
            and b.value -> 'borrow' ? (p_kind || ':' || p_code || ':' || p_ability)
          limit 1;
         if via is null then raise exception '내 지팡이 능력이 아니에요'; end if;
-        select count(*) into used from public.activity_logs
+        select count(*) into used from event.activity_logs
          where event_id = p_event and member_id = me and activity_code = 'ability' and canceled_at is null
            and created_at >= ms and meta ->> 'via' = via_key;
         if used >= coalesce((via ->> 'monthly_max')::int, 1) then raise exception '능력 빌리기는 이번 달 이미 썼어요'; end if;
     end if;
 
     if ab ? 'monthly_max' then
-        select count(*) into used from public.activity_logs
+        select count(*) into used from event.activity_logs
          where event_id = p_event and member_id = me and activity_code = 'ability' and canceled_at is null
            and created_at >= ms and meta ->> 'kind' = p_kind and meta ->> 'code' = p_code and meta ->> 'ability' = p_ability;
         if used >= (ab ->> 'monthly_max')::int then
@@ -79,9 +79,9 @@ begin
     end if;
 
     if cpn = 0 then
-        cap := (select (settings -> 'stats' ->> 'ability_monthly_cap')::int from public.events where event_id = p_event);
+        cap := (select (settings -> 'stats' ->> 'ability_monthly_cap')::int from event.events where event_id = p_event);
         if cap is not null then
-            select coalesce(sum(stat_delta), 0) into month_sum from public.activity_logs
+            select coalesce(sum(stat_delta), 0) into month_sum from event.activity_logs
              where event_id = p_event and member_id = me and stat_source = 'ability' and canceled_at is null and created_at >= ms;
             if month_sum >= cap or (not rolled and month_sum + pts > cap) then
                 raise exception '지팡이 능력 점수는 한 달 %점까지예요 (이번 달 %점 받음)', cap, month_sum;
@@ -90,7 +90,7 @@ begin
         end if;
     end if;
 
-    insert into public.activity_logs (event_id, team_id, member_id, activity_code, coupon_delta, stat_code, stat_delta, stat_source, meta, memo, created_by)
+    insert into event.activity_logs (event_id, team_id, member_id, activity_code, coupon_delta, stat_code, stat_delta, stat_source, meta, memo, created_by)
     values (p_event, p.team_id, me, 'ability', cpn,
             case when cpn = 0 and pts > 0 then p_stat end, case when cpn = 0 then greatest(pts, 0) else 0 end,
             case when cpn = 0 and pts > 0 then 'ability' end,
@@ -102,16 +102,16 @@ begin
 end $$;
 
 -- 참가자가 생기면 빈 캐릭터를 같이 만든다 (기본 능력치 = settings.character.base_stats)
-create function public.fn_participant_character() returns trigger
-language plpgsql security definer set search_path = public as $$
+create function event.fn_participant_character() returns trigger
+language plpgsql security definer set search_path = club, event, extensions as $$
 begin
-    insert into public.characters (event_id, member_id, base_stats)
+    insert into event.characters (event_id, member_id, base_stats)
     select new.event_id, new.member_id, coalesce(e.settings -> 'character' -> 'base_stats', '{}'::jsonb)
-      from public.events e where e.event_id = new.event_id
+      from event.events e where e.event_id = new.event_id
     on conflict do nothing;
     return new;
 end $$;
-create trigger trg_participant_character after insert on public.event_participants
-    for each row execute function public.fn_participant_character();
+create trigger trg_participant_character after insert on event.event_participants
+    for each row execute function event.fn_participant_character();
 
-revoke execute on function public.fn_participant_character() from public, anon, authenticated;
+revoke execute on function event.fn_participant_character() from public, anon, authenticated;
