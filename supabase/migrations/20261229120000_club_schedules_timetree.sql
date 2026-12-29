@@ -113,6 +113,7 @@ alter table club.schedules            enable row level security;
 alter table club.schedule_occurrences enable row level security;
 
 revoke all on club.schedules, club.schedule_occurrences, club.schedule_calendar from anon, authenticated;
+revoke all on sequence club.schedule_occurrences_occurrence_id_seq from anon, authenticated;
 grant select on club.schedules, club.schedule_occurrences, club.schedule_calendar to authenticated;
 
 create policy schedules_member_read on club.schedules
