@@ -16,6 +16,12 @@
     auth: { storageKey: 'wagle-hogwart-auth', persistSession: true, detectSessionInUrl: true }
   });
   const embed = new URLSearchParams(location.search).has('embed');
+  // DB 스키마 : club = 멤버·역할·권한 등 모임 공통 / event = 이벤트 전용. 이름으로 스키마를 골라 부른다
+  const CLUB_OBJECTS = new Set(['members', 'roles', 'permissions', 'role_permissions', 'account_requests',
+    'my_account', 'request_account', 'update_my_name', 'decide_account', 'upsert_member', 'unlink_member_account', 'set_member_role']);
+  const schemaOf = name => CLUB_OBJECTS.has(name) ? 'club' : 'event';
+  const from = table => sb.schema(schemaOf(table)).from(table);
+
 
   /* 이벤트 데이터 캐시 (RLS 로 이미 걸러진 값만 들어옴) */
   const S = {
@@ -53,7 +59,7 @@
       out.push(...rows); if (rows.length < 1000) return out;
     }
   }
-  async function rpc(name, args) { const { data, error } = await sb.rpc(name, args); if (error) throw err(error); return data; }
+  async function rpc(name, args) { const { data, error } = await sb.schema(schemaOf(name)).rpc(name, args); if (error) throw err(error); return data; }
 
   /* ---------- 로그인 ---------- */
   async function loadAccount() {
@@ -71,14 +77,14 @@
 
   /* ---------- 이벤트 데이터 읽기 ---------- */
   async function loadEvent() {
-    const ev = await q(sb.from('events').select('*').eq('code', CFG.EVENT_CODE).maybeSingle());
+    const ev = await q(from('events').select('*').eq('code', CFG.EVENT_CODE).maybeSingle());
     S.event = ev;
     if (!ev) return null;
-    const id = ev.event_id, by = t => sb.from(t).select('*').eq('event_id', id);
+    const id = ev.event_id, by = t => from(t).select('*').eq('event_id', id);
     const [teams, parts, members, options, acts, items, missions] = await Promise.all([
       q(by('teams').order('sort_order')),
       q(by('event_participants')),
-      all(() => sb.from('members').select('member_id, name, nickname, avatar_url, role_code, status').order('name')),
+      all(() => from('members').select('member_id, name, nickname, avatar_url, role_code, status').order('name')),
       q(by('event_options').order('sort_order')),
       q(by('activity_types').order('sort_order')),
       q(by('items').order('sort_order')),
@@ -94,12 +100,12 @@
     const id = S.event.event_id;
     const [bal, inventory, stats, chars, cells, captures, effects] = await Promise.all([
       rpc('team_balances', { p_event: id }),
-      all(() => sb.from('team_inventory').select('*').eq('event_id', id).order('acquired_at', { ascending: false })),
-      all(() => sb.from('v_character_stats').select('member_id, stat_code, value').eq('event_id', id)),
-      q(sb.from('characters').select('*').eq('event_id', id)),
-      q(sb.from('board_cells').select('*').eq('event_id', id)),
-      q(sb.from('board_captures').select('*').eq('event_id', id).is('canceled_at', null).order('created_at', { ascending: false }).limit(50)),
-      q(sb.from('participant_effects').select('*').eq('event_id', id).is('cleared_at', null).order('created_at', { ascending: false })),
+      all(() => from('team_inventory').select('*').eq('event_id', id).order('acquired_at', { ascending: false })),
+      all(() => from('v_character_stats').select('member_id, stat_code, value').eq('event_id', id)),
+      q(from('characters').select('*').eq('event_id', id)),
+      q(from('board_cells').select('*').eq('event_id', id)),
+      q(from('board_captures').select('*').eq('event_id', id).is('canceled_at', null).order('created_at', { ascending: false }).limit(50)),
+      q(from('participant_effects').select('*').eq('event_id', id).is('cleared_at', null).order('created_at', { ascending: false })),
     ]);
     S.balances = Object.fromEntries(bal.map(b => [b.team_id, b.coupons]));
     Object.assign(S, { inventory, stats, chars, cells, captures, effects: effects.filter(f => !f.ends_at || new Date(f.ends_at) > new Date()) });
@@ -107,7 +113,7 @@
 
   /* 장부 (최근 n개). teamId 없으면 RLS 가 허락한 전체 */
   async function fetchLogs({ teamId = null, memberId = null, statOnly = false, limit = 50, includeCanceled = false } = {}) {
-    let b = sb.from('activity_logs').select('*').eq('event_id', S.event.event_id).order('created_at', { ascending: false }).limit(limit);
+    let b = from('activity_logs').select('*').eq('event_id', S.event.event_id).order('created_at', { ascending: false }).limit(limit);
     if (!includeCanceled) b = b.is('canceled_at', null);
     if (teamId) b = b.eq('team_id', teamId);
     if (memberId) b = b.eq('member_id', memberId);
@@ -115,12 +121,12 @@
     return q(b);
   }
   async function fetchCheckins(fromIso, toIso) {
-    return all(() => sb.from('checkins').select('*').eq('event_id', S.event.event_id).gte('slot', fromIso).lt('slot', toIso).order('slot'));
+    return all(() => from('checkins').select('*').eq('event_id', S.event.event_id).gte('slot', fromIso).lt('slot', toIso).order('slot'));
   }
-  async function fetchRequests() { return q(sb.from('account_requests').select('*').order('created_at', { ascending: false })); }
-  async function fetchRoles() { return q(sb.from('roles').select('*').order('rank')); }
+  async function fetchRequests() { return q(from('account_requests').select('*').order('created_at', { ascending: false })); }
+  async function fetchRoles() { return q(from('roles').select('*').order('rank')); }
   async function fetchUsedItems(limit = 50) {
-    return q(sb.from('team_inventory').select('*').eq('event_id', S.event.event_id).not('used_at', 'is', null).order('used_at', { ascending: false }).limit(limit));
+    return q(from('team_inventory').select('*').eq('event_id', S.event.event_id).not('used_at', 'is', null).order('used_at', { ascending: false }).limit(limit));
   }
 
   /* ---------- 코드표 ---------- */
@@ -201,19 +207,19 @@
     setMemberRole: (id, role) => rpc('set_member_role', { p_member_id: id, p_role_code: role }),
     // 관리자 설정 (RLS 가 이벤트 관리자만 허용)
     saveMission: m => m.mission_id
-      ? q(sb.from('missions').update(m).eq('mission_id', m.mission_id))
-      : q(sb.from('missions').insert({ ...m, event_id: E() })),
-    deleteMission: id => q(sb.from('missions').delete().eq('mission_id', id)),
+      ? q(from('missions').update(m).eq('mission_id', m.mission_id))
+      : q(from('missions').insert({ ...m, event_id: E() })),
+    deleteMission: id => q(from('missions').delete().eq('mission_id', id)),
     saveItem: it => it.item_id
-      ? q(sb.from('items').update(it).eq('item_id', it.item_id))
-      : q(sb.from('items').insert({ ...it, event_id: E() })),
-    setParticipant: (memberId, teamId, seq, role) => q(sb.from('event_participants').upsert(
+      ? q(from('items').update(it).eq('item_id', it.item_id))
+      : q(from('items').insert({ ...it, event_id: E() })),
+    setParticipant: (memberId, teamId, seq, role) => q(from('event_participants').upsert(
       { event_id: E(), member_id: memberId, team_id: teamId || null, team_seq: seq || null, event_role: role || 'player' },
       { onConflict: 'event_id,member_id' })),
-    removeParticipant: memberId => q(sb.from('event_participants').delete().eq('event_id', E()).eq('member_id', memberId)),
-    saveCharacter: (memberId, patch) => q(sb.from('characters').update({ ...patch, updated_at: new Date().toISOString() }).eq('event_id', E()).eq('member_id', memberId)),
-    saveActivity: (code, patch) => q(sb.from('activity_types').update(patch).eq('event_id', E()).eq('code', code)),
-    saveSettings: settings => q(sb.from('events').update({ settings }).eq('event_id', E())),
+    removeParticipant: memberId => q(from('event_participants').delete().eq('event_id', E()).eq('member_id', memberId)),
+    saveCharacter: (memberId, patch) => q(from('characters').update({ ...patch, updated_at: new Date().toISOString() }).eq('event_id', E()).eq('member_id', memberId)),
+    saveActivity: (code, patch) => q(from('activity_types').update(patch).eq('event_id', E()).eq('code', code)),
+    saveSettings: settings => q(from('events').update({ settings }).eq('event_id', E())),
   };
 
   /* ---------- 로그인 · 가입 신청 화면 ---------- */
@@ -305,7 +311,7 @@
   }
 
   window.HWData = {
-    sb, start, refresh, reload: loadEvent, signOut,
+    sb, from, start, refresh, reload: loadEvent, signOut,
     get db() { return S; },
     get STATS() { return optMap('stat'); },
     get WOODS() { return optMap('trait_a'); },

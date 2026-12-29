@@ -7,6 +7,7 @@
 --  주의: 시드(seed/hogwart_2027.sql)가 들어간 DB, 테스트용 로그인 연결 전 상태에서 실행
 --        (요일·월에 따라 달라지는 케이스는 실행 시점에 맞춰 기대값을 바꿈)
 -- 테스트 도우미 (DO 블록이 끝에 에러를 내므로 이 함수들도 함께 롤백됨)
+set search_path = club, event, public, extensions;
 create function public._t_as(who text) returns void language plpgsql as $f$
 declare u text := case who when 'admin' then '00000000-0000-4000-8000-00000000000a' when 'stranger' then '00000000-0000-4000-8000-00000000000b' when 'g1' then '00000000-0000-4000-8000-0000000000c1' when 'g2' then '00000000-0000-4000-8000-0000000000c2' when 'g3' then '00000000-0000-4000-8000-0000000000c3' when 's1' then '00000000-0000-4000-8000-0000000000d1' when 's2' then '00000000-0000-4000-8000-0000000000d2' when 'r1' then '00000000-0000-4000-8000-0000000000e1' when 'h7' then '00000000-0000-4000-8000-0000000000f7' when 'outsider' then '00000000-0000-4000-8000-0000000000aa' when 'newbie' then '00000000-0000-4000-8000-0000000000bb' end;
 begin
@@ -61,7 +62,7 @@ begin
     -- ================= A. 로그인 · 계정 연결 · 역할 =================
     perform _t_as('stranger');
     res:=res||_t_ck('A1 미연결 로그인은 멤버 명단을 못 본다', (select count(*) from members) = 0, ((select count(*) from members))::text);
-    res:=res||_t_ck('A2 가입 화면용 멤버 명단 함수는 없다', to_regprocedure('public.list_claimable_members()') is null, 'list_claimable_members 가 남아 있음');
+    res:=res||_t_ck('A2 가입 화면용 멤버 명단 함수는 없다', to_regprocedure('club.list_claimable_members()') is null, 'list_claimable_members 가 남아 있음');
     begin perform submit_activity(ev, 'transcribe'); res:=res||_t_no('A3 미연결 로그인은 활동 입력 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A3 미연결 로그인은 활동 입력 불가',sqlerrm,'%승인된 멤버만%'); end;
     begin perform request_account('최미노'); res:=res||_t_no('A4 이미 연결된 멤버의 닉네임(최미노)으로는 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('A4 이미 연결된 멤버의 닉네임(최미노)으로는 신청 불가',sqlerrm,'%이미 다른 멤버가 쓰는 닉네임%'); end;
     begin perform request_account('   '); res:=res||_t_no('N1 빈 닉네임 신청 불가','에러가 나야 하는데 성공'); exception when others then res:=res||_t_ex('N1 빈 닉네임 신청 불가',sqlerrm,'%닉네임을 적어주세요%'); end;

@@ -14,20 +14,44 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 | 경로 | 내용 |
 |---|---|
 | `migrations/` | 스키마 · RLS · 서버 함수. 파일 이름 순서대로 실행 |
+| `seed/club_attendance_2027.sql` | 2027 온라인 프로그램 14개 · 회차 80개, 출첵 항목표 (포인트 값은 아직 비어 있음) |
 | `seed/hogwart_2027.sql` | 해리포터 이벤트 초기 데이터 (기숙사, 지팡이 재료, 활동 종류, 아이템 18종, 미션 64개, 멤버 28명, 체스판 64칸). 여러 번 실행해도 중복으로 쌓이지 않음 |
 | `tests/run_all.sql` | 케이스 테스트 170건. 실행 후 전부 롤백되어 DB에 흔적이 남지 않음 |
 
+## 스키마
+
+| 스키마 | 들어 있는 것 |
+|---|---|
+| `club` | 독서모임 공통: 멤버 · 역할 · 권한 · 로그인 연결 신청, 연도별 온라인 프로그램(`programs`, `program_sessions`), 출석체크(`attendance_items`, `attendance_records`, `exemptions`). 앞으로 일정 · 책후기 등 모임 테이블도 여기 |
+| `event` | 이벤트(호그와트 등) 전용: 이벤트 · 팀 · 참가자 · 지팡이 · 아이템 · 미션 · 장부 · 프리덤 · 체스판 · 효과 |
+| `public` | 앱 테이블은 두지 않음 (임시 · 개발용). 예전 비밀게시판 `posts`/`comments`만 남아 있음 |
+| `yearly` | 연말결산 페이지(`yearly/goodbye2026.html`)용 `book_of_the_year` (이번 작업과 무관, 그대로) |
+
+- 브라우저에서는 `sb.schema('club')` / `sb.schema('event')` 로 부릅니다. 호그와트는 `hogwart/js/data.js` 가 테이블 · 함수 이름으로 스키마를 골라 줍니다.
+- `event` 테이블은 `club.members` 를 외래키로 참조합니다. 같은 DB 라 조인 · 외래키 · 함수는 스키마를 넘어도 그대로 됩니다.
+  다만 PostgREST(브라우저 API)의 embed(`select('*, members(*)')`)는 다른 스키마 테이블로는 안 되므로, 필요하면 따로 불러서 합치거나 RPC 로 묶습니다.
+- 대시보드 **Settings → API → Exposed schemas** 에 `club`, `event` 가 들어 있어야 브라우저에서 부를 수 있습니다.
+
 ## 지금 쓰는 프로젝트
 
-호그와트 이벤트는 Supabase 프로젝트 `dutjivcufmeofejiwfqo` (서울 리전)에 올라가 있습니다. 마이그레이션과 시드는 이미 적용되어 있고, `hogwart/js/config.js`도 이 프로젝트를 가리킵니다.
-이 프로젝트의 로그인 계정은 다른 와글 페이지(`secretboard.html`, `yearly/`)가 쓰는 프로젝트와 따로 관리됩니다.
-호그와트 페이지의 로그인 정보는 브라우저에 `wagle-hogwart-auth` 키로 따로 저장되고, Google 로그인 후 돌아오는 주소도 호그와트 페이지라서 다른 와글 페이지의 로그인·데이터에는 영향이 없습니다.
+2026-12-29부터 james 계정의 Supabase 프로젝트 `for_wagle` (`skpmxrgewpdmlvckzekh`)를 씁니다. 비밀게시판 · 연말결산 페이지와 같은 프로젝트입니다.
+마이그레이션 · `seed/hogwart_2027.sql` · `seed/club_attendance_2027.sql` 은 적용돼 있고, `hogwart/js/config.js` 도 이 프로젝트를 가리킵니다.
+예전 프로젝트(`dutjivcufmeofejiwfqo`)의 기록은 테스트 데이터라 옮기지 않았습니다. 백룸(`backrooms/`)은 여전히 예전 프로젝트를 씁니다.
+호그와트 페이지의 로그인 정보는 브라우저에 `wagle-hogwart-auth` 키로 따로 저장됩니다.
 
-남은 일은 아래 2·3·5·6번입니다 (Google 로그인 켜기, 리다이렉트 주소, 첫 관리자, 배정).
+남은 일은 아래 2·3·5·6번입니다 (Google 로그인 켜기, 리다이렉트 주소, 첫 관리자, 배정) + Exposed schemas 에 `club`, `event` 추가.
+
+### 2027 출석체크 저장 (서버 전용 키)
+
+- 보기는 출첵 페이지가 공개 키로 `club.attendance_board / attendance_member / attendance_names` 를 바로 읽습니다.
+- 저장·면제권 사용은 `api/attendance.js` (Vercel 서버 함수)만 합니다. 서버 전용 키로 `club.attendance_save / attendance_use_exemption` 을 부릅니다.
+- Vercel 프로젝트 → Settings → Environment Variables 에 `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys 의 Secret key, `sb_secret_...`)를 넣어야 저장됩니다. 이 키는 코드나 브라우저에 절대 넣지 않습니다. `SUPABASE_URL` 은 없으면 for_wagle 주소를 씁니다.
+- `migrations/20261229001200_club_attendance_write_server_only.sql` 은 서버 저장이 되는 걸 확인한 뒤에 적용합니다. 적용하면 공개 키로는 저장 함수를 못 부릅니다.
 
 ## 처음 세팅 (새 Supabase 프로젝트에 올릴 때)
 
-1. SQL Editor에서 `migrations/*.sql`을 이름 순서대로 실행 → `seed/hogwart_2027.sql` 실행
+1. SQL Editor에서 `migrations/*.sql`을 이름 순서대로 실행 → `seed/hogwart_2027.sql` → `seed/club_attendance_2027.sql` 실행
+   (`tests/run_all.sql` 은 실행 전에 `set search_path = club, event, public;` 가 맨 위에 들어 있어야 함)
 2. **Authentication → Providers → Google** 켜기 (Google Cloud에서 OAuth 클라이언트 ID/Secret 발급)
 3. **Authentication → URL Configuration**에 페이지 주소 추가 (예: `https://<GitHub Pages 주소>/hogwart/`, 로컬 테스트 주소)
 4. `hogwart/js/config.js`의 `SUPABASE_URL`, `SUPABASE_KEY`(publishable key)를 그 프로젝트 값으로 바꾸기
@@ -36,13 +60,13 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 
    ```sql
    -- 신청 목록에서 내 auth_user_id 확인
-   select auth_user_id, email, display_name from public.account_requests;
+   select auth_user_id, email, display_name from club.account_requests;
 
    -- 내 멤버에 연결 + 관리자 지정 (명단에 없으면 먼저 insert)
-   update public.members
+   update club.members
       set auth_user_id = '<위에서 확인한 auth_user_id>', role_code = 'admin'
     where name = '<내 이름>';
-   update public.account_requests set status = 'approved', decided_at = now()
+   update club.account_requests set status = 'approved', decided_at = now()
     where auth_user_id = '<위에서 확인한 auth_user_id>';
    ```
 

@@ -220,7 +220,7 @@ async function load() {
   const [mine, stat, cnt] = await Promise.all([
     c.part ? D.fetchLogs({ memberId: c.member.member_id, limit: 1000 }) : [],
     D.fetchLogs({ statOnly: true, limit: 40 }),
-    c.part ? D.sb.from('checkins').select('id', { count: 'exact', head: true }).eq('event_id', D.db.event.event_id).eq('member_id', c.member.member_id) : { count: 0 },
+    c.part ? D.from('checkins').select('id', { count: 'exact', head: true }).eq('event_id', D.db.event.event_id).eq('member_id', c.member.member_id) : { count: 0 },
   ]);
   myLogs = mine; statLogs = stat; myCheckins = cnt.count || 0;
   renderMine(); renderList(); renderLogs();

@@ -131,7 +131,7 @@ const reachable = (coord, teamId) => !!teamId && neighbors(coord).some(n => (cel
 async function loadUsed() {
   const c = D.context(); usedMissions = new Set();
   if (!c.team) return;
-  const { data } = await D.sb.from('board_captures').select('mission_id').eq('event_id', D.db.event.event_id).eq('team_id', c.team.team_id).is('canceled_at', null);
+  const { data } = await D.from('board_captures').select('mission_id').eq('event_id', D.db.event.event_id).eq('team_id', c.team.team_id).is('canceled_at', null);
   (data || []).forEach(r => r.mission_id && usedMissions.add(r.mission_id));
 }
 function render() {

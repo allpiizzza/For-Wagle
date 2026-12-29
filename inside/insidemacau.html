@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎰 와글노름꾼</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbit&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Orbit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #fdfbf7;
+            color: #37352f;
+            padding: 15px;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 배경에 떠다니는 금빛 코인들 (index.html의 글로시 구슬과 같은 방식) */
+        .float-coin {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation-name: floaty;
+            animation-timing-function: ease-in-out;
+            animation-iteration-count: infinite;
+            animation-direction: alternate;
+            z-index: 0;
+            pointer-events: none;
+        }
+        @keyframes floaty {
+            0%   { transform: translateY(0px) translateX(0px) rotate(0deg); }
+            100% { transform: translateY(-16px) translateX(6px) rotate(12deg); }
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 420px;
+            box-sizing: border-box;
+            border: 2px solid #dfb14b;
+        }
+        .card.neon {
+            animation: neonPulse 2.4s ease-in-out infinite;
+        }
+        h3 {
+            margin-top: 0;
+            margin-bottom: 5px;
+            text-align: center;
+            font-size: 24px;
+            font-family: 'Orbit', -apple-system, sans-serif;
+            color: #b38728;
+            text-shadow: 1px 1px 0px #fff, 0 2px 6px rgba(179, 135, 40, 0.25);
+        }
+        .subtitle {
+            font-size: 14px;
+            color: #8e6819;
+            text-align: center;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+        .back-link {
+            font-size: 13px;
+            color: #888;
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 4px;
+        }
+        .field-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .field-row .field {
+            flex: 1;
+            margin-bottom: 0;
+            min-width: 0;
+        }
+        .field { margin-bottom: 16px; }
+        .field label {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            color: #555;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+        .field input[type="text"],
+        .field input[type="date"],
+        .field select {
+            width: 100%;
+            border: 1.5px solid #edece9;
+            border-radius: 8px;
+            padding: 10px 6px;
+            font-size: 16px;
+            font-family: inherit;
+            color: #222;
+            box-sizing: border-box;
+            background: #fff;
+            text-align: center;
+            text-align-last: center;
+        }
+        .field input:focus,
+        .field select:focus {
+            outline: none;
+            border-color: #e15b64;
+        }
+
+        .roulette-wrapper {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 28px auto 20px auto;
+        }
+        .pointer {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 38px solid #e15b64;
+            z-index: 20;
+            filter: drop-shadow(0px 3px 3px rgba(0,0,0,0.25));
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 0 6px #fff, 0 0 0 8px #edece9, 0 8px 20px rgba(0,0,0,0.15);
+            transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1);
+        }
+        .center-circle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 62px;
+            height: 62px;
+            background: radial-gradient(circle, #fff 30%, #f1e9c8 100%);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 26px;
+        }
+
+        .btn-spin {
+            display: block;
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            font-family: 'Orbit', -apple-system, sans-serif;
+            cursor: pointer;
+            background: linear-gradient(135deg, #fcf6ba, #dfb14b);
+            color: #6b5100;
+            box-shadow: 0 6px 16px rgba(223, 177, 75, 0.4);
+            transition: transform 0.15s ease, opacity 0.2s;
+        }
+        .btn-spin:active { transform: scale(0.97); }
+        .btn-spin:disabled {
+            background: #e2e1de;
+            color: #a09f9c;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        .btn-spin .btn-hint {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 4px;
+            opacity: 0.9;
+        }
+        /* 유머용 수상한 도박사이트 연출 */
+        @keyframes neonPulse {
+            0%   { border-color: #dfb14b; box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 0 12px rgba(223,177,75,0.6); }
+            33%  { border-color: #e15b64; box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 0 12px rgba(225,91,100,0.6); }
+            66%  { border-color: #6c5ce7; box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 0 12px rgba(108,92,231,0.6); }
+            100% { border-color: #dfb14b; box-shadow: 0 4px 20px rgba(0,0,0,0.08), 0 0 12px rgba(223,177,75,0.6); }
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+        @keyframes marquee {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+        .ad-marquee {
+            width: 100%;
+            max-width: 420px;
+            background: #1a1330;
+            color: #ffd700;
+            font-size: 14px;
+            font-weight: 800;
+            padding: 6px 0;
+            overflow: hidden;
+            white-space: nowrap;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(255,215,0,0.4);
+        }
+        .ad-marquee span {
+            display: inline-block;
+            padding-left: 100%;
+            animation: marquee 11s linear infinite;
+        }
+        .live-counter {
+            font-size: 13px;
+            color: #e15b64;
+            text-align: center;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .live-counter .dot {
+            display: inline-block;
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #e15b64;
+            margin-right: 4px;
+            animation: blink 1.2s infinite;
+        }
+        .hot-badge {
+            position: absolute;
+            top: -10px;
+            right: -8px;
+            background: linear-gradient(135deg, #ff5f6d, #ffc371);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 12px;
+            box-shadow: 0 3px 8px rgba(255, 95, 109, 0.4);
+            animation: blink 1s infinite;
+            transform: rotate(8deg);
+        }
+        .trust-footer {
+            font-size: 12px;
+            color: #aaa;
+            text-align: center;
+            margin-top: 12px;
+            letter-spacing: 0.2px;
+        }
+
+        #loading {
+            display: none;
+            font-size: 13px;
+            color: #888;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .ranking-title {
+            text-align: center;
+            font-size: 17px;
+            font-weight: 700;
+            font-family: 'Orbit', -apple-system, sans-serif;
+            color: #b38728;
+            margin-bottom: 10px;
+        }
+        .ranking-list {
+            list-style: none;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .ranking-list li {
+            display: flex;
+            justify-content: space-between;
+            font-size: 15px;
+            padding: 8px 2px;
+            border-bottom: 1px dashed #f1f0ed;
+            color: #555;
+        }
+        .ranking-list li:last-child { border-bottom: none; }
+        .ranking-list li span:last-child {
+            color: #e15b64;
+            font-weight: 700;
+        }
+    </style>
+    <script src="/js/common.js"></script>
+</head>
+<body>
+
+<script>
+    // 배경에 떠다니는 금빛 코인들
+    const coinEmojis = ['🪙', '💰', '🎲', '🃏', '⭐'];
+    for (let i = 0; i < 22; i++) {
+        const coin = document.createElement('div');
+        coin.className = 'float-coin';
+        const size = 20 + Math.random() * 22;
+        coin.style.width = size + 'px';
+        coin.style.height = size + 'px';
+        coin.style.left = Math.random() * 92 + 'vw';
+        coin.style.top = Math.random() * 92 + 'vh';
+        coin.style.fontSize = (size * 0.7) + 'px';
+        coin.style.opacity = (0.4 + Math.random() * 0.35).toFixed(2);
+        coin.style.animationDuration = (3 + Math.random() * 2.5) + 's';
+        coin.style.animationDelay = (Math.random() * 2) + 's';
+        coin.innerText = coinEmojis[Math.floor(Math.random() * coinEmojis.length)];
+        document.body.appendChild(coin);
+    }
+
+    // 유머용 가짜 실시간 접속자 수 (진짜 데이터 아님, 그냥 놀리는 용도)
+    setInterval(() => {
+        const el = document.getElementById('liveCount');
+        if (el) el.innerText = 20 + Math.floor(Math.random() * 60);
+    }, 2500);
+</script>
+
+<div class="ad-marquee"><span>🔥 실시간 대박 당첨! 익명님 300점 잭팟 터짐!! 🔥 지금 아니면 늦습니다!! 🔥 100% 확률 조작 없음(진짜임)!! 🔥 오늘의 운세 최고조!! 🔥</span></div>
+
+<div class="card neon">
+    <div class="hot-badge">대박 HOT🔥</div>
+    <a class="back-link" href="index.html">← 메인으로</a>
+    <h3>🎰 와글노름꾼 💸</h3>
+    <div class="subtitle">제로에 걸어 제로에~~~!!!</div>
+    <div class="live-counter"><span class="dot"></span>지금 <span id="liveCount">37</span>명이 접속 중!</div>
+
+    <div class="field-row">
+        <div class="field">
+            <label>날짜</label>
+            <input type="date" id="playDate">
+        </div>
+        <div class="field">
+            <label>이름</label>
+            <select id="userName">
+                <option value="" disabled selected>이름을 선택하세요</option>
+                <optgroup label="💛 생글이팀">
+                    <option value="따란">따란 (💛 생글이팀)</option>
+                    <option value="에스">에스 (💛 생글이팀)</option>
+                    <option value="송">송 (💛 생글이팀)</option>
+                    <option value="임유월">임유월 (💛 생글이팀)</option>
+                    <option value="윤슬">윤슬 (💛 생글이팀)</option>
+                </optgroup>
+                <optgroup label="💚 당당이팀">
+                    <option value="당근">당근 (💚 당당이팀)</option>
+                    <option value="써니">써니 (💚 당당이팀)</option>
+                    <option value="동글">동글 (💚 당당이팀)</option>
+                    <option value="구마">구마 (💚 당당이팀)</option>
+                    <option value="밍보">밍보 (💚 당당이팀)</option>
+                    <option value="스물">스물 (💚 당당이팀)</option>
+                </optgroup>
+                <optgroup label="💙 포근이팀">
+                    <option value="최미노">최미노 (💙 포근이팀)</option>
+                    <option value="모모">모모 (💙 포근이팀)</option>
+                    <option value="초록">초록 (💙 포근이팀)</option>
+                    <option value="영원">영원 (💙 포근이팀)</option>
+                    <option value="이리">이리 (💙 포근이팀)</option>
+                </optgroup>
+                <optgroup label="💜 중심이팀">
+                    <option value="고래">고래 (💜 중심이팀)</option>
+                    <option value="오핑">오핑 (💜 중심이팀)</option>
+                    <option value="유누">유누 (💜 중심이팀)</option>
+                    <option value="새벽">새벽 (💜 중심이팀)</option>
+                    <option value="주니">주니 (💜 중심이팀)</option>
+                    <option value="수리">수리 (💜 중심이팀)</option>
+                    <option value="모아나">모아나 (💜 중심이팀)</option>
+                </optgroup>
+                <optgroup label="❤️ 불끈이팀">
+                    <option value="채채">채채 (❤️ 불끈이팀)</option>
+                    <option value="신디">신디 (❤️ 불끈이팀)</option>
+                    <option value="난수">난수 (❤️ 불끈이팀)</option>
+                    <option value="제임스">제임스 (❤️ 불끈이팀)</option>
+                    <option value="유재">유재 (❤️ 불끈이팀)</option>
+                    <option value="최리">최리 (❤️ 불끈이팀)</option>
+                </optgroup>
+            </select>
+        </div>
+    </div>
+
+    <div class="roulette-wrapper">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="400" height="400"></canvas>
+        <div class="center-circle">⭐️</div>
+    </div>
+
+    <div id="loading">결과를 불러오는 중...🚀</div>
+    <button class="btn-spin" id="spinBtn" onclick="spin()">
+        돌리기!
+        <span class="btn-hint">룰렛 티켓 있는 사람만 돌려</span>
+    </button>
+    <div class="trust-footer">✅ 100% 안전 인증 · 먹튀 걱정 NO · 전액 감정구슬 지급 보장</div>
+</div>
+
+<div class="card">
+    <div class="ranking-title">🏆 걸어걸어 🏆</div>
+    <div style="font-size: 12px; color: #d63031; font-weight: 700; text-align: center; margin-bottom: 12px;">📌 뽑은 아이템은 본방에 공유하고 즉시 사용 필수!</div>
+    <ul class="ranking-list" id="rankingList">
+        <li>데이터를 불러오는 중...</li>
+    </ul>
+</div>
+
+<script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwyzlkpeDPTwbziFoU9ikadhHS_xvCETkNuJ6E3BQA43gxg91dxKKqhCNRWxkl6EF5G/exec";
+
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const userNameInput = document.getElementById('userName');
+    const playDateInput = document.getElementById('playDate');
+
+    // 날짜는 오늘 날짜를 기본값으로
+    playDateInput.value = new Date().toLocaleDateString('sv-SE');
+
+    // 이름 목록은 fortuneteller.html과 동일하게 하드코딩 (API 호출 없음)
+    // 저장된 이름이 있으면 자동으로 채워줌 (/js/common.js)
+    const savedName = Wagle.saved.getName();
+    if (savedName && [...userNameInput.options].some(o => o.value === savedName)) {
+        userNameInput.value = savedName;
+    }
+
+    const slices = [
+        { name: "💎 300", weight: 4, color1: "#ff0844", color2: "#ffb199" },
+        { name: "👑 200", weight: 4, color1: "#4facfe", color2: "#00f2fe" },
+        { name: "🎉 150", weight: 12, color1: "#43e97b", color2: "#38f9d7" },
+        { name: "✨ 100", weight: 18, color1: "#f6d365", color2: "#fda085" },
+        { name: "🍀 77",  weight: 18, color1: "#c471f5", color2: "#fa71cd" },
+        { name: "🚀 50",  weight: 18, color1: "#48c6ef", color2: "#6f86d6" },
+        { name: "🎈 7",   weight: 6, color1: "#fccb90", color2: "#d57eeb" },
+        { name: "💩 1",   weight: 6, color1: "#f77062", color2: "#fe5196" },
+
+        { name: "북큐1회연속채우기권", lines: ["북큐 1회연속", "채우기권"], weight: 12, color1: "#b224ef", color2: "#7579ff" },
+        { name: "프리덤1회연속채우기권", lines: ["프리덤 1회연속", "채우기권"], weight: 12, color1: "#e0c3fc", color2: "#8ec5fc" },
+        { name: "랜덤게임~!", weight: 12, color1: "#fa709a", color2: "#fee140" },
+        { name: "구립도서관무료입장권", lines: ["구립도서관", "무료입장권"], weight: 12, color1: "#a18cd1", color2: "#fbc2eb" }
+    ];
+
+    const totalWeight = slices.reduce((sum, slice) => sum + slice.weight, 0);
+    let currentRotation = 0;
+    let isSpinning = false;
+    let cachedRankings = [];
+
+    const requestSpin = (name) =>
+        fetch(`${GAS_URL}?action=spin&name=${encodeURIComponent(name)}`, { cache: 'no-store' }).then(r => r.json());
+
+    function drawWheel() {
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = canvas.width / 2;
+
+        let startAngle = -Math.PI / 2;
+
+        for (let i = 0; i < slices.length; i++) {
+            const sliceAngle = (slices[i].weight / totalWeight) * 2 * Math.PI;
+            const endAngle = startAngle + sliceAngle;
+
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+            ctx.closePath();
+
+            const midAngle = startAngle + sliceAngle / 2;
+            const edgeX = centerX + Math.cos(midAngle) * radius;
+            const edgeY = centerY + Math.sin(midAngle) * radius;
+
+            const gradient = ctx.createLinearGradient(centerX, centerY, edgeX, edgeY);
+            gradient.addColorStop(0, slices[i].color1);
+            gradient.addColorStop(1, slices[i].color2);
+
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#fff";
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(startAngle + sliceAngle / 2);
+            ctx.textAlign = "right";
+            ctx.fillStyle = "#fff";
+
+            const fontSize = slices[i].weight <= 6 ? 14 : 17;
+            ctx.font = `bold ${fontSize}px 'Orbit', -apple-system, sans-serif`;
+            ctx.shadowColor = "rgba(0,0,0,0.6)";
+            ctx.shadowBlur = 4;
+
+            if (slices[i].lines) {
+                ctx.fillText(slices[i].lines[0], radius - 15, -8);
+                ctx.fillText(slices[i].lines[1], radius - 15, 15);
+            } else {
+                ctx.fillText(slices[i].name, radius - 15, 4);
+            }
+
+            ctx.restore();
+
+            startAngle = endAngle;
+        }
+    }
+    drawWheel();
+
+    async function loadRankings() {
+        try {
+            const response = await fetch(`${GAS_URL}?action=getRank&t=${Date.now()}`, { cache: 'no-store' });
+            const rankings = await response.json();
+            cachedRankings = Array.isArray(rankings) ? rankings : [];
+
+            const list = document.getElementById('rankingList');
+            list.innerHTML = '';
+
+            if(rankings.length === 0) {
+                list.innerHTML = '<li>아직 참여자가 없습니다!</li>';
+                return;
+            }
+
+            rankings.forEach((r, index) => {
+                const li = document.createElement('li');
+                let icon = index === 0 ? '🔥' : '🎲';
+
+                let displayScore = isNaN(parseInt(r.scoreText)) ? r.scoreText : `${r.scoreText}점`;
+
+                li.innerHTML = `<span>${icon} ${r.name}</span> <span>${displayScore}</span>`;
+                list.appendChild(li);
+            });
+        } catch (error) {
+            console.error("랭킹 로드 실패:", error);
+        }
+    }
+
+    loadRankings();
+
+    async function spin() {
+        const rawName = userNameInput.value.trim();
+        const dateValue = playDateInput.value; // YYYY-MM-DD
+
+        if (!rawName) {
+            alert("이름을 먼저 선택해주세요!");
+            return;
+        }
+        if (!dateValue) {
+            alert("날짜를 먼저 선택해주세요!");
+            return;
+        }
+
+        const [, mm, dd] = dateValue.split('-');
+        const baseName = `${mm}${dd} ${rawName}`; // 예: "0801 홍길동"
+        let userName = baseName;
+
+        if (isSpinning) return;
+        isSpinning = true;
+
+        const spinBtn = document.getElementById('spinBtn');
+        const loading = document.getElementById('loading');
+
+        spinBtn.disabled = true;
+        loading.style.display = 'block';
+
+        try {
+            let data = await requestSpin(userName);
+
+            loading.style.display = 'none';
+
+            if (!data.success) {
+                alert(data.message);
+                isSpinning = false;
+                spinBtn.disabled = false;
+                return;
+            }
+
+            // 팀은 optgroup 라벨("💛 생글이팀")에서 꺼내서 다른 페이지 형식("생글이팀")에 맞춤
+            const teamLabel = userNameInput.selectedOptions[0].parentElement.label || '';
+            Wagle.saved.save(teamLabel.split(' ').pop(), rawName);
+
+            const winningIndex = data.winningIndex;
+            const baseSpins = 360 * 5;
+
+            let angleToCenter = 0;
+            for (let i = 0; i < winningIndex; i++) {
+                angleToCenter += (slices[i].weight / totalWeight) * 360;
+            }
+            angleToCenter += ((slices[winningIndex].weight / totalWeight) * 360) / 2;
+
+            // 🔧 회전값을 그냥 더하면 직전 스핀의 잔여각이 남아 휠과 결과가 어긋난다.
+            //    (2회차부터 팝업과 실제 멈춘 위치가 달라지던 버그)
+            //    포인터가 당첨 조각을 가리키는 '절대 각도'를 먼저 구하고,
+            //    거기에 최소 5바퀴를 채우는 만큼만 더해 앞으로 돌린다.
+            const targetAngle = ((-angleToCenter % 360) + 360) % 360;
+            const minRotation = currentRotation + baseSpins;
+            currentRotation = minRotation + (((targetAngle - minRotation) % 360) + 360) % 360;
+
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+            setTimeout(() => {
+                let msgScore = isNaN(parseInt(data.score)) ? data.score : `${data.score}점`;
+                
+                // 💡 수정된 부분: 숫자가 아니면 빈칸('')을 출력하도록 변경하고 줄바꿈(\n\n)을 추가했습니다.
+                let msgnotion = isNaN(parseInt(data.score)) ? '' : `\n\n룰렛 대상자가 맞다면 노션태그: 노름꾼 ${data.score}점으로 등록‼️`;
+                
+                // 🎲 랜덤게임은 쓰는 아이템이 아니라 이벤트팀을 부르는 거라 아이템 안내에서 제외
+                const isRandomGame = slices[winningIndex].name === "랜덤게임~!";
+                const isItemWin = !!slices[winningIndex].lines && !isRandomGame; //[cite: 1]
+                const noticeText = isItemWin ? '\n\n📌 뽑은 아이템은 본방에 공유하고 즉시 사용 필수!' : ''; //[cite: 1]
+                const randomGameText = isRandomGame ? '\n\n🎲 랜덤게임! 이벤트팀을 불러보세요' : '';
+
+                // 알림창 띄우기
+                alert(`🎉 축하합니다! [${userName}]님, ${msgScore} 당첨!${noticeText}${randomGameText}${msgnotion}`);
+                
+                loadRankings(); //[cite: 1]
+                isSpinning = false; //[cite: 1]
+                spinBtn.disabled = false; //[cite: 1]
+            }, 4000); //[cite: 1]
+
+        } catch (error) {
+            alert("서버와 통신 중 오류가 발생했습니다. 다시 시도해주세요.");
+            loading.style.display = 'none';
+            isSpinning = false;
+            spinBtn.disabled = false;
+        }
+    }
+</script>
+
+</body>
+</html>
