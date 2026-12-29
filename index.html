@@ -249,6 +249,91 @@
             transform: scale(0.98);
         }
 
+
+        /* 다가오는 모임: 한 줄로 흘러가는 띠 */
+        .ticker {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            height: 38px;
+            margin: 4px 0 2px;
+            padding: 0 0 0 10px;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .ticker-icon {
+            flex-shrink: 0;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #ffffff;
+            background: #2563eb;
+            border-radius: 999px;
+            padding: 3px 9px;
+            white-space: nowrap;
+        }
+        .ticker-view {
+            position: relative;
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+                    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+        }
+        .ticker-track {
+            display: inline-flex;
+            align-items: center;
+            height: 100%;
+            white-space: nowrap;
+            will-change: transform;
+        }
+        .ticker.moving .ticker-track {
+            animation: ticker var(--dur, 30s) linear infinite;
+        }
+        .ticker.moving:hover .ticker-track,
+        .ticker.paused .ticker-track {
+            animation-play-state: paused;
+        }
+        @keyframes ticker {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+        .tk-item {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            padding-right: 22px;
+            font-size: 0.85rem;
+            color: #1e293b;
+        }
+        .tk-item::after {
+            content: "·";
+            margin-left: 17px;
+            color: #93c5fd;
+            font-weight: 800;
+        }
+        .tk-when {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #2563eb;
+            font-variant-numeric: tabular-nums;
+        }
+        .tk-when.today { color: #ef4444; }
+        .tk-title { font-weight: 600; }
+        .tk-msg {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            line-height: 36px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            /* 움직임 줄이기: 흐르지 않고 손으로 옆으로 밀어서 보기 */
+            .ticker-view { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+            .ticker.moving .ticker-track { animation: none; }
+            .ticker-track > [aria-hidden="true"] { display: none; }
+        }
+
         footer {
             text-align: center;
             font-size: 0.78rem;
@@ -276,6 +361,13 @@
     </header>
 
     <main class="list">
+        <div class="ticker" id="upcoming" aria-label="다가오는 모임">
+            <span class="ticker-icon">📅 다가오는 모임</span>
+            <div class="ticker-view">
+                <div class="ticker-track"><span class="tk-msg">불러오는 중…</span></div>
+            </div>
+        </div>
+
         <div class="section-label">📢 와글 소식</div>
 
         <a class="link-btn" href="/yearly/goodbye2026.html">
@@ -353,6 +445,71 @@
 
     <footer>오늘도 와글와글 📚</footer>
 </div>
+
+<script>
+// 다가오는 모임: /api/schedules (타임트리 → DB, 6시간마다 동기화). 한 줄로 흘러가는 띠.
+(function () {
+    const box = document.getElementById('upcoming');
+    const track = box.querySelector('.ticker-track');
+    const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+    const KST = 'Asia/Seoul';
+    const SPEED = 45; // px/초
+
+    const kstYmd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: KST }).format(d);
+    const kstTime = (iso) => new Intl.DateTimeFormat('ko-KR', {
+        timeZone: KST, hour: '2-digit', minute: '2-digit', hour12: false,
+    }).format(new Date(iso));
+
+    function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+    }
+    function msg(text) {
+        track.textContent = '';
+        track.appendChild(el('span', 'tk-msg', text));
+    }
+
+    function render(items) {
+        if (!items.length) return msg('이번 주·다음 주에는 잡힌 모임이 없어요');
+        const today = kstYmd(new Date());
+        const tomorrow = kstYmd(new Date(Date.now() + 86400000));
+
+        const group = el('span');
+        group.style.display = 'inline-flex';
+        items.forEach((it) => {
+            const [, m, d] = it.date.split('-').map(Number);
+            const dow = DOW[new Date(`${it.date}T00:00:00Z`).getUTCDay()];
+            const day = it.date === today ? '오늘' : it.date === tomorrow ? '내일' : `${m}/${d}(${dow})`;
+            const time = it.allDay ? '' : ` ${kstTime(it.start)}`;
+            const item = el('span', 'tk-item');
+            item.appendChild(el('span', 'tk-when' + (it.date === today ? ' today' : ''), day + time));
+            item.appendChild(el('span', 'tk-title', it.title));
+            group.appendChild(item);
+        });
+
+        track.textContent = '';
+        track.appendChild(group);
+        // 같은 줄을 한 번 더 붙여서 끊김 없이 이어지게 (두 번째는 화면 읽기에서 숨김)
+        const copy = group.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        track.appendChild(copy);
+
+        const width = group.getBoundingClientRect().width;
+        box.style.setProperty('--dur', `${Math.max(12, width / SPEED)}s`);
+        box.classList.add('moving');
+    }
+
+    // 휴대폰: 누르면 멈추고 다시 누르면 흘러감 (PC는 마우스를 올리면 멈춤)
+    box.addEventListener('click', () => box.classList.toggle('paused'));
+
+    fetch('/api/schedules')
+        .then((r) => r.ok ? r.json() : Promise.reject(r.status))
+        .then((data) => render(data.items || []))
+        .catch(() => msg('모임 일정을 불러오지 못했어요'));
+})();
+</script>
 
 </body>
 </html>
