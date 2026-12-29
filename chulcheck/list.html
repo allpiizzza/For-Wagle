@@ -314,7 +314,7 @@
         <span class="bubble b1"></span>
         <span class="bubble b2"></span>
         <span class="bubble b3"></span>
-        <a class="back-link" href="/chulcheck.html">← 출석체크로</a><br>
+        <a class="back-link" href="/chulcheck/">← 출석체크로</a><br>
         <span class="hero-icon">📋</span>
         <h1>출석체크 현황</h1>
     </header>
@@ -461,7 +461,7 @@
         return `
             <div class="detail">
                 ${groups}
-                <a class="go" href="/chulcheck.html?name=${encodeURIComponent(row.name)}">✏️ ${escapeHtml(row.name)} 기록 수정하러 가기 →</a>
+                <a class="go" href="/chulcheck/?name=${encodeURIComponent(row.name)}">✏️ ${escapeHtml(row.name)} 기록 수정하러 가기 →</a>
             </div>`;
     }
 
