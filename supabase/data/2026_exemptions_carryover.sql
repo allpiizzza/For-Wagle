@@ -80,3 +80,14 @@ from (values
 ) v(member_name, ticket)
 join club.members m on m.name = v.member_name
 on conflict (member_id, name) do nothing;
+
+-- 2026-12-29 JJ 수정
+-- 1) 넘어온 면제권 부가설명은 2026 노션 원래대로 ("2026 포인트 면제권" 칸에 있던 것)
+update club.exemptions set note = '2026 포인트 면제권'
+ where source = 'carried' and year = 2026 and name not like '%생일%' and note is null;
+-- 2) 생일 면제권은 2026에서 넘기지 않고, 2027에 모두 1장씩 새로
+delete from club.exemptions where source = 'carried' and year = 2026 and name like '%생일%' and used_at is null;
+insert into club.exemptions (member_id, year, name, source, note)
+select member_id, 2027, '2027 생일 면제권', 'received', '생일인 달에 쓸수있어요'
+from club.members where status = 'active'
+on conflict (member_id, name) do nothing;

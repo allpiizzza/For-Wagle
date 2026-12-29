@@ -271,7 +271,7 @@ export async function memberView(db, year, name) {
     const { member_id: mid } = rows[0];
     const [ctx, exemptions] = await Promise.all([
         loadYear(db, year, { memberIds: [mid] }),
-        db.call('GET', `exemptions?select=member_id,year,name,source,used_at&member_id=eq.${mid}`),
+        db.call('GET', `exemptions?select=member_id,year,name,source,note,used_at&member_id=eq.${mid}`),
     ]);
     const picked = new Set(ctx.records.map((r) => `${r.item_id}|${r.month}`));
     const months = {};
@@ -298,7 +298,7 @@ export async function memberView(db, year, name) {
         exemptions: {
             owned: ex.filter((e) => !e.used_at)
                 .sort((a, b) => (a.year - b.year) || byName(a.name, b.name))
-                .map((e) => ({ name: e.name, from: e.source })),
+                .map((e) => ({ name: e.name, from: e.source, note: e.note || null })),
             used: ex.filter((e) => e.used_at)
                 .sort((a, b) => byName(a.used_at, b.used_at))
                 .map((e) => e.name),

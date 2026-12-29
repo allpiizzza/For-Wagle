@@ -753,7 +753,7 @@
             ? owned.map((t, i) => `
                 <div class="ticket">
                     <span class="icon">🎫</span>
-                    <span class="text"><span class="title">${escapeHtml(t.name)}</span><span class="from">${exemptionLabel(t.from)}</span></span>
+                    <span class="text"><span class="title">${escapeHtml(t.name)}</span><span class="from">${escapeHtml(t.note || exemptionLabel(t.from))}</span></span>
                     ${readonly() ? '' : `<button class="ticket-use" onclick="useExemption(${i}, this)">사용</button>`}
                 </div>`).join('')
             : '<span class="empty">사용할 수 있는 면제권이 없어요</span>';
