@@ -45,7 +45,7 @@ jobs:
           TIMETREE_EMAIL: ${{ secrets.TIMETREE_EMAIL }}
           TIMETREE_PASSWORD: ${{ secrets.TIMETREE_PASSWORD }}
           # 노션 계획서의 단수 이름이나 Variables 탭에 넣어도 되게 (캘린더 코드는 비밀값이 아님)
-          TIMETREE_CALENDAR_CODES: ${{ secrets.TIMETREE_CALENDAR_CODES || secrets.TIMETREE_CALENDAR_CODE || vars.TIMETREE_CALENDAR_CODES || vars.TIMETREE_CALENDAR_CODE }}
+          TIMETREE_CALENDAR_CODES: ${{ secrets.TIMETREE_CALENDAR_CODES || secrets.TIMETREE_CALENDAR_CODE || secrets.TIMETREE_CALENDAR || vars.TIMETREE_CALENDAR_CODES || vars.TIMETREE_CALENDAR_CODE }}
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/timetree"
