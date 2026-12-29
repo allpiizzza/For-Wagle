@@ -250,107 +250,89 @@
         }
 
 
-        /* 다가오는 모임 카드 */
-        .up-card {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 4px 14px;
-            margin-bottom: 10px;
-        }
-        .up-day {
-            padding: 10px 0;
-        }
-        .up-day + .up-day {
-            border-top: 1px dashed #e2e8f0;
-        }
-        .up-date {
+        /* 다가오는 모임: 한 줄로 흘러가는 띠 */
+        .ticker {
             display: flex;
             align-items: center;
-            gap: 6px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            color: #475569;
-            margin-bottom: 6px;
+            gap: 8px;
+            height: 38px;
+            margin: 4px 0 2px;
+            padding: 0 0 0 10px;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-radius: 999px;
+            overflow: hidden;
         }
-        .up-date .dow-sun { color: #ef4444; }
-        .up-date .dow-sat { color: #2563eb; }
-        .up-rel {
-            font-size: 0.68rem;
+        .ticker-icon {
+            flex-shrink: 0;
+            font-size: 0.78rem;
             font-weight: 800;
             color: #ffffff;
-            background: #3b82f6;
+            background: #2563eb;
             border-radius: 999px;
-            padding: 1px 7px;
+            padding: 3px 9px;
+            white-space: nowrap;
         }
-        .up-rel.today { background: #ef4444; }
-        .up-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        .up-item {
-            display: flex;
-            align-items: baseline;
-            gap: 10px;
+        .ticker-view {
+            position: relative;
+            flex: 1;
             min-width: 0;
+            height: 100%;
+            overflow: hidden;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+                    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
         }
-        .up-time {
-            flex-shrink: 0;
-            width: 38px;
+        .ticker-track {
+            display: inline-flex;
+            align-items: center;
+            height: 100%;
+            white-space: nowrap;
+            will-change: transform;
+        }
+        .ticker.moving .ticker-track {
+            animation: ticker var(--dur, 30s) linear infinite;
+        }
+        .ticker.moving:hover .ticker-track,
+        .ticker.paused .ticker-track {
+            animation-play-state: paused;
+        }
+        @keyframes ticker {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+        .tk-item {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            padding-right: 22px;
+            font-size: 0.85rem;
+            color: #1e293b;
+        }
+        .tk-item::after {
+            content: "·";
+            margin-left: 17px;
+            color: #93c5fd;
+            font-weight: 800;
+        }
+        .tk-when {
             font-size: 0.78rem;
             font-weight: 700;
             color: #2563eb;
             font-variant-numeric: tabular-nums;
         }
-        .up-title {
-            flex: 1;
-            min-width: 0;
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #1e293b;
-            line-height: 1.35;
-            word-break: keep-all;
-            overflow-wrap: anywhere;
-        }
-        .up-tag {
-            flex-shrink: 0;
-            max-width: 40%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-size: 0.68rem;
-            font-weight: 600;
-            color: #64748b;
-            background: #e2e8f0;
-            border-radius: 6px;
-            padding: 1px 6px;
-        }
-        .up-empty,
-        .up-error {
-            padding: 14px 0;
-            font-size: 0.85rem;
+        .tk-when.today { color: #ef4444; }
+        .tk-title { font-weight: 600; }
+        .tk-msg {
+            font-size: 0.82rem;
             color: #94a3b8;
-            text-align: center;
+            line-height: 36px;
         }
-        .up-more {
-            display: block;
-            width: 100%;
-            margin: 2px 0 8px;
-            padding: 7px 0;
-            border: 0;
-            border-radius: 10px;
-            background: #eff6ff;
-            color: #2563eb;
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
+        @media (prefers-reduced-motion: reduce) {
+            /* 움직임 줄이기: 흐르지 않고 손으로 옆으로 밀어서 보기 */
+            .ticker-view { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+            .ticker.moving .ticker-track { animation: none; }
+            .ticker-track > [aria-hidden="true"] { display: none; }
         }
-        .up-more:hover { background: #dbeafe; }
-        .up-hidden { display: none; }
 
         footer {
             text-align: center;
@@ -379,9 +361,11 @@
     </header>
 
     <main class="list">
-        <div class="section-label">📅 다가오는 모임</div>
-        <div class="up-card" id="upcoming" aria-live="polite">
-            <div class="up-empty">모임 일정을 불러오는 중…</div>
+        <div class="ticker" id="upcoming" aria-label="다가오는 모임">
+            <span class="ticker-icon">📅 다가오는 모임</span>
+            <div class="ticker-view">
+                <div class="ticker-track"><span class="tk-msg">불러오는 중…</span></div>
+            </div>
         </div>
 
         <div class="section-label">📢 와글 소식</div>
@@ -463,12 +447,13 @@
 </div>
 
 <script>
-// 다가오는 모임: /api/schedules (타임트리 → DB, 6시간마다 동기화)
+// 다가오는 모임: /api/schedules (타임트리 → DB, 6시간마다 동기화). 한 줄로 흘러가는 띠.
 (function () {
     const box = document.getElementById('upcoming');
-    const SHOW = 5; // 처음에 보여줄 개수
+    const track = box.querySelector('.ticker-track');
     const DOW = ['일', '월', '화', '수', '목', '금', '토'];
     const KST = 'Asia/Seoul';
+    const SPEED = 45; // px/초
 
     const kstYmd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: KST }).format(d);
     const kstTime = (iso) => new Intl.DateTimeFormat('ko-KR', {
@@ -481,67 +466,48 @@
         if (text != null) n.textContent = text;
         return n;
     }
+    function msg(text) {
+        track.textContent = '';
+        track.appendChild(el('span', 'tk-msg', text));
+    }
 
     function render(items) {
-        box.textContent = '';
-        if (!items.length) {
-            box.appendChild(el('div', 'up-empty', '이번 주·다음 주에는 잡힌 모임이 없어요'));
-            return;
-        }
+        if (!items.length) return msg('이번 주·다음 주에는 잡힌 모임이 없어요');
         const today = kstYmd(new Date());
         const tomorrow = kstYmd(new Date(Date.now() + 86400000));
-        const byDay = new Map();
+
+        const group = el('span');
+        group.style.display = 'inline-flex';
         items.forEach((it) => {
-            if (!byDay.has(it.date)) byDay.set(it.date, []);
-            byDay.get(it.date).push(it);
+            const [, m, d] = it.date.split('-').map(Number);
+            const dow = DOW[new Date(`${it.date}T00:00:00Z`).getUTCDay()];
+            const day = it.date === today ? '오늘' : it.date === tomorrow ? '내일' : `${m}/${d}(${dow})`;
+            const time = it.allDay ? '' : ` ${kstTime(it.start)}`;
+            const item = el('span', 'tk-item');
+            item.appendChild(el('span', 'tk-when' + (it.date === today ? ' today' : ''), day + time));
+            item.appendChild(el('span', 'tk-title', it.title));
+            group.appendChild(item);
         });
 
-        let shown = 0;
-        const hidden = [];
-        byDay.forEach((list, ymd) => {
-            const [, m, d] = ymd.split('-').map(Number);
-            const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();
-            const day = el('div', 'up-day');
-            const head = el('div', 'up-date');
-            head.appendChild(el('span', null, `${m}월 ${d}일`));
-            head.appendChild(el('span', dow === 0 ? 'dow-sun' : dow === 6 ? 'dow-sat' : null, `(${DOW[dow]})`));
-            if (ymd === today) head.appendChild(el('span', 'up-rel today', '오늘'));
-            else if (ymd === tomorrow) head.appendChild(el('span', 'up-rel', '내일'));
-            day.appendChild(head);
+        track.textContent = '';
+        track.appendChild(group);
+        // 같은 줄을 한 번 더 붙여서 끊김 없이 이어지게 (두 번째는 화면 읽기에서 숨김)
+        const copy = group.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+        track.appendChild(copy);
 
-            const ul = el('ul', 'up-list');
-            list.forEach((it) => {
-                const li = el('li', 'up-item');
-                li.appendChild(el('span', 'up-time', it.allDay ? '종일' : kstTime(it.start)));
-                li.appendChild(el('span', 'up-title', it.title));
-                if (it.labels && it.labels[0]) li.appendChild(el('span', 'up-tag', it.labels[0]));
-                ul.appendChild(li);
-            });
-            day.appendChild(ul);
-            box.appendChild(day);
-            if (shown >= SHOW) { day.classList.add('up-hidden'); hidden.push(day); }
-            shown += list.length;
-        });
-
-        if (hidden.length) {
-            const count = hidden.reduce((n, d) => n + d.querySelectorAll('.up-item').length, 0);
-            const btn = el('button', 'up-more', `모임 ${count}개 더 보기`);
-            btn.type = 'button';
-            btn.addEventListener('click', () => {
-                hidden.forEach((d) => d.classList.remove('up-hidden'));
-                btn.remove();
-            });
-            box.appendChild(btn);
-        }
+        const width = group.getBoundingClientRect().width;
+        box.style.setProperty('--dur', `${Math.max(12, width / SPEED)}s`);
+        box.classList.add('moving');
     }
+
+    // 휴대폰: 누르면 멈추고 다시 누르면 흘러감 (PC는 마우스를 올리면 멈춤)
+    box.addEventListener('click', () => box.classList.toggle('paused'));
 
     fetch('/api/schedules')
         .then((r) => r.ok ? r.json() : Promise.reject(r.status))
         .then((data) => render(data.items || []))
-        .catch(() => {
-            box.textContent = '';
-            box.appendChild(el('div', 'up-error', '모임 일정을 불러오지 못했어요'));
-        });
+        .catch(() => msg('모임 일정을 불러오지 못했어요'));
 })();
 </script>
 
