@@ -433,12 +433,27 @@
             .section.box { padding-left: 12px; padding-right: 12px; }
             .month-tabs { gap: 2px; padding: 3px; }
             .month-tab { padding: 9px 0; font-size: 0.78rem; letter-spacing: -0.02em; }
-            .month-tabs.many .month-tab { padding: 9px 11px; }
+            .month-tabs.many .month-tab { padding: 9px 0; }
         }
-        /* 12달(2027~)은 한 줄에 다 안 들어가서 옆으로 밀어서 보기 */
-        .month-tabs.many { overflow-x: auto; scrollbar-width: none; }
-        .month-tabs.many::-webkit-scrollbar { display: none; }
-        .month-tabs.many .month-tab { flex: 0 0 auto; padding: 8px 12px; }
+        /* 12달(2027~)은 옆으로 밀지 않고 두 줄로 다 보이게: 면제권+1~6월 / 7~12월 */
+        .month-tabs.many { display: grid; grid-template-columns: repeat(7, 1fr); }
+        .month-tabs.many .month-tab { padding: 8px 0; }
+
+        /* PC: 카드를 넓게 쓰고, 항목 상자를 두 단으로 */
+        @media (min-width: 900px) {
+            body { padding: 32px; }
+            .container { max-width: 980px; }
+            .hero { padding: 22px 36px 34px; }
+            .list-link { top: 20px; right: 28px; }
+            .content { padding: 10px 36px 30px; }
+            .pick-row { max-width: 560px; }
+            .point-card { max-width: 560px; }
+            .month-tabs.many { grid-template-columns: repeat(13, 1fr); }
+            .month-tab { font-size: 0.86rem; }
+            #sections.cols { column-count: 2; column-gap: 16px; margin-top: 14px; }
+            #sections.cols .section.box { break-inside: avoid; margin: 0 0 16px; }
+            .btn { max-width: 360px; display: block; margin-left: auto; margin-right: auto; }
+        }
     </style>
     <script src="/js/common.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
@@ -517,7 +532,11 @@
     }
 
     // ---------- 명단 ----------
-    async function loadNames() {
+    // "고래(휴식기)", "무난 (1228)" → "고래", "무난" (연도마다 명단 표기가 달라서 이름만 비교)
+    const baseName = (n) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+
+    // keepName: 연도를 바꿀 때 고르고 있던 와글러 (다음 연도 명단에도 있으면 그대로 유지)
+    async function loadNames(keepName) {
         const select = document.getElementById('cName');
         try {
             const data = await ChulData.names(year);
@@ -527,8 +546,9 @@
 
             // 목록 화면에서 ?name=으로 넘어왔으면 그 사람, 아니면 저장된 이름을 자동으로 채워줌 (/js/common.js)
             const urlName = new URLSearchParams(location.search).get('name');
-            const savedName = data.names.includes(urlName) ? urlName : Wagle.saved.getName();
-            if (data.names.includes(savedName)) {
+            const findName = (n) => n && (data.names.includes(n) ? n : data.names.find(x => baseName(x) === baseName(n)));
+            const savedName = findName(keepName) || findName(urlName) || findName(Wagle.saved.getName());
+            if (savedName) {
                 select.value = savedName;
                 loadRecord();
             }
@@ -597,8 +617,7 @@
                     onclick="selectMonth(${m})">${m}월</button>`).join('');
         const tabs = document.getElementById('monthTabs');
         tabs.classList.toggle('many', MONTHS.length > 6);
-        const activeTab = tabs.querySelector('.active');
-        if (activeTab && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = activeTab.offsetLeft - (tabs.clientWidth - activeTab.offsetWidth) / 2;
+        document.getElementById('sections').classList.toggle('cols', currentMonth !== 'ex');
 
         const saveBtn = document.getElementById('cSaveBtn');
         if (currentMonth === 'ex') {
@@ -790,6 +809,7 @@
             document.getElementById('cYear').value = year;
             return;
         }
+        const keepName = record?.name || document.getElementById('cName').value;
         year = Number(v);
         ChulData.rememberYear(year);
         record = null;
@@ -798,7 +818,7 @@
         document.getElementById('recordArea').style.display = 'none';
         setStatus('');
         setupYear();
-        loadNames();
+        loadNames(keepName);
     }
     function setupYear() {
         ChulData.fillYearSelect(document.getElementById('cYear'), year);

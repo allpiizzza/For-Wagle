@@ -285,6 +285,9 @@
             .summary .value { font-size: 1.1rem; }
             .row-head { display: none; }
             .sort { max-width: 96px; padding: 9px 6px; }
+            /* 12달(2027~)은 옆으로 밀지 않고 두 줄로: 전체+1~6월 / 7~12월 */
+            .month-tabs.many { display: grid; grid-template-columns: repeat(7, 1fr); overflow: visible; }
+            .month-tabs.many .month-tab { padding: 8px 0; }
             .legend {
                 display: flex;
                 flex-wrap: wrap;
@@ -436,6 +439,7 @@
                 <button class="month-tab${v === currentMonth ? ' active' : ''}" onclick="selectMonth('${v}')">${label}</button>`).join('');
         // 폰에서 선택한 달이 가려지지 않게 탭 줄만 옆으로 스크롤
         const tabs = document.getElementById('monthTabs');
+        tabs.classList.toggle('many', data.months.length > 6);
         const active = tabs.querySelector('.active');
         tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
 
