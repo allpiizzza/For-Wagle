@@ -266,13 +266,20 @@ export async function namesView(db, year) {
 }
 
 export async function memberView(db, year, name) {
-    const rows = await db.call('GET', `members?select=member_id,name&name=eq.${db.q(name)}`);
+    // DB(시드니)까지 한 번만 다녀오게 다섯 개를 동시에 보냄.
+    // 기록·면제권은 member_id 대신 멤버 이름으로 바로 거름 (members 를 inner join)
+    const who = db.q(name);
+    const [rows, items, rules, records, exemptions] = await Promise.all([
+        db.call('GET', `members?select=member_id,name&name=eq.${who}`),
+        db.call('GET', `attendance_items?select=item_id,month,category,name,sort_order,is_active,rule_code&year=eq.${year}`),
+        loadRules(db, year),
+        db.call('GET', `attendance_records?select=member_id,item_id,month,m:members!attendance_records_member_id_fkey!inner(name)` +
+            `&year=eq.${year}&m.name=eq.${who}`),
+        db.call('GET', `exemptions?select=member_id,year,name,source,note,used_at,m:members!inner(name)&m.name=eq.${who}`),
+    ]);
     if (!rows?.length) throw new BadRequest('출석체크 명단에 없는 이름이에요.');
     const { member_id: mid } = rows[0];
-    const [ctx, exemptions] = await Promise.all([
-        loadYear(db, year, { memberIds: [mid] }),
-        db.call('GET', `exemptions?select=member_id,year,name,source,note,used_at&member_id=eq.${mid}`),
-    ]);
+    const ctx = { items: items || [], rules, records: records || [] };
     const picked = new Set(ctx.records.map((r) => `${r.item_id}|${r.month}`));
     const months = {};
     for (const mo of itemMonths(ctx.items)) {
