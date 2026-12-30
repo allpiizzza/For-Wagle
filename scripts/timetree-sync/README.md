@@ -1,13 +1,13 @@
 # 타임트리 → Supabase 일정 동기화
 
-타임트리(정본)의 와글 캘린더 일정을 6시간마다 Supabase `club` 스키마로 가져옵니다. 방향은 한쪽뿐입니다 (DB에서 고쳐도 타임트리에는 안 바뀜).
+타임트리(정본)의 와글 캘린더 일정을 3시간마다 Supabase `club` 스키마로 가져옵니다. 방향은 한쪽뿐입니다 (DB에서 고쳐도 타임트리에는 안 바뀜).
 
 ```
 TimeTree ──(timetree-exporter, 비공식 웹 API)──▶ <캘린더코드>.ics
         ──(sync.py)──▶ club.schedules / club.schedule_occurrences
 ```
 
-- 실행: GitHub Actions `.github/workflows/timetree-sync.yml` (6시간마다 + Actions 탭에서 수동 실행)
+- 실행: GitHub Actions `.github/workflows/timetree-sync.yml` (3시간마다 + Actions 탭에서 수동 실행)
 - 테이블: `supabase/migrations/20261229120000_club_schedules_timetree.sql`
 
 ## 테이블
@@ -59,7 +59,7 @@ const { data } = await supabase.schema('club').from('schedule_calendar')
 ## 알아둘 점
 
 - `timetree-exporter`는 타임트리 공식 도구가 아니라 비공개 웹 API를 쓰는 오픈소스입니다 (MIT). 타임트리 공개 API는 2023년 12월에 종료됐습니다. 타임트리가 바꾸면 갑자기 깨질 수 있고, 그때는 `requirements.txt`의 버전을 올려 봅니다.
-- 타임트리 이용약관(AUP 8조)에 자동 수집을 콕 집어 금지하는 조항은 없지만 "시스템에 과도한 부담", "회사가 부적절하다고 판단하는 행위" 같은 포괄 조항이 있습니다. 하루 4번, 내 계정으로 내 캘린더만 읽는 정도로 맞춰 두었습니다.
+- 타임트리 이용약관(AUP 8조)에 자동 수집을 콕 집어 금지하는 조항은 없지만 "시스템에 과도한 부담", "회사가 부적절하다고 판단하는 행위" 같은 포괄 조항이 있습니다. 하루 8번, 내 계정으로 내 캘린더만 읽는 정도로 맞춰 두었습니다.
 - 타임트리에 구글·애플·LINE으로만 로그인한다면 비밀번호가 없어서 이 방식이 안 됩니다. 앱 설정에서 이메일 로그인을 추가해야 합니다.
 - 공개 레포에서는 60일 동안 커밋이 없으면 GitHub가 예약 실행을 자동으로 끕니다. 메일이 오면 Actions 탭에서 다시 켜면 됩니다.
 
