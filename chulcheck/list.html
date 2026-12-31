@@ -333,6 +333,7 @@
     </style>
     <script src="/js/common.js"></script>
     <script src="/js/chulcheckData.js"></script>
+    <script src="/js/numberFlow.js"></script>
 </head>
 <body>
 
@@ -354,7 +355,7 @@
         <div class="summary" id="summary"></div>
         <div class="toolbar">
             <div class="month-tabs" id="monthTabs"></div>
-            <select class="sort" id="sort" onchange="render()">
+            <select class="sort" id="sort" onchange="render(true)">
                 <option value="point" selected>활동순</option>
                 <option value="name">이름순</option>
                 <option value="penalty">패널티순</option>
@@ -448,7 +449,31 @@
         tabs.classList.toggle('fade-r', more > 1 && tabs.scrollLeft < more - 2);
     }
 
-    function render() {
+    // 달 탭·정렬을 바꾸면 줄이 새 자리로 미끄러져 가게 (FLIP: 그리기 전 위치 → 그린 뒤 위치 차이만큼 되돌렸다가 풀어줌)
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
+    function rowTops() {
+        const tops = new Map();
+        document.querySelectorAll('#list .row-main').forEach(b => tops.set(b.dataset.name, b.parentElement.getBoundingClientRect().top));
+        return tops;
+    }
+    function slideRows(before) {
+        if (reduceMotion.matches || !before.size) return;
+        document.querySelectorAll('#list .row-main').forEach(b => {
+            const row = b.parentElement;
+            const prev = before.get(b.dataset.name);
+            if (prev == null) return;
+            const dy = prev - row.getBoundingClientRect().top;
+            if (Math.abs(dy) < 1) return;
+            row.style.position = 'relative'; // 미끄러지는 동안 다른 줄 위로
+            row.style.zIndex = '1';
+            row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 520, easing: EASE_OUT })
+                .finished.then(() => { row.style.position = ''; row.style.zIndex = ''; }, () => {});
+        });
+    }
+
+    function render(slide) {
+        const before = slide ? rowTops() : new Map();
         document.getElementById('monthTabs').innerHTML =
             [['all', '전체'], ...data.months.map(m => [m, `${m}월`])].map(([v, label]) => `
                 <button class="month-tab${v === currentMonth ? ' active' : ''}" onclick="selectMonth('${v}')">${label}</button>`).join('');
@@ -480,9 +505,9 @@
         const penaltyTotal = rows.reduce((s, r) => s + r.counts.penalty, 0);
         const penaltyPeople = rows.filter(r => r.counts.penalty).length;
         document.getElementById('summary').innerHTML = `
-            <div class="item"><span class="label">와글러</span><span class="value">${rows.length}<small>명</small></span></div>
-            <div class="item"><span class="label">${monthLabel} 기여</span><span class="value">${rows.reduce((s, r) => s + r.counts.activity, 0)}<small>건</small></span></div>
-            <div class="item warn"><span class="label">${monthLabel} 패널티</span><span class="value">${penaltyTotal}<small>건 · ${penaltyPeople}명</small></span></div>`;
+            <div class="item"><span class="label">와글러</span><span class="value"><span data-flow="sum:people">${rows.length}</span><small>명</small></span></div>
+            <div class="item"><span class="label">${monthLabel} 기여</span><span class="value"><span data-flow="sum:activity">${rows.reduce((s, r) => s + r.counts.activity, 0)}</span><small>건</small></span></div>
+            <div class="item warn"><span class="label">${monthLabel} 패널티</span><span class="value"><span data-flow="sum:penalty">${penaltyTotal}</span><small>건 · <span data-flow="sum:penaltyPeople">${penaltyPeople}</span>명</small></span></div>`;
 
         const head = `
             <div class="row-head">
@@ -502,7 +527,7 @@
                     <button class="row-main" onclick="toggleRow(this)" data-name="${escapeHtml(row.name)}">
                         <span class="name">${escapeHtml(row.name)}</span>
                         <span class="cells">${cells}${exCell}${anything ? '' : '<span class="empty-note">기록 없음</span>'}</span>
-                        <span class="point" title="온라인·오프라인 참여 1번에 1점">${score}<span class="unit">점</span></span>
+                        <span class="point" title="온라인·오프라인 참여 1번에 1점"><span data-flow="score:${escapeHtml(row.name)}">${score}</span><span class="unit">점</span></span>
                         <span class="caret">▼</span>
                     </button>
                     ${open ? renderDetail(row) : ''}
@@ -510,6 +535,8 @@
         }).join('');
 
         document.getElementById('list').innerHTML = head + body;
+        slideRows(before);
+        NumberRoll.apply(document.querySelector('.content') || document.body);
     }
 
     function renderDetail(row) {
@@ -550,9 +577,10 @@
 
     function selectMonth(v) {
         currentMonth = v === 'all' ? 'all' : Number(v);
-        render();
+        render(true);
     }
 
+    NumberRoll.preload();
     load();
 </script>
 
