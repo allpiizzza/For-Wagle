@@ -490,6 +490,7 @@
     </style>
     <script src="/js/common.js"></script>
     <script src="/js/chulcheckData.js"></script>
+    <script src="/js/numberFlow.js"></script>
 </head>
 <body>
 
@@ -639,12 +640,13 @@
         document.getElementById('cPoint').innerHTML = point == null ? '' : `
             <div class="stat">
                 <span class="icon">🏅</span>
-                <span><span class="label">${year} 포인트</span><span class="value">${Number(point).toLocaleString()}<small>점</small></span></span>
+                <span><span class="label">${year} 포인트</span><span class="value"><span data-flow="my:point">${Number(point).toLocaleString()}</span><small>점</small></span></span>
             </div>
             <button class="stat ex-stat" onclick="selectMonth('ex')">
                 <span class="icon">🎫</span>
-                <span><span class="label">남은 면제권</span><span class="value">${record.exemptions.owned.length}<small>개</small></span></span>
+                <span><span class="label">남은 면제권</span><span class="value"><span data-flow="my:exemptions">${record.exemptions.owned.length}</span><small>개</small></span></span>
             </button>`;
+        NumberRoll.apply(document.getElementById('cPoint'));
     }
 
     // 원본과 비교해서 바뀐 달인지 (선택 순서는 무시)
