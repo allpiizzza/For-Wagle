@@ -145,12 +145,20 @@ async function loadItems(db, year, month) {
 // 포인트 계산 (점수 규칙 club.attendance_point_rules)
 // - 항목마다 rule_code 로 규칙 묶음에 속함. rule_code 가 없으면 0점 (총대·패널티 등)
 // - 한 달에 묶음별로: floor(고른 수 / per_count) × points, max_points 가 있으면 그 이상 안 줌
-// - 그해 포인트 = 달마다 더한 합계 - 30 × 그해 포인트 면제권 수
+// - 그해 포인트 = 전년에서 넘어온 시작 잔액 + 달마다 더한 합계 - 30 × 그해 포인트 면제권 수
+//   (시작 잔액은 club.attendance_carryover, year=그해. 2026→2027 은 data/2026_points_carryover.sql)
 // ---------------------------------------------------------------------
 async function loadRules(db, year) {
     const rows = await db.call('GET',
         `attendance_point_rules?select=code,points,per_count,max_points&year=eq.${year}`);
     return new Map((rows || []).map((r) => [r.code, r]));
+}
+
+// 전년에서 넘어온 시작 포인트 (club.attendance_carryover). member_id → 점수
+async function loadCarryover(db, year, memberId) {
+    const filter = memberId ? `&member_id=eq.${memberId}` : '';
+    const rows = await db.call('GET', `attendance_carryover?select=member_id,point&year=eq.${year}${filter}`);
+    return new Map((rows || []).map((r) => [r.member_id, Number(r.point) || 0]));
 }
 
 // records: [{ month, rule_code }]
@@ -174,13 +182,15 @@ export function rawPoint(records, rules) {
 export const POINTS_PER_EXEMPTION = 30;
 
 async function pointOf(db, memberId, year) {
-    const [recs, rules, ex] = await Promise.all([
+    const [recs, rules, ex, carry] = await Promise.all([
         db.call('GET', `attendance_records?select=month,attendance_items(rule_code)&member_id=eq.${memberId}&year=eq.${year}`),
         loadRules(db, year),
         db.call('GET', `exemptions?select=name&member_id=eq.${memberId}&year=eq.${year}&source=eq.point`),
+        loadCarryover(db, year, memberId),
     ]);
     const raw = rawPoint((recs || []).map((r) => ({ month: r.month, rule_code: r.attendance_items?.rule_code })), rules);
-    return { point: raw - POINTS_PER_EXEMPTION * ex.length, pointNames: ex.map((e) => e.name) };
+    const point = (carry.get(memberId) || 0) + raw - POINTS_PER_EXEMPTION * ex.length;
+    return { point, pointNames: ex.map((e) => e.name) };
 }
 
 // 한 분류를 보낸 상태로 맞춤: 새로 고른 건 넣고(이미 있으면 그대로), 빠진 건 지움.
@@ -227,12 +237,13 @@ const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 async function loadYear(db, year, { memberIds } = {}) {
     const recFilter = memberIds ? `&member_id=${db.inList(memberIds)}` : '';
-    const [items, rules, records] = await Promise.all([
+    const [items, rules, records, carryover] = await Promise.all([
         db.call('GET', `attendance_items?select=item_id,month,category,name,sort_order,is_active,rule_code&year=eq.${year}`),
         loadRules(db, year),
         db.call('GET', `attendance_records?select=member_id,item_id,month&year=eq.${year}${recFilter}`),
+        loadCarryover(db, year),
     ]);
-    return { items: items || [], rules, records: records || [] };
+    return { items: items || [], rules, records: records || [], carryover };
 }
 
 function itemMonths(items) {
@@ -244,7 +255,8 @@ function memberPoint(memberId, year, ctx, exemptions) {
     const recs = ctx.records.filter((r) => r.member_id === memberId)
         .map((r) => ({ month: r.month, rule_code: itemById.get(r.item_id)?.rule_code }));
     const issued = exemptions.filter((e) => e.member_id === memberId && e.year === year && e.source === 'point').length;
-    return rawPoint(recs, ctx.rules) - POINTS_PER_EXEMPTION * issued;
+    const carry = ctx.carryover?.get(memberId) || 0;
+    return carry + rawPoint(recs, ctx.rules) - POINTS_PER_EXEMPTION * issued;
 }
 
 // 명단 + 그해 점수 규칙 (출첵 화면 위쪽 "포인트 규칙" 설명용)
@@ -269,17 +281,19 @@ export async function memberView(db, year, name) {
     // DB(시드니)까지 한 번만 다녀오게 다섯 개를 동시에 보냄.
     // 기록·면제권은 member_id 대신 멤버 이름으로 바로 거름 (members 를 inner join)
     const who = db.q(name);
-    const [rows, items, rules, records, exemptions] = await Promise.all([
+    const [rows, items, rules, records, exemptions, carry] = await Promise.all([
         db.call('GET', `members?select=member_id,name&name=eq.${who}`),
         db.call('GET', `attendance_items?select=item_id,month,category,name,sort_order,is_active,rule_code&year=eq.${year}`),
         loadRules(db, year),
         db.call('GET', `attendance_records?select=member_id,item_id,month,m:members!attendance_records_member_id_fkey!inner(name)` +
             `&year=eq.${year}&m.name=eq.${who}`),
         db.call('GET', `exemptions?select=member_id,year,name,source,note,used_at,m:members!inner(name)&m.name=eq.${who}`),
+        db.call('GET', `attendance_carryover?select=member_id,point,m:members!inner(name)&year=eq.${year}&m.name=eq.${who}`),
     ]);
     if (!rows?.length) throw new BadRequest('출석체크 명단에 없는 이름이에요.');
     const { member_id: mid } = rows[0];
-    const ctx = { items: items || [], rules, records: records || [] };
+    const carryover = new Map((carry || []).map((r) => [r.member_id, Number(r.point) || 0]));
+    const ctx = { items: items || [], rules, records: records || [], carryover };
     const picked = new Set(ctx.records.map((r) => `${r.item_id}|${r.month}`));
     const months = {};
     for (const mo of itemMonths(ctx.items)) {
