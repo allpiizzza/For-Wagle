@@ -90,6 +90,15 @@ comment on table  brooms.books is '전자책. 플랫폼명·소유자는 연결�
 comment on column brooms.books.category is '1차 분류 (웹소설, 웹툰, 만화 등)';
 comment on column brooms.books.genre    is '2차 분류: 장르 (판타지, 추리, 로판, BL 등)';
 
+-- 표지: 카카오 책 검색 미리보기 주소. 카카오 정책상 오래 쌓아두지 않고 가끔 다시 찾는다 (페이지가 알아서 함)
+alter table brooms.books
+    add column if not exists cover_url        text check (cover_url is null or cover_url = '' or cover_url ~ '^https://[a-z0-9.-]+\.kakaocdn\.net/'),
+    add column if not exists cover_checked_at timestamptz,
+    add column if not exists cover_pick       boolean not null default false;
+comment on column brooms.books.cover_url        is '표지 주소. null = 아직 안 찾음, 빈 값 = 찾았지만 없음';
+comment on column brooms.books.cover_checked_at is '표지를 마지막으로 찾은 때';
+comment on column brooms.books.cover_pick       is 'true = 사람이 "표지 바꾸기"로 고른 표지 (자동으로 바꾸지 않음)';
+
 comment on column brooms.books.holding     is '소장 구분: 전체 / 일부 / 빈칸(미입력)';
 comment on column brooms.books.owned_count is '일부 소장일 때 가진 수량. 단위는 owned_unit(권/화)';
 
@@ -201,6 +210,7 @@ begin
                    'title', b.title, 'author', b.author,
                    'holding', b.holding, 'owned_count', b.owned_count, 'owned_unit', b.owned_unit,
                    'platform', a.platform, 'owner', a.owner,
+                   'cover', b.cover_url, 'cover_checked_at', b.cover_checked_at, 'cover_pick', b.cover_pick,
                    'likes', (select count(*) from brooms.likes l where l.book_id = b.id)
                ) order by b.id desc), '[]'::jsonb)
           from brooms.books b
@@ -274,6 +284,16 @@ begin
      where id = p_id;
     if not found then raise exception '이미 삭제된 책입니다' using errcode = 'PT404'; end if;
 end $$;
+
+-- 같은 작품(여러 소유자의 같은 책)의 표지를 한 번에 저장. p_cover '' = 표지 없음
+-- 판단(어떤 표지가 맞는지)은 /api/book-cover 와 페이지에서 하고, 여기서는 저장만 한다
+create or replace function brooms.book_covers_set(p_token text, p_ids bigint[], p_cover text, p_pick boolean default false) returns void
+language sql volatile security definer set search_path = '' as $$
+    select brooms.require(p_token);
+    update brooms.books
+       set cover_url = p_cover, cover_checked_at = now(), cover_pick = p_pick
+     where id = any(p_ids[1:50]);
+$$;
 
 create or replace function brooms.book_delete(p_token text, p_id bigint) returns void
 language plpgsql volatile security definer set search_path = '' as $$

@@ -9,175 +9,223 @@
     <style>
         /* ===== 입장 ===== */
         #gate { display: flex; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
-        #gate form { position: relative; width: 100%; max-width: 420px; padding: 68px 36px 40px; border-radius: 34px; background: var(--card); }
+        #gate form { position: relative; width: 100%; max-width: 420px; padding: 64px 32px 40px; border-radius: 32px; background: var(--card); }
         #gate form::before {
             content: ""; position: absolute; top: -52px; left: calc(50% - 52px); width: 104px; height: 104px;
             background: var(--butter); -webkit-mask: var(--flower) center / contain no-repeat; mask: var(--flower) center / contain no-repeat;
         }
-        #gate .logo { margin-bottom: 26px; text-align: center; font-size: 3rem; }
-        #gate .btn { width: 100%; margin-top: 10px; }
+        #gate .logo { margin-bottom: 24px; text-align: center; font-size: 3rem; }
+        #gate .btn { width: 100%; margin-top: 12px; }
         #gate .message { min-height: 0; text-align: center; }
         #gate .message:empty { margin: 0; }
 
         /* ===== 머리: 안내 + 추천 많은 책 ===== */
-        .hero { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); gap: 14px; }
+        .hero { display: grid; grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr); gap: 12px; }
         .hero.alone { grid-template-columns: minmax(0, 1fr); }
-        .welcome { display: flex; align-items: center; padding: 20px; border-radius: 30px; }
-        .welcome div { width: 100%; max-width: 360px; padding: 26px 24px; border-radius: 22px; background: var(--card); }
+        .welcome { display: flex; align-items: center; padding: 20px; border-radius: 32px; }
+        .welcome div { width: 100%; max-width: 360px; padding: 24px 24px; border-radius: 20px; background: var(--card); }
         .welcome h2 { font-size: 1.6rem; }
         .welcome .btn { margin-top: 20px; }
-        .picks { padding: 22px; border-radius: 30px; background: var(--butter); }
+        .picks { padding: 24px; border-radius: 32px; background: var(--butter); }
         .picks h2 { color: var(--ink); }
-        .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+        .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
         .tile {
-            position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 184px; padding: 18px;
-            border: 0; border-radius: 22px; overflow: hidden; text-align: left; font-size: 1rem; color: var(--ink); cursor: pointer;
+            display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px; border: 0; border-radius: 20px;
+            background: var(--card); color: var(--ink); text-align: left; font-size: 1rem; cursor: pointer;
+            transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
         }
-        .tile::after {
-            content: ""; position: absolute; right: -22px; bottom: -22px; width: 116px; height: 116px; background: rgba(43, 26, 22, 0.1);
-            -webkit-mask: var(--shape) center / contain no-repeat; mask: var(--shape) center / contain no-repeat; transition: transform 0.25s ease-out;
-        }
-        .tile:hover::after { transform: rotate(18deg) scale(1.08); }
-        .tile:nth-child(1) { background: var(--red); color: #fff; --shape: var(--heart); }
-        .tile:nth-child(1)::after { background: rgba(255, 255, 255, 0.2); }
-        .tile:nth-child(2) { background: var(--pink); --shape: var(--flower); }
-        .tile:nth-child(3) { background: var(--sky); --shape: var(--burst); }
-        .tile b { margin: 14px 0 4px; font: 700 1.2rem/1.4 var(--display); letter-spacing: -0.04em;
-            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-        .tile span { position: relative; z-index: 1; }
-        .tile .votes { padding: 4px 12px; border-radius: 14px; background: var(--card); color: var(--ink); font-size: 0.92rem; font-weight: 700; }
-        @media (prefers-reduced-motion: reduce) { .tile::after { transition: none; } }
+        @media (hover: hover) { .tile:hover { transform: translateY(-2px); box-shadow: 0 8px 16px -8px rgb(var(--shade) / 0.35); } .tile:hover b { color: var(--red); } }
+        @media (prefers-reduced-motion: reduce) { .tile { transition: none; } .tile:hover { transform: none; } }
+        .tile .jacket .plain b { font-size: 0.75rem; }
+        .tile .jacket .plain span, .tile .jacket .plain::after { display: none; }
+        .tile div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+        .tile b { font: 700 1.2rem/1.4 var(--display); letter-spacing: -0.04em;
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        .tile div > span:last-child { max-width: 100%; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tile .votes { padding: 2px 8px; border-radius: 12px; background: var(--butter); color: var(--ink); font-size: 0.92rem; font-weight: 700; }
 
         /* ===== 요약 ===== */
-        .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
-        .stats > * { flex: 1 1 96px; display: flex; flex-direction: column; padding: 10px 16px 12px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); text-align: left; white-space: nowrap; }
+        .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+        .stats > * { flex: 1 1 96px; display: flex; flex-direction: column; padding: 12px 16px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); text-align: left; white-space: nowrap; }
         .stats span { font-size: 0.86rem; font-weight: 500; }
         .stats b { font: 700 1.5rem/1.25 var(--display); letter-spacing: -0.03em; }
         .stats small { margin-left: 2px; font-size: 0.86rem; font-weight: 500; }
-        .stats .total { flex-grow: 1.6; background: var(--red); color: #fff; }
+        .stats .total { flex-grow: 1.6; background: var(--ink); color: var(--card); }
         .stats button { cursor: pointer; }
-        .stats button:hover { filter: brightness(0.96); }
-        .stats [aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--red); }
+        @media (hover: hover) { .stats button:hover { box-shadow: inset 0 0 0 2px rgb(var(--shade) / 0.25); } }
+        .stats [aria-pressed="true"], .stats [aria-pressed="true"]:hover { box-shadow: inset 0 0 0 3px var(--ink); }
 
         /* ===== 찾기 ===== */
-        .filters { display: grid; grid-template-columns: 1.7fr repeat(6, 1fr); gap: 6px; }
-        .filters input, .filters select { min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
-        .filters select { padding-left: 14px; padding-right: 30px; background-position: right 12px center; }
+        .filters { display: grid; grid-template-columns: 1.7fr repeat(6, 1fr); gap: 8px; }
+        .filters input, .filters select { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+        .filters select { padding-left: 12px; padding-right: 32px; background-position: right 12px center; }
         @media (max-width: 1080px) { .filters { grid-template-columns: repeat(3, 1fr); } .filters .search { grid-column: 1 / -1; } }
         .search {
-            padding-left: 42px;
+            padding-left: 40px;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23c63d2b' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13.5 13.5L18 18'/%3E%3C/svg%3E");
-            background-repeat: no-repeat; background-position: 14px center;
+            background-repeat: no-repeat; background-position: 16px center;
         }
         .filter-set { display: contents; }
         #filterBtn, #clearBtn { display: none; }     /* 모바일에서만 접었다 편다 */
-        .count { margin: 14px 4px 8px; font-size: 0.95rem; font-weight: 700; }
+        .count { margin: 24px 0 12px; font-size: 0.95rem; font-weight: 700; color: var(--soft); }
 
-        /* ===== 목록 ===== */
-        .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
-        .title-btn { padding: 3px 0; border: 0; background: none; color: inherit; font-size: 1rem; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; }
-        #bookRows tr { cursor: pointer; }
-        @media (hover: hover) { #bookRows tr:hover .title-btn { color: var(--red); } }
-        td.nowrap { white-space: nowrap; }
-        .c-like, .c-edit { width: 1%; }
-        .edit-btn { background: none; color: var(--red-deep); }
-        .like-btn { min-width: 62px; font-variant-numeric: tabular-nums; }
-        .like-btn.none { background: var(--cream); color: var(--soft); }
-        @media (hover: hover) { .like-btn.none:hover { background: var(--pink); } }
+        /* ===== 목록: 표지 격자 ===== */
+        .tag { display: inline-block; padding: 2px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+        .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 32px 24px; margin: 0; padding: 4px 0 0; list-style: none; }
+        .book { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font-size: 1rem; cursor: pointer; }
+        .book { border-radius: 12px; font-size: 1rem; }
+        .book:focus-visible { outline-offset: 6px; }
+        .book:active .jacket { transform: scale(0.98); }
+        .jacket {
+            position: relative; display: block; width: 100%; aspect-ratio: 120 / 174; border-radius: 6px; overflow: hidden;
+            background: var(--cloth, var(--line)); box-shadow: 0 1px 2px rgb(var(--shade) / 0.18), 0 6px 14px -6px rgb(var(--shade) / 0.35);
+            transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
+        }
+        .jacket::before {   /* 책등 그림자 */
+            content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.12) 3%, rgba(0, 0, 0, 0) 7%);
+            box-shadow: inset 0 0 0 1px rgb(var(--shade) / 0.08);
+        }
+        @media (hover: hover) {
+            .book:hover .jacket { transform: translateY(-4px); box-shadow: 0 2px 3px rgb(var(--shade) / 0.16), 0 14px 22px -8px rgb(var(--shade) / 0.42); }
+            .book:hover .b-title { color: var(--red); }
+        }
+        @media (prefers-reduced-motion: reduce) { .jacket { transition: none; } .book:hover .jacket { transform: none; } }
+        .jacket img { display: block; width: 100%; height: 100%; object-fit: cover; }
+        /* 표지가 없을 때: 분류 색 바탕에 제목을 적은 책 */
+        .plain { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 16% 12% 12% 15%; }
+        .plain::after { content: ""; position: absolute; left: 15%; right: 12%; top: 50%; height: 2px; background: rgb(var(--shade) / 0.22); }
+        .plain b { font: 700 1.05rem/1.32 var(--display); letter-spacing: -0.04em; color: var(--ink);
+            display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+        .plain span { font-size: 0.8rem; font-weight: 600; color: rgb(var(--shade) / 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .jacket .votes { position: absolute; right: 6px; bottom: 6px; z-index: 2; padding: 2px 8px; border-radius: 12px; background: rgb(var(--shade) / 0.8); color: #fff; font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .b-title { margin-top: 12px; font-weight: 700; line-height: 1.38; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        .b-author, .b-owners { margin-top: 4px; font-size: 0.86rem; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .b-owners { font-weight: 600; }
+        .b-owners::before {   /* 사람 모양 */
+            content: ""; display: inline-block; width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.15em; background: currentColor;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3'/%3E%3Cpath d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='5' r='3'/%3E%3Cpath d='M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+        }
 
         /* ===== 책 추가 ===== */
-        .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; padding: 4px; border-radius: 26px; background: var(--pink); }
-        .tabs button, .tabs label { min-height: 44px; border: 0; border-radius: 22px; background: none; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; padding: 4px; border-radius: 999px; background: var(--pink); }
+        .tabs button, .tabs label { min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--ink); font-size: 1rem; font-weight: 600; cursor: pointer; }
         .tabs button[aria-selected="true"], .tabs label:has(:checked) { background: var(--red); color: #fff; }
         .tabs label { display: grid; place-items: center; margin: 0; }
+        @media (hover: hover) { .tabs button:not([aria-selected="true"]):hover, .tabs label:not(:has(:checked)):hover { background: rgb(255 255 255 / 0.45); } }
         .tabs label:has(:focus-visible) { outline: 3px solid var(--red-deep); outline-offset: 2px; }
         .tabs input { position: absolute; width: 1px; min-height: 0; height: 1px; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
         fieldset { min-width: 0; margin-left: 0; margin-right: 0; padding: 0; border: 0; }
-        legend { margin-bottom: 6px; padding: 0; font-size: 0.92rem; font-weight: 600; }
+        legend { margin-bottom: 8px; padding: 0; font-size: 0.92rem; font-weight: 600; }
         fieldset .tabs { position: relative; margin-top: 0; }
         #ownedAmount { margin-top: 8px; }
-        ol.steps { margin: 18px 0 0; padding-left: 1.3em; line-height: 1.7; }
+        ol.steps { margin: 16px 0 0; padding-left: 1.3em; line-height: 1.7; }
         ol.steps li::marker { font-weight: 700; color: var(--red); }
         #promptText { margin-top: 12px; border: 2px dashed var(--red); background: var(--cream); font-size: 0.9rem; }
-        .import-bar { position: sticky; top: -28px; z-index: 2; margin: 10px -28px 0; padding: 10px 28px; background: var(--card); border-bottom: 1px solid var(--line); }
+        .import-bar { position: sticky; top: -24px; z-index: 2; margin: 12px -24px 0; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
         .import-bar .actions { margin: 0; }
-        .import-bar .message { margin-top: 6px; min-height: 0; }
-        .preview { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: book; }
-        .preview li { counter-increment: book; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; padding: 12px; border-radius: 24px; background: #f7e6c6; }
-        .preview .head { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr 42px; align-items: center; gap: 8px; }
-        .preview .head::before { content: counter(book); display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px; background: var(--kind); font: 700 1rem var(--display); }
+        .import-bar .message { margin-top: 8px; min-height: 0; }
+        .preview { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: book; }
+        .preview li { counter-increment: book; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; padding: 12px; border-radius: 20px; background: var(--sand); }
+        .preview .head { grid-column: 1 / -1; display: grid; grid-template-columns: 36px 1fr 44px; align-items: center; gap: 8px; }
+        .preview .head::before { content: counter(book); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; background: var(--kind); font: 700 1rem var(--display); }
         .preview .head input { font-size: 1.05rem; font-weight: 700; }
-        .preview input, .preview select { min-height: 42px; padding: 6px 14px; }
+        .preview input, .preview select { min-height: 44px; padding: 8px 12px; }
         .preview .part-only { grid-column: span 2; }
         .preview .note { grid-column: 1 / -1; margin: 0; font-size: 0.86rem; color: var(--soft); }
         .preview li:not(.part) .part-only { visibility: hidden; }
-        .preview .btn { min-height: 42px; padding: 0; }
+        .preview .btn { min-height: 44px; padding: 0; }
 
         /* ===== 책 상세 ===== */
         #bookDialog { padding: 0; }
-        .cover { position: relative; padding: 26px 28px 28px; overflow: hidden; }
+        .cover { position: relative; display: grid; grid-template-columns: 112px 1fr; gap: 20px; align-items: end; padding: 24px; overflow: hidden; }
         .cover::after {
-            content: ""; position: absolute; right: 70px; bottom: -44px; width: 130px; height: 130px; background: rgba(43, 26, 22, 0.09);
+            content: ""; position: absolute; right: 70px; bottom: -44px; width: 130px; height: 130px; background: rgb(var(--shade) / 0.09);
             -webkit-mask: var(--flower) center / contain no-repeat; mask: var(--flower) center / contain no-repeat;
         }
         .cover > * { position: relative; z-index: 1; }
-        .cover h2 { font-size: 1.75rem; color: var(--ink); }
-        .cover p { margin: 6px 0 0; font-weight: 600; min-height: 1.6em; }
+        .cover .jacket { box-shadow: 0 2px 4px rgb(var(--shade) / 0.2), 0 10px 20px -8px rgb(var(--shade) / 0.5); }
+        .cover .plain b { font-size: 0.86rem; }
+        .cover .plain span { font-size: 0.7rem; }
+        .cover .dialog-head { position: absolute; top: 16px; right: 16px; }
+        .cover h2 { padding-right: 64px; font-size: 1.6rem; color: var(--ink); }
+        .cover p { margin: 8px 0 0; font-weight: 600; min-height: 1.6em; }
         .cover .btn { background: var(--card); }
-        .book-body { padding: 4px 28px 28px; }
-        .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 18px 0 0; }
+        @media (hover: hover) { .cover .btn:hover { background: #fff; box-shadow: inset 0 0 0 2px rgb(var(--shade) / 0.2); } }
+        #coverBtn { margin-top: 12px; }
+        .book-body { padding: 4px 24px 24px; }
+        .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 16px 0 0; }
         .facts dt { font-size: 0.88rem; color: var(--soft); }
         .facts dd { margin: 2px 0 0; font-weight: 600; }
+        h3 { margin: 24px 0 8px; font-size: 0.92rem; font-weight: 600; }
+        .copies { margin: 0; padding: 0; list-style: none; border-radius: 20px; background: var(--cream); }
+        .copies li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 8px 8px 16px; }
+        .copies li + li { border-top: 1px solid var(--line); }
+        .copies span { color: var(--soft); font-size: 0.92rem; white-space: nowrap; }
+        .copies b { color: var(--ink); font-size: 1rem; }
+        .copies .btn { flex: none; background: none; color: var(--red-deep); }
+        @media (hover: hover) { .copies .btn:hover { background: var(--red-tint); } }
         .likes { margin: 4px 0 0; padding: 0; list-style: none; }
-        .likes li { margin-bottom: 8px; padding: 14px 18px; border-radius: 20px; background: var(--cream); }
+        .likes li { margin-bottom: 8px; padding: 12px 16px; border-radius: 20px; background: var(--cream); }
         .likes .who { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-weight: 700; }
         .likes .who span { color: var(--soft); font-size: 0.88rem; font-weight: 400; margin-left: 8px; }
         .likes p { margin: 4px 0 0; white-space: pre-wrap; }
 
+        /* ===== 표지 바꾸기 ===== */
+        #coverSearch { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 16px; }
+        .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+        .choices button { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; text-align: left; font-size: 0.86rem; cursor: pointer; }
+        .choices button:focus-visible { outline-offset: 4px; }
+        @media (hover: hover) { .choices button:hover .jacket { transform: translateY(-3px); } .choices button:hover b { color: var(--red); } }
+        .choices .jacket { margin-bottom: 8px; }
+        .choices b { line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+        .choices small { margin-top: 4px; color: var(--soft); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .choices [aria-pressed="true"] .jacket { outline: 4px solid var(--red); outline-offset: 2px; }
+        .choices .none .jacket { display: grid; place-items: center; background: var(--cream); box-shadow: inset 0 0 0 2px var(--line); font-size: 0.9rem; font-weight: 700; color: var(--soft); }
+
         @media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } .welcome div { max-width: none; } }
         @media (max-width: 700px) {
-            .hero { gap: 10px; }
-            .welcome { padding: 10px; border-radius: 24px; }
-            .welcome div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 17px; }
+            .hero { gap: 12px; }
+            .welcome { padding: 12px; border-radius: 24px; }
+            .welcome div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 20px; }
             .welcome h2 { font-size: 1.15rem; }
-            .welcome .btn { flex: none; min-height: 44px; margin: 0; padding: 0 18px; }
-            .wave { margin: 14px 0; }
-            .picks { padding: 14px 0 14px 14px; border-radius: 24px; }
+            .welcome .btn { flex: none; min-height: 44px; margin: 0; padding: 0 16px; }
+            .wave { margin: 24px 0; }
+            .picks { padding: 16px 0 16px 16px; border-radius: 24px; }
             .picks h2 { font-size: 1.15rem; }
-            .tiles { display: flex; overflow-x: auto; margin-top: 10px; padding-right: 14px; scroll-snap-type: x proximity; scroll-padding-left: 0; scrollbar-width: none; }
+            .tiles { display: flex; overflow-x: auto; margin-top: 12px; padding-right: 16px; scroll-snap-type: x proximity; scroll-padding-left: 0; scrollbar-width: none; }
             .tiles::-webkit-scrollbar { display: none; }
-            .tile { flex: 0 0 172px; min-height: 124px; padding: 12px 14px; border-radius: 18px; scroll-snap-align: start; }
-            .tile b { margin-top: 8px; font-size: 1.05rem; -webkit-line-clamp: 2; }
-            .tile::after { width: 84px; height: 84px; right: -16px; bottom: -16px; }
-            .stats { flex-wrap: nowrap; gap: 6px; margin: 10px -14px 0 0; padding-right: 14px; overflow-x: auto; scrollbar-width: none; }
+            .tile { flex: 0 0 232px; grid-template-columns: 48px minmax(0, 1fr); padding: 8px; border-radius: 20px; scroll-snap-align: start; }
+            .tile b { font-size: 1.05rem; }
+            .stats { flex-wrap: nowrap; gap: 8px; margin: 12px -16px 0 0; padding-right: 16px; overflow-x: auto; scrollbar-width: none; }
             .stats::-webkit-scrollbar { display: none; }
-            .stats > *, .stats .total { flex: none; flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 14px; border-radius: 18px; }
+            .stats > *, .stats .total { flex: none; flex-direction: row; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 20px; }
             .stats b { font-size: 1.1rem; }
             .filters { grid-template-columns: 1fr auto; }
             .filters .search { grid-column: auto; }
-            #filterBtn { display: inline-flex; min-height: 42px; padding: 0 18px; }
+            #filterBtn { display: inline-flex; min-height: 44px; padding: 0 16px; }
             #filterBtn[aria-expanded="true"], #filterBtn.on { background: var(--red); color: #fff; }
-            .filter-set { display: none; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 6px; }
+            .filter-set { display: none; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 8px; }
             #filterBtn[aria-expanded="true"] + .filter-set { display: grid; }
             #clearBtn { display: inline-flex; grid-column: 1 / -1; }
-            #bookRows tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 2px 9px; min-height: 84px; padding: 10px 88px 11px 16px; }
-            #bookRows td { padding: 0; }
-            #bookRows td:empty { display: none; }
-            #bookRows .c-title { order: -2; flex: 0 0 100%; }
-            /* 제목 / 작가 + 분류 / 나머지, 이렇게 세 줄로 고정 */
-            #bookRows .c-author { order: -1; max-width: calc(100% - var(--n) * 0.8rem - 29px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            #bookRows tr::before { content: ""; order: 1; flex: 0 0 100%; }
-            #bookRows .c-meta { order: 2; font-size: 0.86rem; color: var(--soft); white-space: nowrap; }
-            #bookRows .c-like { position: absolute; top: 8px; right: 12px; width: auto; }
-            #bookRows .c-edit { position: absolute; top: 44px; right: 12px; width: auto; }
-            #bookRows .btn { width: 62px; min-height: 34px; padding: 0; }
-            .tag { color: var(--ink); padding: 1px 9px; font-size: 0.82rem; }
-            .import-bar { top: -22px; margin-left: -18px; margin-right: -18px; padding-left: 18px; padding-right: 18px; }
-            .import-bar .btn { flex: 1; padding: 0 10px; }
-            .preview li { grid-template-columns: 1fr 1fr; padding: 10px; }
+            .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
+            .b-title { margin-top: 8px; font-size: 0.92rem; }
+            .b-author, .b-owners { font-size: 0.8rem; }
+            .count { margin-top: 16px; }
+            .plain { padding: 16% 10% 10% 13%; }
+            .plain b { font-size: 0.84rem; }
+            .jacket .votes { right: 4px; bottom: 4px; font-size: 0.72rem; }
+            .cover { grid-template-columns: 86px 1fr; gap: 12px; }
+            .cover h2 { font-size: 1.3rem; }
+            .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+            .import-bar { top: -24px; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+            .import-bar .btn { flex: 1; padding: 0 12px; }
+            .preview li { grid-template-columns: 1fr 1fr; padding: 12px; }
             .preview li:not(.part) .part-only { display: none; }
-            .cover { padding: 22px 18px 24px; }
-            .book-body { padding: 4px 18px 22px; }
+            .cover { padding: 64px 16px 20px; }   /* 닫기 버튼을 제목 위로 */
+            .cover h2 { padding-right: 0; }
+            .book-body { padding: 4px 16px 20px; }
         }
     </style>
 </head>
@@ -242,13 +290,8 @@
     </div>
     <p class="count" id="count" role="status"></p>
 
-    <div>
-        <table id="bookTable">
-            <thead><tr><th>분류</th><th>장르</th><th>책 제목</th><th>작가</th><th>소장</th><th>플랫폼</th><th>소유자</th><th>추천</th><th></th></tr></thead>
-            <tbody id="bookRows"></tbody>
-        </table>
-        <p class="empty" id="empty" hidden></p>
-    </div>
+    <ul class="shelf" id="shelf"></ul>
+    <p class="empty" id="empty" hidden></p>
     </main>
 </div>
 
@@ -334,18 +377,18 @@
 <!-- 책 상세 + 추천 -->
 <dialog id="bookDialog" aria-labelledby="bookTitle">
     <div class="cover" id="cover">
-        <div class="dialog-head">
+        <div id="bookJacket"></div>
+        <div>
             <h2 id="bookTitle"></h2>
-            <button type="button" class="btn small" data-close>닫기</button>
+            <p id="bookAuthor"></p>
+            <button type="button" class="btn small" id="coverBtn">표지 바꾸기</button>
         </div>
-        <p id="bookAuthor"></p>
+        <div class="dialog-head"><button type="button" class="btn small" data-close>닫기</button></div>
     </div>
     <div class="book-body">
     <dl class="facts" id="bookFacts"></dl>
-    <div class="actions">
-        <button type="button" class="btn small" id="editBook">책 정보 수정</button>
-        <button type="button" class="btn small danger" id="deleteBook">책 삭제</button>
-    </div>
+    <h3 id="copiesTitle">가진 사람</h3>
+    <ul class="copies" id="copies" aria-labelledby="copiesTitle"></ul>
 
     <form id="likeForm">
         <div class="field"><label for="likeName" class="req">내 이름</label><input id="likeName" maxlength="20" required autocomplete="off"></div>
@@ -358,14 +401,29 @@
     </div>
 </dialog>
 
+<!-- 표지 바꾸기 -->
+<dialog id="coverDialog" aria-labelledby="coverTitle">
+    <div class="dialog-head">
+        <h2 id="coverTitle">표지 바꾸기</h2>
+        <button type="button" class="btn small" data-close>닫기</button>
+    </div>
+    <p class="hint">이 작품을 가진 사람 모두에게 같은 표지가 보입니다.</p>
+    <form id="coverSearch">
+        <input type="search" id="coverQuery" maxlength="200" aria-label="찾을 책 제목" autocomplete="off">
+        <button type="submit" class="btn" id="coverFind">찾기</button>
+    </form>
+    <p class="message" id="coverMessage" role="status"></p>
+    <ul class="choices" id="choices"></ul>
+</dialog>
+
 <script src="backrooms/common.js"></script>
 <script src="backrooms/parse.js"></script>
 <script src="backrooms/picker.js"></script>
 <script>
     const GENRES = ['판타지', '현대판타지', '무협', '로맨스', '로판', 'BL', 'GL', '추리', '스릴러', '공포', '액션', 'SF', '스포츠', '드라마', '일상', '개그', '기타'];
-    // 1차 분류별 색
-    const CLOTH = { '웹소설': '#f8bcd3', '웹툰': '#b5cdec', '만화': '#fad77c', '일반도서': '#ccd48a' };
-    const cloth = kind => CLOTH[kind] || '#e6d9c4';
+    // 1차 분류별 색 (common.css 의 색 이름)
+    const CLOTH = { '웹소설': 'var(--pink)', '웹툰': 'var(--sky)', '만화': 'var(--butter)', '일반도서': 'var(--olive)' };
+    const cloth = kind => CLOTH[kind] || 'var(--line)';
 
     // 목록에 없는 값(예전에 넣은 분류)도 고칠 때 사라지지 않게 함께 보여준다
     const kindOptions = (now = '', blank = '분류 없음') => `<option value="">${blank}</option>` +
@@ -402,13 +460,13 @@
     }
     $('account').addEventListener('change', fillPrompt);
 
-    let books = [], accounts = [], current = null, editing = null, myLike = null;
+    let books = [], accounts = [], works = [], current = null, editing = null, myLike = null, likeList = [];
 
     // ===== 입장 =====
     function showGate(text = '') {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
-        books = []; accounts = [];
-        $('bookRows').innerHTML = $('tiles').innerHTML = '';
+        books = []; accounts = []; works = [];
+        $('shelf').innerHTML = $('tiles').innerHTML = '';
         $('room').hidden = true;
         $('gate').hidden = false;
         say($('gateMessage'), text);
@@ -444,6 +502,64 @@
         showGate();
     });
 
+    // ===== 같은 작품 묶기 =====
+    // 여러 사람이 가진 같은 책은 한 작품으로 보여준다.
+    // 같은 작품 = 제목(띄어쓰기 무시)과 분류가 같고, 작가가 한쪽이 비었거나 한 명이라도 겹침
+    // (분류가 다르면 웹소설과 웹툰처럼 다른 작품이다)
+    const squash = s => String(s ?? '').toLowerCase().replace(/\s/g, '');
+    const people = s => String(s ?? '').split(/\s*[,/·&]\s*/).map(squash).filter(Boolean);
+    const sameAuthor = (a, b) => !a || !b || people(a).some(x => people(b).includes(x));
+
+    function groupBooks(list) {
+        const buckets = new Map(), out = [];
+        for (const b of [...list].sort((x, y) => x.id - y.id)) {      // 먼저 올라온 책이 작품의 대표
+            const key = squash(b.title) + '|' + b.category;
+            if (!buckets.has(key)) buckets.set(key, []);
+            let w = buckets.get(key).find(w => sameAuthor(w.author, b.author));
+            if (!w) {
+                w = { id: b.id, title: b.title, author: b.author, category: b.category, genre: b.genre, copies: [] };
+                buckets.get(key).push(w);
+                out.push(w);
+            }
+            w.copies.push(b);
+            w.author ||= b.author;
+            w.genre ||= b.genre;
+        }
+        for (const w of out) {
+            w.newest = Math.max(...w.copies.map(c => c.id));
+            w.likes = w.copies.reduce((n, c) => n + c.likes, 0);
+            w.owners = [...new Set(w.copies.map(c => c.owner))];
+            setCover(w);
+        }
+        return out;
+    }
+    // 작품의 표지: 사람이 고른 것이 먼저, 없으면 아무 책에나 있는 표지
+    function setCover(w) {
+        const c = w.copies.find(c => c.cover_pick && c.cover !== null) || w.copies.find(c => c.cover) || null;
+        w.cover = c?.cover || '';
+        w.coverPick = !!c?.cover_pick;
+    }
+    // "유재, 주니 외 1명"
+    const ownersText = w => w.owners.length <= 2 ? w.owners.join(', ') : `${w.owners.slice(0, 2).join(', ')} 외 ${w.owners.length - 2}명`;
+
+    // 카카오 미리보기(120×174)를 두 배 크기로 받는다. 안 되면 원래 크기로 (아래 error 처리)
+    const big = url => url.replace('/thumb/R120x174', '/thumb/R240x348');
+    const jacket = (w, extra = '') => `<span class="jacket" style="--cloth:${cloth(w.category)}">${w.cover
+        ? `<img src="${esc(big(w.cover))}" data-small="${esc(w.cover)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
+        : `<span class="plain"><b>${esc(w.title)}</b><span>${esc(w.author)}</span></span>`}${extra}</span>`;
+    document.addEventListener('error', e => {
+        const img = e.target;
+        if (img.tagName !== 'IMG' || !img.dataset.small) return;
+        if (img.src !== img.dataset.small) img.src = img.dataset.small;
+        else img.replaceWith(Object.assign(document.createElement('span'), { className: 'plain', innerHTML: `<b>${esc(img.closest('[data-work]')?.dataset.title ?? '')}</b>` }));
+    }, true);
+
+    const card = w => `<li><button type="button" class="book" data-work="${w.id}" data-title="${esc(w.title)}">
+        ${jacket(w, w.likes ? `<span class="votes" aria-label="추천 ${w.likes}개">👍 ${w.likes}</span>` : '')}
+        <span class="b-title">${esc(w.title)}</span>
+        <span class="b-author">${[w.category, w.author].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span>
+        <span class="b-owners">${esc(ownersText(w))}</span></button></li>`;
+
     // ===== 목록 =====
     async function reload() {
         if (!books.length) $('count').textContent = '불러오는 중…';
@@ -453,7 +569,8 @@
             $('count').textContent = err.message;
             return;
         }
-        fillFilter($('fCategory'), '모든 분류', books.map(kindOf), [...KINDS, '분류 없음']);
+        works = groupBooks(books);
+        fillFilter($('fCategory'), '모든 분류', works.map(kindOf), [...KINDS, '분류 없음']);
         $('fCategory').querySelectorAll('option[value=""] ~ option').forEach(o => { o.dataset.color = cloth(o.value); });
         fillFilter($('fPlatform'), '모든 플랫폼', books.map(b => b.platform));
         fillFilter($('fOwner'), '모든 소유자', books.map(b => b.owner));
@@ -462,6 +579,7 @@
         $('genres').innerHTML = [...new Set([...GENRES, ...books.map(b => b.genre)])]
             .filter(Boolean).map(c => `<option value="${esc(c)}">`).join('');
         render();
+        fillCovers();
     }
 
     const kindOf = b => b.category || '분류 없음';
@@ -469,12 +587,12 @@
     // 분류 칸을 누르면 그 분류만 보고, 다시 누르거나 "모두 합쳐"를 누르면 풀린다
     function showStats() {
         const cell = (kind, name, n, unit, attrs) => `<button type="button" data-kind="${esc(kind)}" ${attrs}><span>${esc(name)}</span><b>${n}<small>${unit}</small></b></button>`;
-        const kinds = [...new Set([...KINDS, ...books.map(kindOf)])];
-        $('stats').innerHTML = cell('', '모두 합쳐', books.length, '작품', 'class="total"') +
-            kinds.map(k => [k, books.filter(b => kindOf(b) === k).length]).filter(([, n]) => n)
+        const kinds = [...new Set([...KINDS, ...works.map(kindOf)])];
+        $('stats').innerHTML = cell('', '모두 합쳐', works.length, '작품', 'class="total"') +
+            kinds.map(k => [k, works.filter(w => kindOf(w) === k).length]).filter(([, n]) => n)
                 .map(([k, n]) => cell(k, k, n, '', `style="background:${cloth(k)}"`)).join('') +
             `<div><span>플랫폼</span><b>${new Set(books.map(b => b.platform)).size}<small>곳</small></b></div>`;
-        $('stats').hidden = !books.length;
+        $('stats').hidden = !works.length;
     }
     $('stats').addEventListener('click', e => {
         const kind = e.target.closest('[data-kind]')?.dataset.kind;
@@ -494,49 +612,37 @@
     // 1차 분류를 고르면 그 안에 있는 장르만 보여준다
     function fillGenres() {
         const kind = $('fCategory').value;
-        fillFilter($('fGenre'), '모든 장르', books.filter(b => !kind || kindOf(b) === kind).map(b => b.genre));
+        fillFilter($('fGenre'), '모든 장르', works.filter(w => !kind || kindOf(w) === kind).map(w => w.genre));
     }
 
     const FILTERS = ['fCategory', 'fGenre', 'fHolding', 'fPlatform', 'fOwner'];
     function render() {
-        const squash = s => s.toLowerCase().replace(/\s/g, '');   // 띄어쓰기 달라도 검색되게
-        const q = squash($('search').value);
-        const list = books.filter(b =>
-            (!q || squash(b.title).includes(q) || squash(b.author).includes(q)) &&
-            (!$('fCategory').value || kindOf(b) === $('fCategory').value) &&
-            (!$('fGenre').value || b.genre === $('fGenre').value) &&
-            (!$('fHolding').value || b.holding === $('fHolding').value) &&
-            (!$('fPlatform').value || b.platform === $('fPlatform').value) &&
-            (!$('fOwner').value || b.owner === $('fOwner').value));
-        const sort = $('sort').value;   // 서버가 최근순으로 주므로 추천수가 같으면 최근 추가순이 된다
-        if (sort === 'likes') list.sort((a, b) => b.likes - a.likes);
-        if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+        const q = squash($('search').value);   // 띄어쓰기 달라도 검색되게
+        const has = (w, field, id) => !$(id).value || w.copies.some(c => c[field] === $(id).value);   // 한 사람이라도 맞으면
+        const list = works.filter(w =>
+            (!q || squash(w.title).includes(q) || w.copies.some(c => squash(c.author).includes(q))) &&
+            (!$('fCategory').value || kindOf(w) === $('fCategory').value) &&
+            (!$('fGenre').value || w.genre === $('fGenre').value) &&
+            has(w, 'holding', 'fHolding') && has(w, 'platform', 'fPlatform') && has(w, 'owner', 'fOwner'));
+        const sort = $('sort').value;
+        list.sort((a, b) => sort === 'title' ? a.title.localeCompare(b.title, 'ko')
+            : (sort === 'likes' && b.likes - a.likes) || b.newest - a.newest);   // 추천수가 같으면 최근 추가순
 
-        $('bookRows').innerHTML = list.map(b => `<tr data-book="${b.id}">
-            <td class="c-kind nowrap">${b.category ? `<span class="tag" style="background:${cloth(b.category)}">${esc(b.category)}</span>` : ''}</td>
-            <td class="c-meta">${esc(b.genre)}</td>
-            <td class="c-title"><button type="button" class="title-btn" data-book="${b.id}">${esc(b.title)}</button></td>
-            <td class="c-author" style="--n:${b.category.length}">${esc(b.author)}</td>
-            <td class="c-meta nowrap">${holdText(b)}</td>
-            <td class="c-meta nowrap">${esc(b.platform)}</td>
-            <td class="c-meta nowrap">${esc(b.owner)}</td>
-            <td class="c-like"><button type="button" class="btn small like-btn${b.likes ? '' : ' none'}" data-book="${b.id}" aria-label="${esc(b.title)} 추천 ${b.likes}개, 추천하기">👍 ${b.likes}</button></td>
-            <td class="c-edit"><button type="button" class="btn small edit-btn" data-edit="${b.id}" aria-label="${esc(b.title)} 수정">수정</button></td>
-        </tr>`).join('');
-        const top = books.filter(b => b.likes).sort((a, b) => b.likes - a.likes).slice(0, 3);
-        $('tiles').innerHTML = top.map(b => `<button type="button" class="tile" data-book="${b.id}">
-            <span class="votes">👍 ${b.likes}</span><b>${esc(b.title)}</b><span>${esc(b.author)}</span></button>`).join('');
+        $('shelf').innerHTML = list.map(card).join('');
+        const top = works.filter(w => w.likes).sort((a, b) => b.likes - a.likes || b.newest - a.newest).slice(0, 3);
+        $('tiles').innerHTML = top.map(w => `<button type="button" class="tile" data-work="${w.id}" data-title="${esc(w.title)}">${jacket(w)}
+            <div><span class="votes">👍 ${w.likes}</span><b>${esc(w.title)}</b><span>${esc(w.author)}</span></div></button>`).join('');
         $('picks').hidden = !top.length;
         $('hero').classList.toggle('alone', !top.length);
-        $('count').textContent = books.length === list.length ? `전체 ${books.length}작품` : `전체 ${books.length}작품 중 ${list.length}작품`;
+        $('count').textContent = works.length === list.length ? `전체 ${works.length}작품` : `전체 ${works.length}작품 중 ${list.length}작품`;
         $('stats').querySelectorAll('[data-kind]:not(.total)').forEach(c => c.setAttribute('aria-pressed', c.dataset.kind === $('fCategory').value));
         const active = FILTERS.filter(id => $(id).value).length;   // 접혀 있어도 필터가 걸린 걸 알 수 있게
         $('filterBtn').textContent = active ? `필터 ${active}` : '필터';
         $('filterBtn').classList.toggle('on', !!active);
         $('clearBtn').hidden = !active;
-        $('bookTable').hidden = !list.length;
+        $('shelf').hidden = !list.length;
         $('empty').hidden = !!list.length;
-        $('empty').textContent = books.length ? '조건에 맞는 책이 없습니다.' : '아직 책이 없습니다. "책 추가"로 첫 책을 올려 보세요.';
+        $('empty').textContent = works.length ? '조건에 맞는 책이 없습니다.' : '아직 책이 없습니다. "책 추가"로 첫 책을 올려 보세요.';
     }
     $('search').addEventListener('input', render);
     $('fCategory').addEventListener('change', fillGenres);
@@ -549,30 +655,92 @@
         render();
         $('filterBtn').focus();
     });
-    for (const id of ['bookRows', 'tiles']) $(id).addEventListener('click', e => {
-        const edit = e.target.closest('[data-edit]');
-        if (edit) return openAdd(books.find(b => b.id === +edit.dataset.edit));
-        const hit = e.target.closest('[data-book]');       // 제목, 추천 버튼, 또는 행의 아무 곳
-        if (hit && getSelection().isCollapsed) openBook(books.find(b => b.id === +hit.dataset.book));   // 글자를 긁는 중이면 열지 않는다
+    const workOf = id => works.find(w => w.id === +id);
+    for (const id of ['shelf', 'tiles']) $(id).addEventListener('click', e => {
+        const hit = e.target.closest('[data-work]');
+        if (hit) openBook(workOf(hit.dataset.work));
     });
 
-    // ===== 추천 =====
-    async function openBook(book) {
-        current = book;
-        $('bookTitle').textContent = book.title;
-        $('bookAuthor').textContent = book.author;
-        $('cover').style.background = cloth(book.category);
-        $('bookFacts').innerHTML = [['분류', book.category], ['장르', book.genre], ['소장', holdText(book)], ['플랫폼', book.platform], ['소유자', book.owner]]
+    // ===== 표지 채우기 =====
+    // 목록을 불러올 때마다 표지가 없는 작품을 뒤에서 조금씩 찾아 채운다 (새로 추가한 책, 예전 책 모두)
+    // 카카오 정책상 오래 쌓아두지 않도록, 찾은 표지는 90일, 못 찾은 것은 30일 지나면 다시 찾는다.
+    // 사람이 "표지 바꾸기"로 고른 표지는 그대로 둔다.
+    const DAY = 864e5;
+    const stale = c => !c.cover_checked_at || Date.now() - new Date(c.cover_checked_at) > (c.cover ? 90 : 30) * DAY;
+    let filling = false;
+    async function fillCovers() {
+        if (filling || !books.length || !('cover' in books[0])) return;   // DB 에 표지 칸이 아직 없으면 건너뜀
+        filling = true;
+        try {
+            const todo = works.filter(w => w.copies.some(c => c.cover === null) || (!w.coverPick && w.copies.every(stale)));
+            let next = 0, stop = false;
+            const worker = async () => {
+                while (!stop && next < todo.length) {
+                    const w = todo[next++];
+                    try {
+                        // 같은 작품의 다른 책에 이미 표지가 있으면 그걸 나눠 쓴다
+                        const fresh = w.copies.some(c => c.cover !== null && !stale(c)) || w.coverPick;
+                        const cover = fresh ? w.cover : await findCover(w);
+                        await saveCover(w, cover, fresh && w.coverPick).catch(err => { err.stop = true; throw err; });   // 저장이 안 되면 더 찾지 않는다
+                    } catch (err) {
+                        if (err.stop) stop = true;          // 서버에 키가 없음 등: 이번에는 그만
+                        console.warn('표지', w.title, err.message);
+                    }
+                }
+            };
+            await Promise.all([worker(), worker(), worker()]);
+        } finally { filling = false; }
+    }
+    async function coverApi(title, author = '') {
+        let res;
+        try { res = await fetch('/api/book-cover?' + new URLSearchParams({ title, author })); }
+        catch { throw new Error('인터넷 연결을 확인하고 다시 시도해 주세요.'); }
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw Object.assign(new Error(body.error || '표지를 찾지 못했어요.'), { stop: res.status === 503 || res.status === 403 || res.status === 404 });
+        return body;
+    }
+    const findCover = async w => (await coverApi(w.title, w.author)).cover || '';
+    async function saveCover(w, cover, pick) {
+        await api('book_covers_set', { p_ids: w.copies.map(c => c.id), p_cover: cover, p_pick: pick });
+        const now = new Date().toISOString();
+        w.copies.forEach(c => Object.assign(c, { cover, cover_pick: pick, cover_checked_at: now }));
+        setCover(w);
+        const old = $('shelf').querySelector(`[data-work="${w.id}"]`)?.closest('li');   // 그 책만 바꾼다
+        if (old) old.outerHTML = card(w);
+        const tile = $('tiles').querySelector(`[data-work="${w.id}"] .jacket`);   // 추천 많은 책에 있으면 거기도
+        if (tile) tile.outerHTML = jacket(w);
+        if (current === w && $('bookDialog').open) $('bookJacket').innerHTML = jacket(w);
+    }
+
+    // ===== 책 상세 + 추천 =====
+    const holdOf = c => holdText(c) || '';
+    async function openBook(w) {
+        current = w;
+        $('bookTitle').textContent = w.title;
+        $('bookAuthor').textContent = w.author;
+        $('bookJacket').innerHTML = jacket(w);
+        $('cover').style.background = cloth(w.category);
+        $('bookFacts').innerHTML = [['분류', w.category], ['장르', w.genre]]
             .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+        $('bookFacts').hidden = !$('bookFacts').children.length;
+        $('copiesTitle').textContent = `가진 사람 ${w.copies.length > 1 ? w.copies.length + '명' : ''}`.trim();
+        $('copies').innerHTML = w.copies.map(c => `<li><div><b>${esc(c.owner)}</b> <span>· ${esc(c.platform)}</span>${holdOf(c) ? ` <span>· ${esc(holdOf(c))}</span>` : ''}</div>
+            <button type="button" class="btn small" data-edit="${c.id}" aria-label="${esc(c.owner)}의 ${esc(c.platform)} 책 정보 수정">수정</button></li>`).join('');
         $('likeName').value = remember.get('name');
         $('likeComment').value = '';
         $('likes').innerHTML = '';
-        myLike = null;
+        myLike = null; likeList = [];
         syncLike();
         say($('bookMessage'), '');
         $('bookDialog').showModal();
         await loadLikes().catch(err => say($('bookMessage'), err.message));
     }
+    $('copies').addEventListener('click', e => {
+        const btn = e.target.closest('[data-edit]');
+        if (!btn) return;
+        $('bookDialog').close();
+        openAdd(books.find(b => b.id === +btn.dataset.edit));
+    });
 
     // 내 한마디는 이 브라우저에서 추천할 때 쓴 이름이 적혀 있을 때만 불러온다
     function syncLike() {
@@ -584,10 +752,18 @@
     }
     $('likeName').addEventListener('input', syncLike);
 
+    // 추천은 책(소유자별)마다 저장돼 있어서, 작품의 모든 책에서 모아 보여준다
+    async function fetchLikes(w) {
+        const lists = await Promise.all(w.copies.map(c => api('likes_list', { p_book_id: c.id }).then(l => l.map(x => ({ ...x, book_id: c.id })))));
+        lists.forEach((l, i) => { w.copies[i].likes = l.length; });
+        const seen = new Set();
+        return lists.flat().sort((a, b) => b.created_at.localeCompare(a.created_at)).filter(l => !seen.has(l.name) && seen.add(l.name));
+    }
     async function loadLikes() {
-        const book = current;
-        const likes = await api('likes_list', { p_book_id: book.id });
-        if (current !== book) return;   // 그 사이 다른 책을 열었음
+        const w = current;
+        const likes = await fetchLikes(w);
+        if (current !== w) return;   // 그 사이 다른 책을 열었음
+        likeList = likes;
         const me = remember.get('name');
         $('likes').innerHTML = likes.map(l => `<li>
             <div class="who"><div>${esc(l.name)}<span>${new Date(l.created_at).toLocaleDateString('ko-KR')}</span></div>
@@ -595,8 +771,9 @@
             ${l.comment ? `<p>${esc(l.comment)}</p>` : ''}</li>`).join('');
         myLike = likes.find(l => l.name === me) ?? null;
         syncLike();
-        book.likes = likes.length;
-        render();
+        w.likes = likes.length;
+        const old = $('shelf').querySelector(`[data-work="${w.id}"]`)?.closest('li');
+        if (old) old.outerHTML = card(w);
     }
 
     $('likeForm').addEventListener('submit', e => {
@@ -604,12 +781,15 @@
         run($('likeBtn'), $('bookMessage'), async () => {
             const name = $('likeName').value.trim();
             if (!name) throw new Error('이름을 입력해 주세요.');
+            const same = (await fetchLikes(current)).find(l => l.name === name);
             // 처음 쓰는 이름인데 이미 추천이 있으면, 이름이 같은 다른 사람의 한마디를 덮어쓸 수 있다
-            if (name !== remember.get('name') && (await api('likes_list', { p_book_id: current.id })).some(l => l.name === name) &&
+            if (same && name !== remember.get('name') &&
                 !await ask({ title: `"${name}" 님 본인인가요?`, text: '이 이름으로 남긴 추천이 이미 있습니다.\n본인이 아니면 다른 이름을 적어 주세요.', yes: '한마디 바꾸기', no: '다른 이름 쓰기' })) return;
-            await api('like_save', { p_book_id: current.id, p_name: name, p_comment: $('likeComment').value });
+            // 이미 남긴 추천이 있으면 그 책에서 고치고, 처음이면 작품의 대표 책에 남긴다
+            await api('like_save', { p_book_id: same ? same.book_id : current.id, p_name: name, p_comment: $('likeComment').value });
             remember.set('name', name);
             await loadLikes();
+            render();
             say($('bookMessage'), '추천했습니다.', true);
         });
     });
@@ -619,21 +799,54 @@
             await api('like_delete', { p_id: +btn.dataset.unlike });
             $('likeComment').value = '';
             await loadLikes();
+            render();
         });
     });
 
-    // 상세 창과 수정 창에서 같이 쓴다
+    // ===== 표지 바꾸기 =====
+    $('coverBtn').addEventListener('click', () => {
+        $('coverQuery').value = current.title;
+        $('choices').innerHTML = '';
+        say($('coverMessage'), '');
+        $('coverDialog').showModal();
+        findChoices();
+    });
+    async function findChoices() {
+        const w = current, q = $('coverQuery').value.trim();
+        if (!q) return;
+        say($('coverMessage'), '찾는 중…', true);
+        $('coverFind').disabled = true;
+        try {
+            const { candidates = [] } = await coverApi(q, q === w.title ? w.author : '');
+            if (current !== w) return;
+            const choice = (cover, inner, label, cls = '') => `<li class="${cls}"><button type="button" data-cover="${esc(cover)}" aria-pressed="${cover === w.cover}" aria-label="${esc(label)}">${inner}</button></li>`;
+            $('choices').innerHTML = candidates.map(c => choice(c.cover,
+                `${jacket({ ...w, cover: c.cover })}<b>${esc(c.title)}</b><small>${esc([c.authors.join(', '), c.publisher].filter(Boolean).join(' · '))}</small>`,
+                `${c.title} 표지로 바꾸기`)).join('') +
+                choice('', '<span class="jacket">표지 없이</span><b>표지 없이 두기</b>', '표지 없이 두기', 'none');
+            say($('coverMessage'), candidates.length ? '맞는 표지를 누르세요.' : '찾은 표지가 없습니다. 제목을 줄이거나 바꿔서 찾아보세요.', !!candidates.length);
+        } catch (err) { say($('coverMessage'), err.message); }
+        finally { $('coverFind').disabled = false; }
+    }
+    $('coverSearch').addEventListener('submit', e => { e.preventDefault(); findChoices(); });
+    $('choices').addEventListener('click', e => {
+        const btn = e.target.closest('[data-cover]');
+        if (btn) run(btn, $('coverMessage'), async () => {
+            await saveCover(current, btn.dataset.cover, true);
+            $('coverDialog').close();
+        });
+    });
+
+    // 수정 창에서 쓴다
     async function deleteBook(book, button, message) {
-        if (!await ask({ title: '이 책을 삭제할까요?', text: book.title + (book.likes ? `\n추천 ${book.likes}개도 함께 지워집니다.` : ''), yes: '삭제' })) return;
+        if (!await ask({ title: '이 책을 삭제할까요?', text: `${book.title} (${book.owner} · ${book.platform})` + (book.likes ? `\n이 책에 남긴 추천 ${book.likes}개도 함께 지워집니다.` : ''), yes: '삭제' })) return;
         run(button, message, async () => {
             await api('book_delete', { p_id: book.id });
             button.closest('dialog').close();
             await reload();
         });
     }
-    $('deleteBook').addEventListener('click', () => deleteBook(current, $('deleteBook'), $('bookMessage')));
     $('deleteEditing').addEventListener('click', () => deleteBook(editing, $('deleteEditing'), $('addMessage')));
-    $('editBook').addEventListener('click', () => { $('bookDialog').close(); openAdd(current); });
 
     // ===== 책 추가·수정 =====
     function accountOptions() {
