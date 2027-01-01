@@ -3,6 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 홈 화면 앱(PWA) -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/app/favicon-32.png">
+    <link rel="apple-touch-icon" href="/assets/app/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="와글">
+    <script src="/js/pwa.js" defer></script>
     <title>For Wagle</title>
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
     <style>
@@ -446,6 +455,7 @@
             </span>
             <span class="arrow">›</span>
         </a>
+        <div data-pwa-install></div>
     </main>
 
     <footer>오늘도 와글와글 📚</footer>
