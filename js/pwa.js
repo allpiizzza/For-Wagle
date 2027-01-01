@@ -52,7 +52,7 @@
     var a = document.createElement('a');
     a.className = 'wagle-home-btn';
     a.href = '/';
-    a.setAttribute('aria-label', '와글 메인으로');
+    a.setAttribute('aria-label', '와글와글 메인으로');
     a.textContent = '🏠';
     document.body.appendChild(a);
     // 호그와트처럼 화면 아래에 고정 버튼(.mobile-cta)이 있으면 그 위로 올림
@@ -96,7 +96,7 @@
     } else if (isIOS) {
       body = 'Safari 아래쪽 <b>공유 버튼</b>(네모에 화살표)을 누르고 <b>홈 화면에 추가</b>를 고르면 앱처럼 쓸 수 있어요.';
     } else if (deferredPrompt) {
-      body = '홈 화면에 와글 아이콘을 만들어 앱처럼 쓸 수 있어요.';
+      body = '홈 화면에 와글와글 아이콘을 만들어 앱처럼 쓸 수 있어요.';
       action = '<button type="button" data-act="install">설치하기</button>';
     } else {
       return; // 설치할 수 없는 브라우저(PC 사파리 등)에는 안내를 띄우지 않음
@@ -122,7 +122,7 @@
     }
     box.innerHTML =
       '<span class="wi-icon" aria-hidden="true"></span>' +
-      '<div class="wi-text"><div class="wi-title">📲 와글을 앱으로 설치하기</div>' + body +
+      '<div class="wi-text"><div class="wi-title">📲 와글와글을 앱으로 설치하기</div>' + body +
       '<div class="wi-actions">' + action + '<button type="button" data-act="close">다음에</button></div></div>';
   }
 
