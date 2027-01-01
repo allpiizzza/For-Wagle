@@ -21,7 +21,7 @@
     --shade: 43 26 22;      /* 그림자·겹침은 잉크색을 투명하게 */
     --stripes: repeating-linear-gradient(90deg, #bfd5f0 0 18px, #dfeaf8 18px 36px);
 
-    /* 단계: 간격 4·8·12·16·20·24·32·48, 글자 0.75·0.875·1·1.125·1.25·1.5·2rem,
+    /* 단계: 간격 4·8·12·16·20·24·32·48,
        모서리 6(책 표지)·12(작은 딱지)·20(카드)·32(큰 판·팝업)·999(알약 모양 버튼·입력칸) */
     --display: 'Hahmlet', 'Pretendard', serif;
     --body: 'Hahmlet', 'Pretendard', serif;
@@ -47,7 +47,7 @@ body {
 }
 h1, h2 { margin: 0; font-family: var(--display); font-weight: 700; letter-spacing: -0.04em; color: var(--red); }
 h1 { font-size: 2rem; line-height: 1.3; }
-h2 { font-size: 1.5rem; line-height: 1.35; }
+h2 { font-size: 1.45rem; line-height: 1.35; }
 p { line-height: 1.6; }
 .logo { font: italic 700 2rem/1.1 'Fraunces', serif; font-variation-settings: 'SOFT' 100; letter-spacing: -0.02em; color: var(--red); text-decoration: none; }
 
@@ -55,7 +55,7 @@ p { line-height: 1.6; }
 .stripes { background: var(--stripes); }
 
 /* 입력·버튼 (글자 16px 이상: iOS 자동 확대 방지) */
-label { display: block; margin: 0 0 8px; font-size: 0.875rem; font-weight: 600; }
+label { display: block; margin: 0 0 8px; font-size: 0.92rem; font-weight: 600; }
 .req::after { content: " *"; content: " *" / ""; color: var(--red); font-weight: 700; }   /* 필수 항목 */
 input, select, textarea {
     width: 100%;
@@ -143,14 +143,14 @@ input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0;
 @media (hover: hover) { .btn.primary:hover { background: var(--red-deep); } }
 .btn.danger { background: none; color: var(--red-deep); }
 @media (hover: hover) { .btn.danger:hover { background: var(--red-tint); } }
-.btn.small { min-height: 38px; padding: 0 16px; font-size: 0.875rem; }
+.btn.small { min-height: 38px; padding: 0 16px; font-size: 0.92rem; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 :is(input, select, textarea):focus-visible { border-color: var(--red); outline: 4px solid var(--red-tint); outline-offset: 0; }
 
-.message { min-height: 1.5em; margin: 12px 0 0; font-size: 1rem; font-weight: 600; color: var(--red-deep); }
+.message { min-height: 1.5em; margin: 12px 0 0; font-size: 0.95rem; font-weight: 600; color: var(--red-deep); }
 .message.ok { color: var(--ok); }
-.hint { margin: 8px 0 0; font-size: 0.875rem; color: var(--soft); }
+.hint { margin: 8px 0 0; font-size: 0.9rem; color: var(--soft); }
 .field { margin-top: 16px; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -167,14 +167,14 @@ input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; margin: 0;
 .empty { margin: 0; padding: 64px 20px; border-radius: 24px; background: var(--card); text-align: center; color: var(--soft); }
 
 /* 표: 둥근 판 하나에 얇은 줄로 나눈다 */
-table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 20px; background: var(--card); overflow: hidden; font-size: 1rem; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 20px; background: var(--card); overflow: hidden; font-size: 0.95rem; }
 th, td { padding: 4px 8px; text-align: left; vertical-align: middle; }
-th { padding-top: 8px; padding-bottom: 8px; font-size: 0.875rem; font-weight: 500; color: var(--soft); background: var(--sand); white-space: nowrap; }
+th { padding-top: 8px; padding-bottom: 8px; font-size: 0.85rem; font-weight: 500; color: var(--soft); background: var(--sand); white-space: nowrap; }
 td { height: 42px; border-top: 1px solid var(--line); }
 @media (hover: hover) { tbody tr:hover { background: var(--cream); } }
 th:first-child, td:first-child { padding-left: 16px; }
 th:last-child, td:last-child { padding-right: 12px; }
-table .btn.small { min-height: 32px; padding: 0 12px; font-size: 0.875rem; }
+table .btn.small { min-height: 32px; padding: 0 12px; font-size: 0.88rem; }
 
 /* 팝업 */
 dialog {
