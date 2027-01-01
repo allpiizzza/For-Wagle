@@ -44,11 +44,17 @@
         tbody tr:hover { background:#f8fafc; cursor:pointer; }
         .badge { display:inline-block; padding:2px 7px; border-radius:12px; font-size:12px; background:#e0f2fe; color:#0369a1; white-space:nowrap; }
         .clip { max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        td .type-line { margin-top:5px; }
+        .meta-cell div { white-space:nowrap; }
+        .meta-cell div + div { margin-top:3px; color:var(--mut); font-size:13px; }
         .card { background:var(--card); border:1px solid var(--bd); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 4px 14px rgba(15,23,42,.05); }
         .card-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
         .card-head strong { font-size:15px; }
         .card-head .nick { flex-direction:row; align-items:center; gap:6px; color:var(--txt); font-size:13px; }
         .card-head .nick input { min-width:160px; }
+        #editorCard.collapsed #placeForm,
+        #editorCard.collapsed .nick { display:none; }
+        #editorToggle { flex:0 0 auto; }
         .list { display:flex; flex-direction:column; gap:10px; }
         .grp { background:var(--card); border:1px solid var(--bd); border-radius:14px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,.05); }
         .grp > summary { list-style:none; cursor:pointer; padding:12px 14px; font-weight:600; display:flex; align-items:center; gap:8px; user-select:none; }
@@ -89,10 +95,11 @@
         <h1>📍 장소 정보 <span id="cnt" style="font-size:13px;color:var(--mut)"></span></h1>
     </header>
 
-    <!-- 상시 등록/수정 카드 -->
-    <div class="card" id="editorCard">
+    <!-- 등록/수정 카드 (기본 접힘) -->
+    <div class="card collapsed" id="editorCard">
         <div class="card-head">
-            <strong id="formTitle">장소 추가</strong>
+            <strong id="formTitle">🗺️ 장소 추가하기 : 총대들아 잊지마</strong>
+            <button type="button" class="btn pri" id="editorToggle" onclick="toggleEditor()">＋ 펼치기</button>
             <label class="nick">닉네임
                 <input id="nickInput" placeholder="이름 (수정 기록에 남아요)" maxlength="20" oninput="saveName(this.value)">
             </label>
@@ -264,8 +271,7 @@
         <div class="table-box">
           <table>
             <thead><tr>
-              <th>장소명</th><th>유형</th><th>지역 / 역</th>
-              <th>별점</th><th>비용</th><th>장점</th><th>단점</th>
+              <th>장소명</th><th>지역·역 / 별점 / 비용</th><th>장점</th><th>단점</th>
             </tr></thead>
             <tbody>${rs.map(rowHtml).join('')}</tbody>
           </table>
@@ -274,16 +280,23 @@
         list.innerHTML = html || '<p class="empty">표시할 장소가 없어요.</p>';
     }
 
-    const rowHtml = r => `
+    const rowHtml = r => {
+        const loc = [r.region, r.station, r.exit_info].filter(Boolean).join(' · ');
+        return `
     <tr onclick="openView(${r.id})">
-      <td><strong>${esc(r.name)}</strong></td>
-      <td>${typeBadge(r.place_type)}</td>
-      <td>${esc([r.region, r.station, r.exit_info].filter(Boolean).join(' · '))}</td>
-      <td style="white-space:nowrap">${esc(r.rating)}</td>
-      <td class="clip">${esc(r.cost)}</td>
+      <td>
+        <strong>${esc(r.name)}</strong>
+        ${r.place_type ? `<div class="type-line">${typeBadge(r.place_type)}</div>` : ''}
+      </td>
+      <td class="meta-cell">
+        ${loc ? `<div>📍 ${esc(loc)}</div>` : ''}
+        ${r.rating ? `<div>${esc(r.rating)}</div>` : ''}
+        ${r.cost ? `<div>💰 ${esc(r.cost)}</div>` : ''}
+      </td>
       <td class="clip">${esc(r.pros)}</td>
       <td class="clip">${esc(r.cons)}</td>
     </tr>`;
+    };
 
     // 그룹 펼침/접힘 상태 기억 (사용자 클릭만 기록됨 — 검색 자동펼침은 여기 안 탐)
     function onToggle(el) {
@@ -314,21 +327,28 @@
     }
 
     // 5. 추가 / 수정 / 삭제 — 상시 카드 폼 하나를 추가·수정에 같이 씀
+    function setEditorOpen(open) {   // 카드 펼침/접힘
+        editorCard.classList.toggle('collapsed', !open);
+        editorToggle.textContent = open ? '접기' : '＋ 펼치기';
+    }
+    function toggleEditor() { setEditorOpen(editorCard.classList.contains('collapsed')); }
+
     function openForm(id) {          // 수정: 상세 모달의 '수정' 버튼이 호출
         const r = rows.find(x => x.id === id);
         if (!r) return;
         placeForm.id.value = id;
         FIELDS.forEach(f => placeForm[f.key].value = r[f.key] ?? '');
-        formTitle.textContent = '장소 수정';
+        formTitle.textContent = '📍 장소 수정';
         saveBtn.textContent = '수정 저장';
         cancelEditBtn.style.display = '';
+        setEditorOpen(true);
         editorCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function resetForm() {           // 추가 모드로 되돌림 (닉네임은 그대로 유지)
         placeForm.reset();
         placeForm.id.value = '';
-        formTitle.textContent = '장소 추가';
+        formTitle.textContent = '📍 장소 추가';
         saveBtn.textContent = '추가';
         cancelEditBtn.style.display = 'none';
     }
