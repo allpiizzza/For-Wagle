@@ -3,8 +3,7 @@
   "functions": {
     "api/attendance.js": { "regions": ["syd1"] },
     "api/programs.js": { "regions": ["syd1"] },
-    "api/schedules.js": { "regions": ["syd1"] },
-    "api/book-cover.js": { "regions": ["icn1"] }
+    "api/schedules.js": { "regions": ["syd1"] }
   },
   "redirects": [
     {

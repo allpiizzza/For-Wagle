@@ -1,5 +1,7 @@
-// api/book-cover.js
-// Vercel Serverless Function - 백룸 책 표지 찾기 (backrooms.html 이 부름)
+// middleware.js
+// Vercel Routing Middleware - 백룸 책 표지 찾기 (backrooms.html 이 부름)
+// ⚠️ Hobby 플랜은 api/ 함수가 12개까지라 api/ 에 넣지 않고 미들웨어로 만들었다.
+//    아래 config.matcher 의 주소 하나에서만 돈다 (다른 페이지·api 에는 영향 없음)
 //
 // GET /api/book-cover?title=상수리나무 아래&author=김수지
 // → { cover: "https://search1.kakaocdn.net/..." | "", candidates: [{ cover, title, authors, publisher }] }
@@ -56,30 +58,35 @@ export function pickCover(title, author, docs) {
     return best ? best.cover : '';
 }
 
-export default async function handler(req, res) {
-    if (req.method !== 'GET') {
-        res.setHeader('Allow', ['GET']);
-        return res.status(405).json({ error: `허용되지 않는 메서드: ${req.method}` });
-    }
-    const site = req.headers['sec-fetch-site'];
-    if (site && site !== 'same-origin') return res.status(403).json({ error: '이 사이트에서만 쓸 수 있어요.' });
+export const config = { matcher: '/api/book-cover' };
 
-    const title = String(req.query.title || '').trim().slice(0, 200);
-    const author = String(req.query.author || '').trim().slice(0, 100);
-    if (!title) return res.status(400).json({ error: '책 제목이 필요해요.' });
+const json = (body, status, headers = {}) => new Response(JSON.stringify(body), {
+    status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
+});
+
+export default async function middleware(request) {
+    if (request.method !== 'GET') return json({ error: `허용되지 않는 메서드: ${request.method}` }, 405, { Allow: 'GET' });
+    const site = request.headers.get('sec-fetch-site');
+    if (site && site !== 'same-origin') return json({ error: '이 사이트에서만 쓸 수 있어요.' }, 403);
+
+    const params = new URL(request.url).searchParams;
+    const title = String(params.get('title') || '').trim().slice(0, 200);
+    const author = String(params.get('author') || '').trim().slice(0, 100);
+    if (!title) return json({ error: '책 제목이 필요해요.' }, 400);
 
     const key = process.env.KAKAO_REST_API_KEY;
-    if (!key) return res.status(503).json({ error: '서버에 KAKAO_REST_API_KEY 환경변수가 설정되지 않았어요.' });
+    if (!key) return json({ error: '서버에 KAKAO_REST_API_KEY 환경변수가 설정되지 않았어요.' }, 503);
 
     // 괄호 속 부제("(숨신록 외전)")는 검색을 흐리므로 빼고 찾는다
     const query = title.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').trim() || title;
     const q = new URLSearchParams({ query, target: 'title', size: '20' });
+    const fail = () => json({ error: '표지를 찾지 못했어요. 잠시 후 다시 시도해주세요.' }, 502);
     try {
         const response = await fetch(`${KAKAO_URL}?${q}`, { headers: { Authorization: `KakaoAK ${key}` } });
         const body = await response.json().catch(() => null);
         if (!response.ok || !Array.isArray(body?.documents)) {
             console.error('[book-cover]', response.status, body?.message || body?.errorType);
-            return res.status(502).json({ error: '표지를 찾지 못했어요. 잠시 후 다시 시도해주세요.' });
+            return fail();
         }
         const docs = body.documents;
         const seen = new Set();
@@ -87,11 +94,10 @@ export default async function handler(req, res) {
             .map((d) => ({ cover: safeCover(d.thumbnail), title: d.title, authors: d.authors || [], publisher: d.publisher || '' }))
             .filter((c) => c.cover && !seen.has(c.cover) && seen.add(c.cover))
             .slice(0, 12);
-        // 같은 책을 여러 사람이 찾으므로 하루 동안 CDN 에 잠깐 둔다 (카카오 정책: 오래 쌓아두지 않기)
-        res.setHeader('Cache-Control', 'public, s-maxage=86400, max-age=3600');
-        return res.status(200).json({ cover: pickCover(title, author, docs), candidates });
+        // 같은 책을 다시 열 때를 위해 브라우저에 한 시간만 둔다 (카카오 정책: 오래 쌓아두지 않기)
+        return json({ cover: pickCover(title, author, docs), candidates }, 200, { 'Cache-Control': 'private, max-age=3600' });
     } catch (err) {
         console.error('[book-cover]', err);
-        return res.status(502).json({ error: '표지를 찾지 못했어요. 잠시 후 다시 시도해주세요.' });
+        return fail();
     }
 }
