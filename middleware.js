@@ -58,7 +58,7 @@ export function pickCover(title, author, docs) {
     return best ? best.cover : '';
 }
 
-export const config = { matcher: '/api/book-cover' };
+export const config = { matcher: '/api/book-cover', runtime: 'edge' };   // edge 로 둬야 함수 개수에 안 들어간다
 
 const json = (body, status, headers = {}) => new Response(JSON.stringify(body), {
     status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
