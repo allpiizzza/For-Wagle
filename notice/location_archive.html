@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <title>장소 정보 아카이브</title>
+    <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root { --bg:#f1f5f9; --card:#fff; --bd:#e2e8f0; --pri:#2563eb; --txt:#1e293b; --mut:#64748b; }
+        * { box-sizing:border-box; margin:0; padding:0; font-family:'Pretendard','Noto Sans KR',sans-serif; }
+        body {
+            background-color:var(--bg);
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(59,130,246,.18) 0, transparent 40%),
+                radial-gradient(circle at 90% 85%, rgba(16,185,129,.15) 0, transparent 40%),
+                radial-gradient(circle at 85% 15%, rgba(251,146,60,.12) 0, transparent 35%);
+            background-attachment:fixed;
+            color:var(--txt); padding:20px; font-size:14px; -webkit-tap-highlight-color:transparent;
+        }
+        .wrap { max-width:1280px; margin:0 auto; }
+        .back { display:inline-block; margin-bottom:10px; color:var(--mut); text-decoration:none; font-size:13px; font-weight:600; }
+        .back:hover { color:var(--pri); }
+        header, .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:14px; }
+        h1 { font-size:20px; }
+        .btn { padding:7px 13px; border:1px solid var(--bd); border-radius:8px; background:var(--card); cursor:pointer; font-size:13px; font-weight:600; }
+        .btn:active { transform:scale(.98); }
+        .btn.pri { background:linear-gradient(135deg,#2563eb,#3b82f6); color:#fff; border-color:transparent; }
+        .btn.del { color:#dc2626; border-color:#fecaca; }
+        input, select, textarea { padding:7px 10px; border:1px solid var(--bd); border-radius:8px; font-size:13px; background:#fff; }
+        input:focus, select:focus, textarea:focus { outline:none; border-color:#93c5fd; box-shadow:0 0 0 3px rgba(37,99,235,.12); }
+        .toolbar input { flex:1; min-width:200px; }
+        .table-box { background:var(--card); border:1px solid var(--bd); border-radius:8px; overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; text-align:left; }
+        th, td { padding:10px 12px; border-bottom:1px solid var(--bd); vertical-align:top; }
+        th { background:#f1f5f9; font-weight:600; white-space:nowrap; }
+        tbody tr:hover { background:#f8fafc; cursor:pointer; }
+        .badge { display:inline-block; padding:2px 7px; border-radius:12px; font-size:12px; background:#e0f2fe; color:#0369a1; white-space:nowrap; }
+        .clip { max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .card { background:var(--card); border:1px solid var(--bd); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 4px 14px rgba(15,23,42,.05); }
+        .card-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+        .card-head strong { font-size:15px; }
+        .card-head .nick { flex-direction:row; align-items:center; gap:6px; color:var(--txt); font-size:13px; }
+        .card-head .nick input { min-width:160px; }
+        .list { display:flex; flex-direction:column; gap:10px; }
+        .grp { background:var(--card); border:1px solid var(--bd); border-radius:14px; overflow:hidden; box-shadow:0 4px 14px rgba(15,23,42,.05); }
+        .grp > summary { list-style:none; cursor:pointer; padding:12px 14px; font-weight:600; display:flex; align-items:center; gap:8px; user-select:none; }
+        .grp > summary::-webkit-details-marker { display:none; }
+        .grp > summary::before { content:'▸'; color:var(--mut); transition:transform .15s; }
+        .grp[open] > summary::before { transform:rotate(90deg); }
+        .grp > summary:hover { background:#f8fafc; }
+        .grp > summary .cnt-badge { font-weight:400; font-size:12px; color:var(--mut); }
+        .grp .table-box { border:0; border-top:1px solid var(--bd); border-radius:0; overflow-x:auto; }
+        .empty { color:var(--mut); padding:24px 14px; text-align:center; }
+        dialog { margin:auto; border:none; border-radius:10px; padding:20px; width:min(640px, 94vw); max-height:88vh; overflow-y:auto; box-shadow:0 10px 30px rgba(0,0,0,.2); }
+        dialog::backdrop { background:rgba(0,0,0,.45); }
+        #formFields { margin:12px 0; }
+        .form-row { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; }
+        .form-row:last-child { margin-bottom:0; }
+        .form-row label { flex:1 1 140px; min-width:0; }
+        /* 선택 목록(datalist) 붙은 입력칸: 연한 파랑 + ▾ 세모로 구분 */
+        input.has-list {
+            background-color:#eff6ff; border-color:#bfdbfe; padding-right:26px;
+            background-image:
+                linear-gradient(45deg, transparent 50%, #60a5fa 50%),
+                linear-gradient(135deg, #60a5fa 50%, transparent 50%);
+            background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%;
+            background-size: 5px 5px, 5px 5px;
+            background-repeat: no-repeat;
+        }
+        @media (max-width:640px) { .form-row label { flex-basis:100%; } }
+        label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--mut); }
+        .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
+        .detail-row { padding:6px 0; border-bottom:1px solid #f1f5f9; white-space:pre-wrap; }
+        .detail-row strong { display:inline-block; width:85px; color:var(--mut); }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <a class="back" href="../index.html">‹ 홈으로</a>
+    <header>
+        <h1>📍 장소 정보 <span id="cnt" style="font-size:13px;color:var(--mut)"></span></h1>
+    </header>
+
+    <!-- 상시 등록/수정 카드 -->
+    <div class="card" id="editorCard">
+        <div class="card-head">
+            <strong id="formTitle">장소 추가</strong>
+            <label class="nick">닉네임
+                <input id="nickInput" placeholder="이름 (수정 기록에 남아요)" maxlength="20" oninput="saveName(this.value)">
+            </label>
+        </div>
+        <form id="placeForm" onsubmit="savePlace(event)">
+            <input type="hidden" name="id">
+            <div id="formFields"></div>
+            <div class="actions">
+                <button type="button" class="btn" id="cancelEditBtn" style="display:none" onclick="resetForm()">수정 취소</button>
+                <button type="submit" class="btn pri" id="saveBtn">추가</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="toolbar">
+        <input id="q" placeholder="장소명, 역이름, 장단점 검색..." oninput="render()">
+        <select id="fType" onchange="render()"><option value="">전체 유형</option></select>
+        <select id="fRegion" onchange="render()"><option value="">전체 지역</option></select>
+        <select id="fStation" onchange="render()"><option value="">전체 역</option></select>
+        <button class="btn" type="button" onclick="toggleAll(true)">전체 펼치기</button>
+        <button class="btn" type="button" onclick="toggleAll(false)">전체 접기</button>
+    </div>
+
+    <div id="list" class="list"></div>
+</div>
+
+<!-- 상세 보기 모달 -->
+<dialog id="viewDlg"></dialog>
+
+<script>
+    // ================= [최소 수정 영역: 여기 2줄만 입력] =================
+    const CONFIG = {
+        SUPABASE_URL: 'https://skpmxrgewpdmlvckzekh.supabase.co',
+        SUPABASE_ANON_KEY: 'sb_publishable_1dV_gRdjg3NTWyBiD56t_A_BH-HESQ6'
+    };
+
+    // 컬럼 정의 (컬럼 추가/수정 시 이 배열만 편집) · row=폼에서 같은 줄에 묶임, dl=기존 값 자동완성
+    const FIELDS = [
+        { key:'name',        label:'장소 이름', req:true, row:1 },
+        { key:'place_type',  label:'장소 유형', row:1, def:'스터디룸', list:['뒷풀이장소','스터디룸','장소 대관','개인카페','앞풀이장소','프랜차이즈 카페','야외책밥'] },
+        { key:'program',     label:'진행프로',  row:1, def:'정규책밥', list:['정규책밥','퇴근책밥','기타소모임','토론','와글시네마','와글운동회'] },
+        { key:'rating',      label:'별점',     row:1, def:'⭐⭐⭐', list:['⭐⭐⭐⭐⭐','⭐⭐⭐⭐🌜','⭐⭐⭐⭐','⭐⭐⭐🌜','⭐⭐⭐','⭐⭐🌜','⭐⭐','⭐🌜','⭐','🤮'] },
+        { key:'cost',        label:'비용',     row:1 },
+        { key:'region',      label:'시/구',    row:2, def:'종로구', dl:true },
+        { key:'station',     label:'역이름',   row:2 },
+        { key:'exit_info',   label:'출구',     row:2 },
+        { key:'pros',        label:'장점',     row:3, type:'textarea' },
+        { key:'cons',        label:'단점',     row:3, type:'textarea' },
+        { key:'notes',       label:'그외특징',  row:3, type:'textarea' },
+        { key:'url',         label:'참고 URL',  row:3 }
+    ];
+    // =====================================================================
+
+    const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+    let rows = [];
+
+    // 닉네임은 브라우저 메모리(localStorage)에만 저장 — 이 레포의 다른 페이지와 동일 (저장 막힌 브라우저에서도 동작)
+    const myName = () => { try { return localStorage.getItem('location_archive_name') || ''; } catch { return ''; } };
+    const saveName = v => { try { localStorage.setItem('location_archive_name', v.trim()); } catch { /* 무시 */ } };
+
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+    // 유형 배지 색: 값 문자열 해시 → 팔레트 인덱스. 같은 값은 항상 같은 색, 새 값도 자동 배정
+    const BADGE_PALETTE = [
+        ['#e0f2fe','#0369a1'], ['#dcfce7','#15803d'], ['#fef9c3','#a16207'],
+        ['#fce7f3','#be185d'], ['#ede9fe','#6d28d9'], ['#ffedd5','#c2410c'],
+        ['#ccfbf1','#0f766e'], ['#e0e7ff','#4338ca'], ['#fee2e2','#b91c1c'], ['#f1f5f9','#475569']
+    ];
+    const typeBadge = v => {
+        if (!v) return '';
+        let h = 0;
+        for (let i = 0; i < v.length; i++) h = (h * 31 + v.charCodeAt(i)) >>> 0;
+        const [bg, fg] = BADGE_PALETTE[h % BADGE_PALETTE.length];
+        return `<span class="badge" style="background:${bg};color:${fg}">${esc(v)}</span>`;
+    };
+    const hasDl = f => f.list || f.dl;   // 자동완성(datalist) 붙는 필드
+
+    // 1. 폼 필드 자동 생성 (row 끼리 같은 줄로 묶음)
+    const fieldHtml = f => {
+        const val = f.def ? ` value="${esc(f.def)}"` : '';
+        const input = f.type === 'textarea'
+            ? `<textarea name="${f.key}" rows="2"></textarea>`
+            : `<input name="${f.key}"${val} ${f.req ? 'required' : ''} ${hasDl(f) ? `list="dl_${f.key}" class="has-list"` : ''}>`;
+        const dl = hasDl(f) ? `<datalist id="dl_${f.key}"></datalist>` : '';
+        return `<label>${f.label}${input}${dl}</label>`;
+    };
+    formFields.innerHTML = [...new Set(FIELDS.map(f => f.row))]
+        .map(rn => `<div class="form-row">${FIELDS.filter(f => f.row === rn).map(fieldHtml).join('')}</div>`)
+        .join('');
+
+    // 자동완성 목록: 정적 리스트 + DB 기존 값 합치기 (목록에 없으면 자유 기입도 가능)
+    function fillDatalists() {
+        FIELDS.filter(hasDl).forEach(f => {
+            const vals = [...new Set([...(f.list || []), ...rows.map(r => r[f.key]).filter(Boolean)])];
+            const el = document.getElementById(`dl_${f.key}`);
+            if (el) el.innerHTML = vals.map(v => `<option value="${esc(v)}">`).join('');
+        });
+    }
+
+    // 2. 데이터 로드 및 필터 초기화
+    async function load() {
+        const { data, error } = await sb.from('location_archive').select('*').order('id', { ascending: false });
+        if (error) return alert('로드 실패: ' + error.message);
+        rows = data;
+        fillDatalists();
+        fillSelect(fType, 'place_type', '전체 유형');
+        fillSelect(fRegion, 'region', '전체 지역');
+        fillSelect(fStation, 'station', '전체 역');
+        render();
+    }
+
+    function fillSelect(el, key, def) {
+        const vals = [...new Set(rows.map(r => r[key]).filter(Boolean))].sort();
+        const cur = el.value;
+        el.innerHTML = `<option value="">${def}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+        el.value = cur;
+    }
+
+    // 3. 진행프로별 아코디언 렌더링 (기본 접힘, 검색어가 있으면 결과 있는 그룹은 펼침)
+    const PROG_ORDER = FIELDS.find(f => f.key === 'program').list;
+    const ETC = '기타 · 미분류';
+    const openGroups = new Set(['정규책밥']);   // 기본으로 펼쳐둘 그룹 + 사용자가 직접 펼친 그룹 기억
+
+    function render() {
+        const kw = q.value.trim().toLowerCase();
+        const filtered = rows.filter(r =>
+            (!fType.value || r.place_type === fType.value) &&
+            (!fRegion.value || r.region === fRegion.value) &&
+            (!fStation.value || r.station === fStation.value) &&
+            (!kw || Object.values(r).some(v => String(v ?? '').toLowerCase().includes(kw)))
+        );
+        cnt.textContent = `(${filtered.length} / ${rows.length})`;
+
+        // 진행프로별로 묶기 (정의된 순서 + 미분류는 맨 뒤)
+        const groups = new Map(PROG_ORDER.map(p => [p, []]));
+        filtered.forEach(r => {
+            const key = PROG_ORDER.includes(r.program) ? r.program : ETC;
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(r);
+        });
+
+        const html = [...groups].filter(([, rs]) => rs.length).map(([prog, rs]) => `
+      <details class="grp" data-prog="${esc(prog)}" ${openGroups.has(prog) || kw ? 'open' : ''} ontoggle="onToggle(this)">
+        <summary>${esc(prog)} <span class="cnt-badge">${rs.length}</span></summary>
+        <div class="table-box">
+          <table>
+            <thead><tr>
+              <th>장소명</th><th>유형</th><th>지역 / 역</th>
+              <th>별점</th><th>비용</th><th>장점</th><th>단점</th>
+            </tr></thead>
+            <tbody>${rs.map(rowHtml).join('')}</tbody>
+          </table>
+        </div>
+      </details>`).join('');
+        list.innerHTML = html || '<p class="empty">표시할 장소가 없어요.</p>';
+    }
+
+    const rowHtml = r => `
+    <tr onclick="openView(${r.id})">
+      <td><strong>${esc(r.name)}</strong></td>
+      <td>${typeBadge(r.place_type)}</td>
+      <td>${esc([r.region, r.station, r.exit_info].filter(Boolean).join(' · '))}</td>
+      <td style="white-space:nowrap">${esc(r.rating)}</td>
+      <td class="clip">${esc(r.cost)}</td>
+      <td class="clip">${esc(r.pros)}</td>
+      <td class="clip">${esc(r.cons)}</td>
+    </tr>`;
+
+    // 그룹 펼침/접힘 상태 기억 (사용자 클릭만 기록됨 — 검색 자동펼침은 여기 안 탐)
+    function onToggle(el) {
+        el.open ? openGroups.add(el.dataset.prog) : openGroups.delete(el.dataset.prog);
+    }
+    function toggleAll(open) {
+        list.querySelectorAll('details.grp').forEach(d => d.open = open);
+    }
+
+    // 4. 상세 보기
+    function openView(id) {
+        const r = rows.find(x => x.id === id);
+        viewDlg.innerHTML = `
+    <h2 style="font-size:18px;margin-bottom:10px">${esc(r.name)}</h2>
+    ${FIELDS.filter(f => f.key !== 'name' && r[f.key]).map(f => {
+            const val = f.key === 'url'
+                ? `<a href="${esc(r[f.key])}" target="_blank" rel="noopener">${esc(r[f.key])}</a>`
+                : esc(r[f.key]);
+            return `<div class="detail-row"><strong>${f.label}</strong>${val}</div>`;
+        }).join('')}
+    ${r.updated_by ? `<p style="font-size:11px;color:var(--mut);margin-top:8px">마지막 수정: ${esc(r.updated_by)}</p>` : ''}
+    <div class="actions">
+      ${myName() ? `<button class="btn del" onclick="delPlace(${r.id})">삭제</button>
+                <button class="btn pri" onclick="viewDlg.close();openForm(${r.id})">수정</button>` : ''}
+      <button class="btn" onclick="viewDlg.close()">닫기</button>
+    </div>`;
+        viewDlg.showModal();
+    }
+
+    // 5. 추가 / 수정 / 삭제 — 상시 카드 폼 하나를 추가·수정에 같이 씀
+    function openForm(id) {          // 수정: 상세 모달의 '수정' 버튼이 호출
+        const r = rows.find(x => x.id === id);
+        if (!r) return;
+        placeForm.id.value = id;
+        FIELDS.forEach(f => placeForm[f.key].value = r[f.key] ?? '');
+        formTitle.textContent = '장소 수정';
+        saveBtn.textContent = '수정 저장';
+        cancelEditBtn.style.display = '';
+        editorCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetForm() {           // 추가 모드로 되돌림 (닉네임은 그대로 유지)
+        placeForm.reset();
+        placeForm.id.value = '';
+        formTitle.textContent = '장소 추가';
+        saveBtn.textContent = '추가';
+        cancelEditBtn.style.display = 'none';
+    }
+
+    async function savePlace(e) {
+        e.preventDefault();
+        const name = nickInput.value.trim();
+        if (!name) { alert('먼저 닉네임을 입력해 주세요.'); nickInput.focus(); return; }
+        saveName(name);
+        const payload = { updated_by: name };
+        FIELDS.forEach(f => payload[f.key] = placeForm[f.key].value.trim() || null);
+        const id = placeForm.id.value;
+        const res = id
+            ? await sb.from('location_archive').update(payload).eq('id', id)
+            : await sb.from('location_archive').insert(payload);
+        if (res.error) return alert('저장 실패: ' + res.error.message);
+        resetForm();
+        load();
+    }
+
+    async function delPlace(id) {
+        if (!confirm('정말 삭제할까요?')) return;
+        const { error } = await sb.from('location_archive').delete().eq('id', id);
+        if (error) return alert('삭제 실패: ' + error.message);
+        viewDlg.close();
+        load();
+    }
+
+    nickInput.value = myName();      // 저장된 닉네임 복원
+    load();
+</script>
+</body>
+</html>
