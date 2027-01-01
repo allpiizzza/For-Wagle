@@ -48,7 +48,8 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
   - `POST /api/attendance` 한 달 저장 / `{ action: 'useExemption' }` 면제권 사용
 - 점수는 `club.attendance_point_rules` (연도별 규칙 표)로 서버 코드가 계산합니다. 항목은 `attendance_items.rule_code` 로 규칙에 연결되고, 없으면 0점(총대·패널티 등).
   - 한 달에 묶음별로 `floor(고른 수 / per_count) × points`, `max_points` 가 있으면 그 이상 안 줌
-  - 그해 포인트 = 합계 - 30 × 포인트 면제권 수. 30점마다 `YYYY 포인트 면제권 N` 발급
+  - 그해 포인트 = **전년에서 넘어온 시작 잔액**(`club.attendance_carryover`, `year`=그해) + 합계 - 30 × 포인트 면제권 수. 30점마다 `YYYY 포인트 면제권 N` 발급
+  - 2026 마무리 포인트(나머지 0~29)는 `data/2026_points_carryover.sql` 로 `(member, 2027)` 시작 잔액에 넣었습니다. 면제권은 `data/2026_exemptions_carryover.sql` 로 `source='carried'` 이관 (포인트 계산엔 안 들어감). 주니만 노션 40점이라 면제권 1장(carried) 빼고 10점으로 승계
 - DB 에는 테이블·제약·권한만 둡니다. 면제권이 두 번 나가는 건 `exemptions` 의 `unique(member_id, name)` 와 이름 모양 제약(`20261229001600`)이 막습니다.
 - Vercel 프로젝트 → Settings → Environment Variables 에 `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys 의 Secret key, `sb_secret_...`)를 넣어야 동작합니다. 이 키는 코드나 브라우저에 절대 넣지 않습니다. `SUPABASE_URL` 은 없으면 for_wagle 주소를 씁니다.
 - `20261229001900` (SQL 보기 함수 삭제)은 새 `/api/attendance` 가 배포된 다음에 적용합니다.
@@ -56,6 +57,7 @@ ERD: [`hogwart/db/erd.html`](../hogwart/db/erd.html) (브라우저로 열기), M
 ## 처음 세팅 (새 Supabase 프로젝트에 올릴 때)
 
 1. SQL Editor에서 `migrations/*.sql`을 이름 순서대로 실행 → `seed/hogwart_2027.sql` → `seed/club_attendance_2027.sql` 실행
+   → (멤버가 들어간 뒤) `data/2026_exemptions_carryover.sql` · `data/2026_points_carryover.sql` 로 2026 면제권·포인트 승계
    (`tests/run_all.sql` 은 실행 전에 `set search_path = club, event, public;` 가 맨 위에 들어 있어야 함)
 2. **Authentication → Providers → Google** 켜기 (Google Cloud에서 OAuth 클라이언트 ID/Secret 발급)
 3. **Authentication → URL Configuration**에 페이지 주소 추가 (예: `https://<GitHub Pages 주소>/hogwart/`, 로컬 테스트 주소)
