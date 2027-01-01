@@ -332,6 +332,16 @@
             letter-spacing: 0;
         }
         .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+        /* 🚩 총대: 제목 하단 바로가기 배지 */
+        .chongdae-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+        .chongdae-links a {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 6px 11px; border-radius: 999px;
+            background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;
+            font-size: 0.76rem; font-weight: 700; text-decoration: none;
+        }
+        .chongdae-links a:hover { background: #dbeafe; }
+        .chongdae-links a:active { transform: scale(0.97); }
 
         /* 단일 항목은 칩으로 위에, 책밥1~5·책추천 2명a~c처럼 이름이 같은 항목은 아래 상자에 한 줄씩 */
         .chips + .opt-groups { margin-top: 10px; }
@@ -703,6 +713,11 @@
             html += `
                 <div class="section box">
                     <div class="section-head"><span>🚩 총대</span><span class="count">${month.chongdae.filter(Boolean).length}회</span></div>
+                    <div class="chongdae-links">
+                        <a href="/notice/location_archive.html" target="_blank" rel="noopener">📍 장소정보 기입</a>
+                        <a href="https://cafe.naver.com/f-e/cafes/31356466/menus/3?viewType=I" target="_blank" rel="noopener">☕ 넾카 작성</a>
+                        <a href="https://www.instagram.com/wagle_reading/" target="_blank" rel="noopener">📸 인스타 작성</a>
+                    </div>
                     <div class="opt-groups">
                         <div class="opt-group${month.chongdae.some(Boolean) ? ' has-on' : ''}">
                             <span class="group-name">총대</span>
