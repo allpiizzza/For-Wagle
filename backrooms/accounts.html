@@ -7,33 +7,33 @@
     <title>Backrooms 계정 관리</title>
     <link rel="stylesheet" href="common.css">
     <style>
-        .intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-bottom: 20px; padding: 28px; border-radius: 30px; background: var(--butter); }
+        .intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-bottom: 20px; padding: 32px; border-radius: 32px; background: var(--butter); }
         .intro h1 { color: var(--ink); }
-        .intro p { max-width: 56ch; margin: 6px 0 0; }
-        .owner { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+        .intro p { max-width: 56ch; margin: 8px 0 0; }
+        .owner { display: flex; align-items: center; gap: 12px; font-weight: 700; white-space: nowrap; }
         #message:empty { min-height: 0; margin: 0; }
         .avatar { flex: none; width: 36px; height: 36px; }
-        .secret { display: flex; align-items: center; gap: 6px; }
+        .secret { display: flex; align-items: center; gap: 8px; }
         .secret code { min-width: 4em; font-family: inherit; font-size: 1rem; font-weight: 500; text-align: left; }
-        .secret [data-act="show"] { gap: 10px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+        .secret [data-act="show"] { gap: 12px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
         .secret [data-act="show"] span { flex: none; color: var(--red-deep); }
         .masked { position: relative; }
         .masked input { padding-right: 76px; }
-        .masked button { position: absolute; top: 5px; right: 5px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: none; color: var(--red-deep); font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+        .masked button { position: absolute; top: 5px; right: 5px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 20px; background: none; color: var(--red-deep); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
         .masked button:hover { background: var(--cream); }
         .btn[data-act="show"], .btn[data-act="copy"] { background: var(--cream); }
         .btn[data-act="show"]:hover, .btn[data-act="copy"]:hover { background: var(--pink); }
         td.end { text-align: right; }
         @media (max-width: 700px) {
-            .intro { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin-bottom: 12px; padding: 12px 12px 14px 18px; border-radius: 22px; }
+            .intro { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin-bottom: 12px; padding: 12px 12px 12px 16px; border-radius: 20px; }
             .intro div { display: contents; }
-            .intro h1 { font-size: 1.3rem; }
-            .intro p { grid-column: 1 / -1; order: 1; margin: 0; font-size: 0.86rem; line-height: 1.45; }
-            .intro .btn { min-height: 40px; padding: 0 16px; font-size: 0.95rem; }
+            .intro h1 { font-size: 1.25rem; }
+            .intro p { grid-column: 1 / -1; order: 1; margin: 0; font-size: 0.875rem; line-height: 1.45; }
+            .intro .btn { min-height: 40px; padding: 0 16px; font-size: 1rem; }
             tbody tr { position: relative; display: block; padding: 12px 16px; }
             tbody td { display: grid; grid-template-columns: 84px 1fr; align-items: center; min-height: 32px; padding: 1px 0 !important; }
-            tbody td::before { content: attr(data-label); font-size: 0.92rem; color: var(--soft); }
-            td:first-child { display: block; margin-bottom: 8px; font-size: 1.1rem; }
+            tbody td::before { content: attr(data-label); font-size: 0.875rem; color: var(--soft); }
+            td:first-child { display: block; margin-bottom: 8px; font-size: 1.125rem; }
             td.end { position: absolute; top: 12px; right: 14px; display: block; }
             td:first-child::before, td.end::before { content: none; }
         }
