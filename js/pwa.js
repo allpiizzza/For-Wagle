@@ -106,7 +106,7 @@
     if (!box) {
       css(
         '.wagle-install{display:flex;gap:12px;align-items:flex-start;background:#eff6ff;border:1px solid #bfdbfe;border-radius:14px;' +
-        'padding:12px 14px;margin:4px 0 12px;font-size:.86rem;line-height:1.45;color:#1e3a8a}' +
+        'padding:12px 14px;margin:8px 0 2px;font-size:.86rem;line-height:1.45;color:#1e3a8a}' +
         '.wagle-install .wi-icon{flex-shrink:0;width:36px;height:36px;border-radius:10px;background:url(/assets/app/icon-192.png) center/cover}' +
         '.wagle-install .wi-text{flex:1;min-width:0}.wagle-install .wi-title{font-weight:800;margin-bottom:2px;color:#1e40af}' +
         '.wagle-install .wi-actions{display:flex;gap:8px;margin-top:8px}' +
