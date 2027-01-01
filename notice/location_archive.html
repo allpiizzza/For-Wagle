@@ -126,11 +126,11 @@
     // 컬럼 정의 (컬럼 추가/수정 시 이 배열만 편집) · row=폼에서 같은 줄에 묶임, dl=기존 값 자동완성
     const FIELDS = [
         { key:'name',        label:'장소 이름', req:true, row:1 },
-        { key:'place_type',  label:'장소 유형', row:1, def:'스터디룸', list:['뒷풀이장소','스터디룸','장소 대관','개인카페','앞풀이장소','프랜차이즈 카페','야외책밥'] },
-        { key:'program',     label:'진행프로',  row:1, def:'정규책밥', list:['정규책밥','퇴근책밥','기타소모임','토론','와글시네마','와글운동회'] },
-        { key:'rating',      label:'별점',     row:1, def:'⭐⭐⭐', list:['⭐⭐⭐⭐⭐','⭐⭐⭐⭐🌜','⭐⭐⭐⭐','⭐⭐⭐🌜','⭐⭐⭐','⭐⭐🌜','⭐⭐','⭐🌜','⭐','🤮'] },
+        { key:'place_type',  label:'장소 유형', row:1, list:['뒷풀이장소','스터디룸','장소 대관','개인카페','앞풀이장소','프랜차이즈 카페','야외책밥'] },
+        { key:'program',     label:'진행프로',  row:1, list:['정규책밥','퇴근책밥','기타소모임','토론','와글시네마','와글운동회'] },
+        { key:'rating',      label:'별점',     row:1, list:['⭐⭐⭐⭐⭐','⭐⭐⭐⭐🌜','⭐⭐⭐⭐','⭐⭐⭐🌜','⭐⭐⭐','⭐⭐🌜','⭐⭐','⭐🌜','⭐','🤮'] },
         { key:'cost',        label:'비용',     row:1 },
-        { key:'region',      label:'시/구',    row:2, def:'종로구', dl:true },
+        { key:'region',      label:'시/구',    row:2, dl:true },
         { key:'station',     label:'역이름',   row:2 },
         { key:'exit_info',   label:'출구',     row:2 },
         { key:'pros',        label:'장점',     row:3, type:'textarea' },
