@@ -31,6 +31,12 @@
         input, select, textarea { padding:7px 10px; border:1px solid var(--bd); border-radius:8px; font-size:13px; background:#fff; }
         input:focus, select:focus, textarea:focus { outline:none; border-color:#93c5fd; box-shadow:0 0 0 3px rgba(37,99,235,.12); }
         .toolbar input { flex:1; min-width:200px; }
+        /* 유형 뱃지 필터 */
+        .type-filter { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+        .tf-badge { padding:5px 11px; border-radius:999px; border:1px solid var(--bd); background:#fff; color:var(--txt); font-size:12px; font-weight:600; cursor:pointer; opacity:.55; transition:opacity .12s; }
+        .tf-badge:hover { opacity:.85; }
+        .tf-badge.on { opacity:1; box-shadow:0 0 0 2px rgba(37,99,235,.35); font-weight:700; }
+        .tf-badge:active { transform:scale(.97); }
         .table-box { background:var(--card); border:1px solid var(--bd); border-radius:8px; overflow-x:auto; }
         table { width:100%; border-collapse:collapse; text-align:left; }
         th, td { padding:10px 12px; border-bottom:1px solid var(--bd); vertical-align:top; }
@@ -103,12 +109,13 @@
 
     <div class="toolbar">
         <input id="q" placeholder="장소명, 역이름, 장단점 검색..." oninput="render()">
-        <select id="fType" onchange="render()"><option value="">전체 유형</option></select>
         <select id="fRegion" onchange="render()"><option value="">전체 지역</option></select>
         <select id="fStation" onchange="render()"><option value="">전체 역</option></select>
         <button class="btn" type="button" onclick="toggleAll(true)">전체 펼치기</button>
         <button class="btn" type="button" onclick="toggleAll(false)">전체 접기</button>
     </div>
+
+    <div id="typeFilter" class="type-filter"></div>
 
     <div id="list" class="list"></div>
 </div>
@@ -141,7 +148,7 @@
     // =====================================================================
 
     const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-    let rows = [];
+    let rows = [], typeFilter = '';   // typeFilter: 선택된 유형 뱃지('' = 전체)
 
     // 닉네임은 브라우저 메모리(localStorage)에만 저장 — 이 레포의 다른 페이지와 동일 (저장 막힌 브라우저에서도 동작)
     const myName = () => { try { return localStorage.getItem('location_archive_name') || ''; } catch { return ''; } };
@@ -155,11 +162,14 @@
         ['#fce7f3','#be185d'], ['#ede9fe','#6d28d9'], ['#ffedd5','#c2410c'],
         ['#ccfbf1','#0f766e'], ['#e0e7ff','#4338ca'], ['#fee2e2','#b91c1c'], ['#f1f5f9','#475569']
     ];
-    const typeBadge = v => {
-        if (!v) return '';
+    const badgeColorFor = v => {
         let h = 0;
         for (let i = 0; i < v.length; i++) h = (h * 31 + v.charCodeAt(i)) >>> 0;
-        const [bg, fg] = BADGE_PALETTE[h % BADGE_PALETTE.length];
+        return BADGE_PALETTE[h % BADGE_PALETTE.length];
+    };
+    const typeBadge = v => {
+        if (!v) return '';
+        const [bg, fg] = badgeColorFor(v);
         return `<span class="badge" style="background:${bg};color:${fg}">${esc(v)}</span>`;
     };
     const hasDl = f => f.list || f.dl;   // 자동완성(datalist) 붙는 필드
@@ -192,7 +202,7 @@
         if (error) return alert('로드 실패: ' + error.message);
         rows = data;
         fillDatalists();
-        fillSelect(fType, 'place_type', '전체 유형');
+        fillTypeFilter();
         fillSelect(fRegion, 'region', '전체 지역');
         fillSelect(fStation, 'station', '전체 역');
         render();
@@ -205,6 +215,26 @@
         el.value = cur;
     }
 
+    // 유형 필터: 테이블 배지와 같은 색의 토글 뱃지 (선택된 값이 없어졌으면 전체로)
+    function fillTypeFilter() {
+        const vals = [...new Set(rows.map(r => r.place_type).filter(Boolean))].sort();
+        if (typeFilter && !vals.includes(typeFilter)) typeFilter = '';
+        typeFilter_el.innerHTML =
+            `<button type="button" class="tf-badge${typeFilter === '' ? ' on' : ''}" data-v="">전체</button>` +
+            vals.map(v => {
+                const [bg, fg] = badgeColorFor(v);
+                return `<button type="button" class="tf-badge${typeFilter === v ? ' on' : ''}" data-v="${esc(v)}" style="background:${bg};color:${fg};border-color:${bg}">${esc(v)}</button>`;
+            }).join('');
+    }
+    const typeFilter_el = document.getElementById('typeFilter');
+    typeFilter_el.addEventListener('click', e => {
+        const b = e.target.closest('.tf-badge');
+        if (!b) return;
+        typeFilter = b.dataset.v;
+        fillTypeFilter();
+        render();
+    });
+
     // 3. 진행프로별 아코디언 렌더링 (기본 접힘, 검색어가 있으면 결과 있는 그룹은 펼침)
     const PROG_ORDER = FIELDS.find(f => f.key === 'program').list;
     const ETC = '기타 · 미분류';
@@ -213,7 +243,7 @@
     function render() {
         const kw = q.value.trim().toLowerCase();
         const filtered = rows.filter(r =>
-            (!fType.value || r.place_type === fType.value) &&
+            (!typeFilter || r.place_type === typeFilter) &&
             (!fRegion.value || r.region === fRegion.value) &&
             (!fStation.value || r.station === fStation.value) &&
             (!kw || Object.values(r).some(v => String(v ?? '').toLowerCase().includes(kw)))
