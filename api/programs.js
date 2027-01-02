@@ -2,7 +2,8 @@
 // Vercel Serverless Function - 연도별 온라인 프로그램 일정 (notice/2027program.html 이 읽음)
 //
 // GET /api/programs?year=2027
-// → { year, programs: [{ name, host, sessions: [[날짜, 책 제목, 작가, 쪽수, 출판사, 짧은 제목?]] }] }
+// → { year, programs: [{ name, host, sessions: [[날짜, 책 제목, 작가, 쪽수, 출판사, 짧은 제목, 총대]] }] }
+//   총대: 회차 총대가 있으면 그 사람, 없으면 프로그램 총대 (책마다 총대가 다른 프로그램이 있어서)
 // - 와글 DB club.programs / club.program_sessions 를 서버 전용 키로 읽기만 함 (쓰기 없음)
 // - 출첵 2027 온라인 프로 항목도 같은 회차에서 만들어지므로, 일정은 DB 한 곳만 고치면 됨
 //
@@ -32,7 +33,7 @@ export default async function handler(req, res) {
     const headers = { apikey: key, 'Accept-Profile': 'club' };
     if (key.startsWith('eyJ')) headers.Authorization = `Bearer ${key}`; // 예전 service_role 키
 
-    const select = 'name,host_name,sort_order,program_sessions(held_on,title,author,pages,publisher,short_title,session_id)';
+    const select = 'name,host_name,sort_order,program_sessions(held_on,title,author,pages,publisher,short_title,host_name,session_id)';
     const q = new URLSearchParams({
         select,
         year: `eq.${year}`,
@@ -52,9 +53,8 @@ export default async function handler(req, res) {
             name: p.name,
             host: p.host_name || '',
             sessions: (p.program_sessions || []).map((s) => {
-                const row = [s.held_on, s.title, s.author || '', s.pages ?? null, s.publisher || ''];
-                if (s.short_title) row.push(s.short_title);
-                return row;
+                return [s.held_on, s.title, s.author || '', s.pages ?? null, s.publisher || '',
+                    s.short_title || null, s.host_name || p.host_name || ''];
             }),
         }));
 

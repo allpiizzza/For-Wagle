@@ -432,7 +432,8 @@
 
 <script>
     // ===== 일정 데이터: 와글 DB (club.programs / club.program_sessions) 에서 /api/programs 로 불러옴 =====
-    // 모양: [{ name, host, sessions: [[날짜, 책 제목, 작가, 쪽수, 출판사, (책등에 쓸 짧은 제목)]] }]
+    // 모양: [{ name, host, sessions: [[날짜, 책 제목, 작가, 쪽수, 출판사, 책등에 쓸 짧은 제목, 이 책 총대]] }]
+    // 프로그램 총대가 비어 있으면 (책마다 총대가 다른 프로그램) 책을 눌렀을 때 그 책 총대만 보임
     // 일정이 바뀌면 DB만 고치면 출첵 항목과 이 공지가 같이 바뀜
     const PROGRAM_YEAR = 2027;
     let PROGRAMS = [];
@@ -471,9 +472,9 @@
     function draw() {
         // 데이터 정리
         shelves = PROGRAMS.map((p, pi) => {
-            const books = p.sessions.map(([ds, title, author, pages, pub, short], i) => {
+            const books = p.sessions.map(([ds, title, author, pages, pub, short, host], i) => {
                 const date = parseDate(ds);
-                return { date, title, author, pages, pub, short, i, state: date < today ? 'read' : 'todo' };
+                return { date, title, author, pages, pub, short, host: host || '', i, state: date < today ? 'read' : 'todo' };
             });
             const next = books.find(b => b.state === 'todo');
             if (next) next.state = 'next';
@@ -541,10 +542,12 @@
         else if (left === 0) badge = '<span class="badge today">오늘 모임!</span>';
         else badge = `<span class="badge ${b.state}">D-${left}</span>`;
         const sub = [b.author, b.pages ? b.pages + '쪽' : '', b.pub, `${s.books.length}권 중 ${bi + 1}번째`].filter(Boolean).join(' · ');
+        // 책마다 총대가 다르면 (프로그램 총대와 다르거나 프로그램 총대가 비었으면) 그 책 총대를 보여줌
+        const bookHost = b.host && b.host !== s.host ? `<span class="host">총대 ${esc(b.host)}</span>` : '';
 
         info.innerHTML = `
             <div class="info-top"><span>${m}.${d} ${DAYS[b.date.getDay()]}요일</span>${badge}</div>
-            <div class="info-title">${esc(b.title)}</div>
+            <div class="info-title">${esc(b.title)}${bookHost}</div>
             <div class="info-sub">${esc(sub)}</div>`;
         info.classList.remove('show');
         void info.offsetWidth; // 애니메이션 다시 재생
