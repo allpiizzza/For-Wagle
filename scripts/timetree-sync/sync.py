@@ -6,6 +6,8 @@
 
 환경 변수:
     SUPABASE_DB_URL      timetree_sync 계정의 Session pooler 주소 (--dry-run이면 불필요)
+
+일정을 반영한 뒤 일요일 밤 8~10시 일정을 온라인 프로그램 회차로도 반영합니다 (online_programs.py).
     MIN_KEEP_RATIO       이번에 받은 일정 수가 DB의 살아 있는 일정 수 × 이 비율보다 적으면
                          삭제 처리를 건너뜀 (기본 0.5)
     WINDOW_DAYS          반복 일정을 오늘 기준 앞뒤로 며칠씩 펼칠지 (기본 400)
@@ -29,6 +31,9 @@ from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
 from icalendar import Calendar, vRecur
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I 로 돌려도 옆 파일을 찾게
+import online_programs  # noqa: E402
 
 KST = ZoneInfo("Asia/Seoul")
 UTC = timezone.utc
@@ -446,6 +451,18 @@ def main(argv=None) -> int:
                 results.append(sync_calendar(cur, code, schedules, ratio))
         conn.commit()
 
+        # 일요일 밤 8~10시 일정 → 온라인 프로그램 회차 · 출첵 항목 (일정 반영과 따로 커밋)
+        online = None
+        try:
+            with conn.cursor() as cur:
+                cur.execute("set local statement_timeout = '120s'")
+                online, online_skipped = online_programs.sync(cur, ratio)
+            conn.commit()
+        except Exception as e:  # noqa: BLE001 - 일정 반영은 이미 끝났으니 실패로만 표시
+            conn.rollback()
+            print(f"온라인 프로그램 반영 실패: {type(e).__name__}", file=sys.stderr)
+            failed = True
+
     for i, r in enumerate(results, 1):
         print(
             f"[캘린더 {i}] 받음 {r.fetched} · 새로 {r.inserted} · 바뀜 {r.updated} · 그대로 {r.unchanged}"
@@ -458,6 +475,13 @@ def main(argv=None) -> int:
                 file=sys.stderr,
             )
             failed = True
+    if online is not None:
+        print("[온라인 프로그램] " + " · ".join(f"{k} {v}" for k, v in online.items()))
+        if online_skipped:
+            print("일요일 밤 일정이 평소보다 너무 적어서 회차 삭제는 건너뛰었습니다.", file=sys.stderr)
+            failed = True
+        if online.get("출첵 항목 이름 겹침"):
+            print("같은 달에 이름이 같은 출첵 항목이 있어 못 넣은 회차가 있습니다.", file=sys.stderr)
     return 1 if failed else 0
 
 

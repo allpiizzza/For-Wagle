@@ -40,7 +40,9 @@ jobs:
         run: pip install -r scripts/timetree-sync/requirements.txt
 
       - name: 동기화 코드 점검
-        run: python -I scripts/timetree-sync/test_sync.py
+        run: |
+          python -I scripts/timetree-sync/test_sync.py
+          python -I scripts/timetree-sync/test_online_programs.py
 
       - name: 타임트리에서 ICS 내보내기
         env:
